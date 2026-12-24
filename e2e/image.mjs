@@ -5,6 +5,7 @@
  */
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { createServer, request as forward } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { CORS, findBrowser, until } from './browser.mjs';
@@ -21,8 +22,11 @@ const REFUSED = [
   ['API_URL=http://api.example.org'],
   ['API_URL=http://localhost:8080'],
   ['API_URL=http://api.example.org', 'LOCAL_API=1'],
-  ['API_URL=https://api.example.org/'],
-  ['API_URL=https://api.example.org/v1'],
+  ['API_URL=https://example.org//'],
+  ['API_URL=https://example.org//api'],
+  ['API_URL=https://example.org/api/..'],
+  ['API_URL=https://example.org/api?x=1'],
+  ['API_URL=https://example.org/api#x'],
   ['API_URL=https://user@api.example.org'],
   ["API_URL=https://api.example.org; script-src 'unsafe-inline'"],
   ['API_URL=https://api.example.org\nhttps://other.example.org'],
@@ -55,16 +59,45 @@ for (const settings of REFUSED) {
   );
 }
 
-let container;
+const containers = [];
+const start = (api) => {
+  const id = docker('run', '-d', ...HARDENED, '-e', `API_URL=${api}`, '-e', 'LOCAL_API=1', ...Object.entries(PUBLISHER).flatMap(([key, value]) => ['-e', `${key}=${value}`]), '-p', '127.0.0.1::8080', image);
+  containers.push(id);
+  return { id, port: Number(docker('port', id, '8080/tcp').split(':').pop()) };
+};
+
+/** One origin for both, like the example of the README: /api/ goes to the API without its prefix. */
+async function startProxy(sitePort) {
+  const target = ({ url, method, headers }) => {
+    const isApi = url.startsWith('/api/');
+    return { host: 'localhost', port: isApi ? MOCK_PORT : sitePort(), path: isApi ? url.slice(4) : url, method, headers };
+  };
+  const server = createServer((incoming, outgoing) => {
+    incoming.pipe(forward(target(incoming), (answer) => answer.pipe(outgoing.writeHead(answer.statusCode, answer.headers))).on('error', () => outgoing.destroy()));
+  });
+  server.on('upgrade', (incoming, socket, head) => {
+    const onward = forward(target(incoming));
+    onward.on('upgrade', ({ rawHeaders }, upstream, first) => {
+      const lines = rawHeaders.flatMap((value, i) => (i % 2 ? [] : [`${value}: ${rawHeaders[i + 1]}`]));
+      socket.write(`HTTP/1.1 101 Switching Protocols\r\n${lines.join('\r\n')}\r\n\r\n`);
+      socket.write(first);
+      upstream.write(head);
+      for (const [from, to] of [[socket, upstream], [upstream, socket]]) from.on('error', () => to.destroy()).on('close', () => to.destroy()).pipe(to);
+    });
+    onward.on('error', () => socket.destroy()).end();
+  });
+  await new Promise((resolve) => server.listen(0, 'localhost', resolve));
+  return server;
+}
+
 let mock;
 let browser;
-try {
-  mock = spawn('node', ['tools/mock/server.ts'], { cwd: fileURLToPath(new URL('..', import.meta.url)), env: { ...process.env, PORT: String(MOCK_PORT) }, stdio: 'ignore' });
-  await until(() => fetch(`${API}/v1/config`).then((response) => response.ok, () => false), 'mock API');
-  container = docker('run', '-d', ...HARDENED, '-e', `API_URL=${API}`, '-e', 'LOCAL_API=1', ...Object.entries(PUBLISHER).flatMap(([name, value]) => ['-e', `${name}=${value}`]), '-p', '127.0.0.1::8080', image);
-  const base = `http://localhost:${docker('port', container, '8080/tcp').split(':').pop()}`;
+let proxy;
+
+/** `api`: what the image was given. `base`: where the browser opens it. */
+async function check(base, api, id) {
   await until(() => fetch(`${base}/healthz`).then((response) => response.ok, () => false), 'the site');
-  assert.notEqual(docker('exec', container, 'id', '-u'), '0');
+  assert.notEqual(docker('exec', id, 'id', '-u'), '0');
 
   const head = async (path) => fetch(base + path, { headers: { 'accept-encoding': 'gzip' } });
   const page = await head('/stop/any?from=link');
@@ -77,19 +110,23 @@ try {
   assert.equal(bundle.headers.get('x-content-type-options'), 'nosniff');
   assert.equal((await head('/_expo/static/js/web/none.js')).status, 404);
 
-  browser = await chromium.launch({ executablePath: findBrowser(), headless: true, args: ['--enable-unsafe-swiftshader'] });
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'fr-BE' });
   const problems = [];
   const sockets = [];
   const workers = [];
   const hosts = new Set();
+  const requests = [];
   const visit = async (path) => {
     const tab = await context.newPage();
     tab.on('console', (message) => message.type() === 'error' && problems.push(message.text()));
     tab.on('pageerror', (error) => problems.push(error.message));
     tab.on('websocket', (socket) => socket.on('framereceived', () => sockets.push(socket.url())));
     tab.on('worker', (worker) => workers.push(worker.url()));
-    tab.on('request', (request) => request.url().startsWith('http') && hosts.add(new URL(request.url()).host));
+    tab.on('request', (request) => {
+      if (!request.url().startsWith('http')) return;
+      requests.push(request.url());
+      hosts.add(new URL(request.url()).host);
+    });
     if (!process.env.REAL_MAP) await tab.route(/tiles\.openfreemap\.org/, (route) => route.fulfill({ json: { version: 8, sources: {}, layers: [] }, headers: CORS }));
     await tab.goto(base + path);
     return tab;
@@ -98,6 +135,7 @@ try {
   await map.locator('.maplibregl-canvas').first().waitFor();
   await map.getByText(/véhicules? affichés?/).first().waitFor();
   await until(() => sockets.length > 0, 'no message on the live socket');
+  assert.equal(sockets[0], `${api.replace('http', 'ws')}/v1/live`);
   await until(() => workers.some((url) => url.endsWith('/maplibre-gl-csp-worker.js')), 'the map worker did not start');
 
   const { stops } = await (await fetch(`${API}/v1/search?q=gare`)).json();
@@ -108,7 +146,7 @@ try {
   assert.equal(await legal.evaluate(() => globalThis.hacked), undefined);
   // What was not given is said in the page and in the log, without the values.
   await legal.getByText('À compléter par l’éditeur avant toute publication.').first().waitFor();
-  const { stderr: log } = spawnSync('docker', ['logs', container], { encoding: 'utf8' });
+  const { stderr: log } = spawnSync('docker', ['logs', id], { encoding: 'utf8' });
   assert.match(log, /WARNING: the legal pages are incomplete.*set: MODERATION_CONTACT$/m);
   // The policy blocks what it does not name.
   const blocked = await link.evaluate(() => fetch('https://example.org/').then(() => false, () => true));
@@ -119,10 +157,36 @@ try {
     await map.screenshot({ path: `${process.env.SHOTS}/image-map.png` });
     await link.screenshot({ path: `${process.env.SHOTS}/image-stop.png` });
   }
+  // Everything that is shown or opened starts with the same address.
+  const developers = await visit('/developers');
+  await developers.getByText(`${api}/v1/mcp`, { exact: true }).first().waitFor();
+  const [opened] = await Promise.all([context.waitForEvent('page'), developers.getByRole('link', { name: /OpenAPI/ }).first().click()]);
+  await opened.waitForURL(`${api}/v1/openapi.json`);
+  for (const url of requests.filter((address) => /\/v1\//.test(address))) assert.ok(url.startsWith(`${api}/v1/`), url);
   assert.equal(problems.filter((text) => !text.includes('example.org')).join('\n'), '');
-  console.log(`image checked: ${[...hosts].join(', ')}, live on ${sockets[0]}`);
+  await context.close();
+  console.log(`image checked at ${base}: ${[...hosts].join(', ')}, live on ${sockets[0]}`);
+}
+
+try {
+  mock = spawn('node', ['tools/mock/server.ts'], { cwd: fileURLToPath(new URL('..', import.meta.url)), env: { ...process.env, PORT: String(MOCK_PORT) }, stdio: 'ignore' });
+  await until(() => fetch(`${API}/v1/config`).then((response) => response.ok, () => false), 'mock API');
+  browser = await chromium.launch({ executablePath: findBrowser(), headless: true, args: ['--enable-unsafe-swiftshader'] });
+
+  const apart = start(API);
+  await check(`http://localhost:${apart.port}`, API, apart.id);
+
+  let sitePort;
+  proxy = await startProxy(() => sitePort);
+  const origin = `http://localhost:${proxy.address().port}`;
+  // The slash at the end is accepted, and dropped.
+  const together = start(`${origin}/api/`);
+  sitePort = together.port;
+  await check(origin, `${origin}/api`, together.id);
 } finally {
   await browser?.close();
+  proxy?.closeAllConnections();
+  proxy?.close();
   mock?.kill();
-  if (container) docker('rm', '-f', container);
+  if (containers.length) docker('rm', '-f', ...containers);
 }

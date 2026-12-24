@@ -45,13 +45,21 @@ function Panel({ title, onClose, maxHeight, children }: { title: string; onClose
 
 /** On a tight map the panel also holds the controls that left the column. */
 export function LayersPanel({ onClose, maxHeight, children }: { onClose: () => void; maxHeight: number; children?: React.ReactNode }) {
-  const { lateOnly, followedOnly, showStops } = useStore(preferences, (state) => state);
+  const { lateOnly, followedOnly, showStops, showDetours } = useStore(preferences, (state) => state);
   return (
     <Panel title={strings.map.layers} onClose={onClose} maxHeight={maxHeight}>
       {children}
       <SwitchRow label={strings.map.lateOnly} value={lateOnly} onChange={(value) => preferences.set({ lateOnly: value })} />
       <SwitchRow label={strings.map.followedOnly} value={followedOnly} onChange={(value) => preferences.set({ followedOnly: value })} />
       <SwitchRow label={strings.map.stops} value={showStops} onChange={(value) => preferences.set({ showStops: value })} />
+      <SwitchRow label={strings.detour.layer} value={showDetours} onChange={(value) => preferences.set({ showDetours: value })} />
+      <LinkButton
+        label={strings.detour.all}
+        onPress={() => {
+          onClose();
+          router.push('/detours');
+        }}
+      />
       <LinkButton
         label={strings.map.allAlerts}
         onPress={() => {

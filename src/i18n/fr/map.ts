@@ -47,8 +47,10 @@ export const map = {
     failed3D: 'La vue en 3D n’a pas pu être chargée. Réessayez avec une connexion.',
     demo: 'Démonstration',
     replay: 'Démonstration : positions enregistrées, rejouées en boucle.',
+    hidePanel: 'Masquer le panneau',
+    showPanel: 'Afficher le panneau',
     sheetHandle: 'Fiche',
-    sheetLevels: { peek: 'réduite', half: 'à moitié ouverte', full: 'ouverte en entier' },
+    sheetLevels: { hidden: 'masquée', peek: 'réduite', half: 'à moitié ouverte', full: 'ouverte en entier' },
   },
   location: {
     denied: 'Position refusée. Cherchez un arrêt, ou autorisez la position dans les réglages de l’appareil.',

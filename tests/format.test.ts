@@ -85,13 +85,14 @@ describe('sign colours', () => {
       expect(contrastRatio(palette.accent, palette.accentSoft)).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(palette.ink, palette.accentSoft)).toBeGreaterThanOrEqual(4.5);
     }
+    for (const palette of Object.values(palettes)) expect(contrastRatio(palette.detourOn, palette.detour)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(brand.onNavy, brand.navy)).toBeGreaterThanOrEqual(7);
     expect(contrastRatio(brand.honey, brand.navy)).toBeGreaterThanOrEqual(3);
   });
   it('keeps text contrast in both palettes', () => {
     for (const palette of Object.values(palettes)) {
       for (const surface of [palette.base, palette.raised, palette.sunken]) {
-        for (const ink of [palette.ink, palette.inkSecondary, palette.accent, palette.danger, palette.late]) {
+        for (const ink of [palette.ink, palette.inkSecondary, palette.accent, palette.danger, palette.late, palette.detour]) {
           expect(contrastRatio(ink, surface)).toBeGreaterThanOrEqual(4.5);
         }
       }

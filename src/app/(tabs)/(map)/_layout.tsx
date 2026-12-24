@@ -1,7 +1,9 @@
 import { Slot, router, useIsFocused, usePathname, useSegments } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { RequestsPaused } from '@/api/resource';
 import { MapChrome, PastFrame } from '@/features/map/MapChrome';
 import { MapChoice } from '@/features/map/MapChoice';
 import type { Choice } from '@/features/map/MapChoice';
@@ -9,7 +11,11 @@ import { pressTarget } from '@/features/map/pressTarget';
 import { useAmbientStops } from '@/features/map/useAmbientStops';
 import { useInitialView } from '@/features/map/useInitialView';
 import { useMapCamera } from '@/features/map/useMapCamera';
+import { usePanel } from '@/features/map/usePanel';
 import { useVehicleFilter } from '@/features/map/useVehicleFilter';
+import { openDetour } from '@/features/detours/DetourRow';
+import { withFeatures } from '@/features/detours/overlay';
+import { useDetourOverlay } from '@/features/detours/useDetours';
 import { useFilm } from '@/features/film';
 import { userLocation, watchLocation } from '@/features/location';
 import { liveStatus, mapDriver } from '@/features/mapDriver';
@@ -26,7 +32,7 @@ import { LiveMap } from '@/map/LiveMap';
 import { useMapStyle } from '@/map/mapStyle';
 import type { LiveMapHandle, MapPadding, MapView } from '@/map/types';
 import { EMPTY_COLLECTION } from '@/map/types';
-import { edge, size, space } from '@/theme/tokens';
+import { edge, motion, size, space } from '@/theme/tokens';
 import { signScaleFor, useLayout, usePalette, useReducedMotion, useScheme } from '@/theme/useTheme';
 import { Sheet, SheetContext, SheetScroll, sheetHeights } from '@/ui/Sheet';
 import type { SheetLevel } from '@/ui/Sheet';
@@ -34,6 +40,9 @@ import type { SheetLevel } from '@/ui/Sheet';
 /** Pages that go with the map leave it most of the screen. */
 const openingLevel = (pathname: string): SheetLevel =>
   pathname === '/' || pathname.startsWith('/vehicle') || pathname === '/past' || pathname === '/film' ? 'peek' : 'half';
+
+/** The sheet of a phone is a spring: this is when it has settled. */
+const SHEET_SLIDE_MS = 300;
 
 export default function MapLayout() {
   const palette = usePalette();
@@ -56,14 +65,33 @@ export default function MapLayout() {
   const [level, setLevel] = useState<SheetLevel>(() => openingLevel(pathname));
   const [view, setView] = useState<MapView | null>(null);
   const [choice, setChoice] = useState<Choice | null>(null);
-  const choosePoint = useCallback((point: LatLon & { name?: string }) => {
-    setChoice({ kind: 'point', point });
+  const slideMs = reduced ? 0 : wide ? motion.swap : SHEET_SLIDE_MS;
+  const { collapsed, gone, setCollapsed, setOpened } = usePanel(pathname !== '/', slideMs);
+  const openChoice = useCallback((next: Choice) => {
+    setChoice(next);
+    setOpened(true);
     setLevel('half');
-  }, []);
+  }, [setOpened]);
+  const choosePoint = useCallback((point: LatLon & { name?: string }) => openChoice({ kind: 'point', point }), [openChoice]);
+  const closeChoice = () => {
+    setChoice(null);
+    setOpened(pathname !== '/');
+  };
+  const changeLevel = useCallback((next: SheetLevel) => {
+    // Another height is not a new choice: a page opened over the bare map still gives it back.
+    if (collapsed !== (next === 'hidden')) setCollapsed(!collapsed);
+    if (next !== 'hidden') setLevel(next);
+  }, [collapsed, setCollapsed]);
+  const shownLevel = collapsed ? 'hidden' : level;
+  const slide = useSharedValue(collapsed ? -size.panel : 0);
+  useEffect(() => {
+    slide.set(withTiming(collapsed ? -size.panel : 0, { duration: slideMs }));
+  }, [collapsed, slide, slideMs]);
+  const sliding = useAnimatedStyle(() => ({ transform: [{ translateX: slide.get() }] }));
   const map = useRef<LiveMapHandle>(null);
 
   const available = Math.max(200, area.height - insets.top - space.x2);
-  const sheetHeight = wide ? 0 : sheetHeights(available, peek)[level];
+  const sheetHeight = wide ? 0 : sheetHeights(available, peek)[shownLevel];
   const ready = area.height > 0;
 
   const initialView = useInitialView(area);
@@ -94,6 +122,7 @@ export default function MapLayout() {
     const opened = pathname === '/' ? wanted : null;
     setChoice(opened && { kind: 'point', point: opened });
     setLevel(opened ? 'half' : openingLevel(pathname));
+    setOpened(opened !== null || pathname !== '/');
   }
 
   // The greeting goes away with the first thing opened.
@@ -151,9 +180,10 @@ export default function MapLayout() {
         : EMPTY_COLLECTION,
     [position, isPast],
   );
+  const detours = useDetourOverlay(view, current, isPast);
   const overlays = useMemo(
-    () => ({ lines: current.lines, stops: current.stops ?? ambientStops, user }),
-    [current.lines, current.stops, ambientStops, user],
+    () => ({ lines: withFeatures(current.lines, detours.lines), stops: withFeatures(current.stops ?? ambientStops, detours.stops), user }),
+    [current.lines, current.stops, ambientStops, detours, user],
   );
 
   // The chosen point is shown as the centre of a circle without size.
@@ -168,47 +198,52 @@ export default function MapLayout() {
 
   const openVehicle = (handle: number) => {
     setChoice(null);
+    // The page may be there already, put away.
+    setOpened(true);
     const target = { pathname: '/vehicle/[handle]' as const, params: { handle: String(handle) } };
     if (pathname.startsWith('/vehicle/')) router.replace(target);
     else router.push(target);
   };
   const openStop = (stopId: string) => {
+    setOpened(true);
     const target = { pathname: '/stop/[stopId]' as const, params: { stopId } };
     if (pathname.startsWith('/stop/')) router.replace(target);
     else router.push(target);
   };
 
   const content = (
-    <>
-      {choice ? <MapChoice choice={choice} onClose={() => setChoice(null)} onVehicle={openVehicle} /> : null}
+    <RequestsPaused value={gone}>
+      {choice ? <MapChoice choice={choice} onClose={closeChoice} onVehicle={openVehicle} /> : null}
       {/* Kept mounted: it holds the history of the sheet. */}
       <View style={choice ? styles.hidden : null}>
         <Slot />
       </View>
-    </>
+    </RequestsPaused>
   );
 
   return (
-    <SheetContext value={{ level, setLevel, panel: wide, setPeek, choosePoint }}>
+    <SheetContext value={{ level: shownLevel, setLevel: changeLevel, panel: wide, setPeek, choosePoint }}>
       <View
-        style={[styles.fill, wide && styles.row, { backgroundColor: palette.mapLand }]}
+        style={[styles.fill, { backgroundColor: palette.mapLand }]}
         onLayout={({ nativeEvent: { layout } }) => {
           // Hidden behind another page, the browser reports a size of zero: keep the map and the sheet.
           if (layout.height > 0) setArea({ width: layout.width, height: layout.height });
         }}
       >
         {wide ? (
-          <View style={[styles.panel, { backgroundColor: palette.raised, borderColor: palette.lineSubtle }]}>
+          <Animated.View style={[styles.panel, { backgroundColor: palette.raised, borderColor: palette.lineSubtle }, sliding]}>
             <SheetScroll
               resetKey={pathname}
+              gone={gone}
               contentStyle={{ paddingHorizontal: edge, paddingTop: insets.top + space.x4, paddingBottom: space.x6 }}
             >
               {content}
             </SheetScroll>
-          </View>
+          </Animated.View>
         ) : null}
         <View
-          style={styles.fill}
+          // The map is resized once, under the panel that slides.
+          style={[styles.fill, wide && !collapsed && styles.besidePanel]}
           onLayout={({ nativeEvent: { layout } }) => {
             if (layout.height > 0) mapDriver.setSize(layout.width, layout.height);
           }}
@@ -244,12 +279,13 @@ export default function MapLayout() {
                 if (target?.kind === 'zoom') {
                   map.current?.moveTo({ lat: press.lat, lon: press.lon, zoom: zoom + 2.5, durationMs: cameraMs });
                 } else if (target?.kind === 'vehicles') {
-                  setChoice(target);
-                  setLevel('half');
+                  openChoice(target);
                 } else if (target?.kind === 'vehicle') {
                   openVehicle(target.handle);
                 } else if (target?.kind === 'stop') {
                   openStop(target.stopId);
+                } else if (target?.kind === 'detour' && target.id !== current.detourId) {
+                  openDetour(target.id);
                 }
               }}
             />
@@ -263,7 +299,9 @@ export default function MapLayout() {
             pastTitle={isFilm ? strings.zone.filmTitle : strings.past.title}
             onPastClose={() => (isFilm ? goBack('/zone') : router.dismissTo('/'))}
             basemapFailed={basemapFailed}
-            bottom={level === 'full' ? null : sheetHeight}
+            bottom={shownLevel === 'full' ? null : sheetHeight}
+            collapsed={collapsed}
+            onTogglePanel={() => setCollapsed(!collapsed)}
             canRecenter={selected !== null && !following}
             onRecenter={() => setFollowing(true)}
             onToggle3D={() => void setView3D(!three)}
@@ -274,11 +312,12 @@ export default function MapLayout() {
           <Sheet
             available={available}
             peek={peek}
-            level={level}
-            onLevel={setLevel}
+            level={shownLevel}
+            onLevel={changeLevel}
             resetKey={pathname}
+            gone={gone}
             onDismiss={
-              choice ? () => setChoice(null) : pathname === '/' || isPast ? undefined : () => router.dismissTo('/')
+              choice ? closeChoice : pathname === '/' || isPast ? undefined : () => router.dismissTo('/')
             }
           >
             {content}
@@ -290,8 +329,8 @@ export default function MapLayout() {
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  row: { flexDirection: 'row' },
+  fill: { flex: 1, overflow: 'hidden' },
   hidden: { display: 'none' },
-  panel: { width: size.panel, borderRightWidth: StyleSheet.hairlineWidth },
+  besidePanel: { marginLeft: size.panel },
+  panel: { position: 'absolute', zIndex: 1, top: 0, bottom: 0, left: 0, width: size.panel, borderRightWidth: StyleSheet.hairlineWidth },
 });

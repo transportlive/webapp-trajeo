@@ -54,7 +54,7 @@ function ComparisonRow({ item, report, selected, onPress }: {
       ) : null}
     </>
   );
-  const label = [`${periodName(period.id)} : ${value}${share === null ? '' : ` ${texts.onTime}`}`, detail, warning].filter(Boolean).join(', ');
+  const label = [`${periodName(period.id)}\u00a0: ${value}${share === null ? '' : ` ${texts.onTime}`}`, detail, warning].filter(Boolean).join(', ');
   if (!onPress) {
     return (
       <View accessible accessibilityLabel={label} style={styles.row}>

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { api } from '@/api';
 import { userLocation } from '@/features/location';
+import { StopDetours } from '@/features/detours/DetourNotices';
 import { EMPTY_SCENE, collection, focusMap, stopFeature, useMapScene } from '@/features/mapScene';
 import { setTripPlace } from '@/features/trip';
 import { departureKey, openDeparture, placeText } from '@/features/stops/NearbyStops';
@@ -106,6 +107,7 @@ export default function StopPage() {
         </ButtonRow>
       </PeekArea>
 
+      <StopDetours stopId={stopId} />
       <AlertList alerts={detail.data!.alerts} />
 
       <SectionTitle>{strings.stop.departures}</SectionTitle>

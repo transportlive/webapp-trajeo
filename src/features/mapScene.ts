@@ -12,6 +12,8 @@ export interface MapScene {
   focusRouteId: string | null;
   /** Hides the other lines and widens the stream to the whole line. */
   onlyRouteId: string | null;
+  /** Shows this detour alone. */
+  detourId: string | null;
   lines: FeatureCollection;
   /** Null: the stops around the map centre are shown instead. */
   stops: FeatureCollection | null;
@@ -22,6 +24,7 @@ export const EMPTY_SCENE: MapScene = {
   selectedVehicle: null,
   focusRouteId: null,
   onlyRouteId: null,
+  detourId: null,
   lines: EMPTY_COLLECTION,
   stops: null,
   zone: null,
@@ -71,7 +74,7 @@ export const lineFeature = (
   properties: { opacity: 1, ...properties },
 });
 
-export type StopState = 'plain' | 'selected' | 'followed' | 'end' | 'closed';
+export type StopState = 'plain' | 'selected' | 'followed' | 'end' | 'closed' | 'doubtful';
 
 export const stopFeature = (stop: LatLon & { id: string; name: string }, state: StopState = 'plain'): Feature => ({
   type: 'Feature',

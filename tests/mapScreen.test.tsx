@@ -69,14 +69,15 @@ describe('the stream while a vehicle is open', () => {
 });
 
 describe('a press on the map', () => {
-  const press = { lat: 50, lon: 5, stopId: 'S', vehicles: [1, 2, 3] };
+  const press = { lat: 50, lon: 5, stopId: 'S', detourId: 'D', vehicles: [1, 2, 3] };
   it('opens a vehicle before a stop, and asks which one only from close', () => {
     jest.spyOn(mapDriver, 'positionOf').mockImplementation((handle) => (handle === 3 ? null : vehicle(handle, 0)));
     expect(pressTarget(press, 8)).toEqual({ kind: 'zoom' });
     expect(pressTarget(press, 14)).toEqual({ kind: 'vehicles', handles: [1, 2] });
     expect(pressTarget({ ...press, vehicles: [3, 2] }, 14)).toEqual({ kind: 'vehicle', handle: 2 });
     expect(pressTarget({ ...press, vehicles: [3] }, 14)).toEqual({ kind: 'stop', stopId: 'S' });
-    expect(pressTarget({ ...press, vehicles: [], stopId: null }, 14)).toBeNull();
+    expect(pressTarget({ ...press, vehicles: [], stopId: null }, 14)).toEqual({ kind: 'detour', id: 'D' });
+    expect(pressTarget({ ...press, vehicles: [], stopId: null, detourId: null }, 14)).toBeNull();
   });
 });
 

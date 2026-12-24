@@ -130,9 +130,12 @@ export default function RootLayout() {
           <Stack.Screen name="list" options={{ title: strings.list.title }} />
           <Stack.Screen name="alerts/index" options={{ title: strings.alerts.title }} />
           <Stack.Screen name="alerts/[id]" options={{ title: strings.alerts.title }} />
+          <Stack.Screen name="detours" options={{ title: strings.detour.listTitle }} />
           <Stack.Screen name="follow/[kind]/[id]" options={{ title: strings.rule.title }} />
           <Stack.Screen name="network/index" options={{ title: strings.network.title }} />
           <Stack.Screen name="network/data" options={{ title: strings.data.title }} />
+          <Stack.Screen name="developers/index" options={{ title: strings.developers.title }} />
+          <Stack.Screen name="developers/tokens" options={{ title: strings.developers.tokens.title }} />
           <Stack.Screen name="network/statistics/index" options={{ title: strings.statistics.title }} />
           <Stack.Screen name="network/statistics/[routeId]" options={{ title: strings.statistics.lineTitle }} />
           <Stack.Screen name="learn/index" options={{ title: strings.learn.title }} />

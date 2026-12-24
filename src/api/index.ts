@@ -1,10 +1,12 @@
 import { accountsApi } from './accounts';
 import { addressesApi } from './addresses';
 import { alertsApi } from './alerts';
+import { apiTokensApi } from './apiTokens';
 import { carriersApi } from './carriers';
 import { configApi } from './config';
 import { dashboardApi } from './dashboard';
 import { departuresApi } from './departures';
+import { detoursApi } from './detours';
 import { favoritesApi } from './favorites';
 import { historyApi } from './history';
 import { networkApi } from './network';
@@ -21,10 +23,12 @@ export const api = {
   ...accountsApi,
   ...addressesApi,
   ...alertsApi,
+  ...apiTokensApi,
   ...carriersApi,
   ...configApi,
   ...dashboardApi,
   ...departuresApi,
+  ...detoursApi,
   ...favoritesApi,
   ...historyApi,
   ...networkApi,

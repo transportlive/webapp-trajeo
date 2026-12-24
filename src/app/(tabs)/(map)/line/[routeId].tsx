@@ -5,6 +5,8 @@ import { api } from '@/api';
 import type { Vehicle } from '@/models/vehicle';
 import { useCarrier } from '@/features/carriers';
 import { serverConfig } from '@/features/config';
+import { DetourRow } from '@/features/detours/DetourRow';
+import { isActive, useLineDetours } from '@/features/detours/useDetours';
 import { mapDriver } from '@/features/mapDriver';
 import { collection, focusMap, lineFeature, stopFeature, useMapScene } from '@/features/mapScene';
 import { useRoute, useSharedNumber } from '@/features/network';
@@ -102,6 +104,12 @@ export default function LinePage() {
     return () => clearTimeout(timer);
   }, [routeId, shapes]);
 
+  const detours = useLineDetours(routeId);
+  /** Stops of this line that its vehicles probably drive around. */
+  const missed = useMemo(
+    () => new Set(detours?.filter(isActive).flatMap((detour) => detour.stops.filter((stop) => stop.routeIds.includes(routeId)).map((stop) => stop.id))),
+    [detours, routeId],
+  );
   const vehicles = live.data?.items;
   const timeline = useMemo<TimelineStop[]>(() => {
     if (!current || !shape) return [];
@@ -116,10 +124,10 @@ export default function LinePage() {
         key: stop.id,
         name: stop.name,
         marked: Boolean(here),
-        note: here?.map((vehicle) => strings.line.here(formatVehicleDelay(vehicle.delay))).join(' · '),
+        note: [missed.has(stop.id) && strings.detour.missed, ...(here?.map((vehicle) => strings.line.here(formatVehicleDelay(vehicle.delay))) ?? [])].filter(Boolean).join(' · '),
       };
     });
-  }, [current, shape, vehicles]);
+  }, [current, shape, vehicles, missed]);
 
   if (!route) return <SheetPending title={strings.line.title} resource={detail} />;
 
@@ -147,6 +155,9 @@ export default function LinePage() {
       </PeekArea>
 
       {detail.error && !detail.data ? <ErrorNotice error={detail.error} onRetry={detail.refresh} /> : null}
+      {detours?.map((detour) => (
+        <DetourRow key={detour.id} detour={detour} showLines={false} />
+      ))}
       <AlertList alerts={detail.data?.alerts} showLines={false} />
 
       {directions && directions.length > 1 ? (

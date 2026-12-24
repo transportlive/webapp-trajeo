@@ -1,0 +1,56 @@
+import { APP_NAME } from '@/config';
+import { plural } from './words';
+
+/** What the server observes is probable, never certain: the words say so. */
+export const detours = {
+  detour: {
+    title: 'Déviation',
+    listTitle: 'Déviations',
+    layer: 'Déviations',
+    layerDetail: 'Trajets détournés, en tirets',
+    all: 'Liste des déviations',
+    observed: 'Déviation observée',
+    ending: 'Déviation probablement terminée',
+    unknown: 'Déviation sans passage récent',
+    over: 'Retour à la normale',
+    announced: 'Déviation annoncée',
+    announcedBy: (carrier: string) => `Annoncée par ${carrier}`,
+    since: (time: string, vehicles: string) => `Depuis ${time}, ${vehicles}`,
+    overSince: (time: string) => `Trajet habituel depuis ${time}`,
+    buses: (count: number) => plural(count, 'bus', 'bus'),
+    vehicles: (count: number) => plural(count, 'véhicule', 'véhicules'),
+    /** One sentence on how sure it is. */
+    certainty: {
+      high: 'Plusieurs véhicules ont suivi le même autre chemin.',
+      medium: 'Peu de véhicules l’ont montré jusqu’ici : à confirmer.',
+    },
+    endingText: 'Les derniers véhicules suivent de nouveau leur trajet habituel.',
+    unknownText: (time: string) => `Aucun passage depuis ${time}. Nous ne savons pas si la déviation est encore en place.`,
+    overText: 'Plusieurs véhicules suivent de nouveau leur trajet habituel.',
+    source: `Observée par ${APP_NAME} grâce aux positions des véhicules. Le transporteur ne la confirme pas.`,
+    sourceConfirmed: (carrier: string) => `Observée par ${APP_NAME}, et annoncée par ${carrier} :`,
+    maybeRelated: (carrier: string) => `${carrier} annonce aussi une déviation sur cette ligne, sans préciser l’endroit :`,
+    drawing: 'Le tracé en tirets relie les positions reçues : il est approximatif et coupe les virages.',
+    legend: { path: 'Chemin suivi', skipped: 'Partie non suivie' },
+    lines: 'Lignes concernées',
+    stops: 'Arrêts probablement non desservis',
+    /** Whether they are served now is not known, or likely. */
+    stopsMeanwhile: 'Arrêts non desservis pendant la déviation',
+    noStops: 'Aucun arrêt ne semble sauté.',
+    missed: 'probablement non desservi',
+    stopNotice: (lines: string) => `Déviation : cet arrêt n’est probablement pas desservi par ${lines}.`,
+    line: (names: string[]) => (names.length < 2 ? `la ligne ${names[0] ?? '?'}` : `les lignes ${names.slice(0, -1).join(', ')} et ${names[names.length - 1]}`),
+    passing: (names: string[]) => `${names.length < 2 ? 'Ligne' : 'Lignes'} ${names.join(', ')}`,
+    onTheWay: 'Ce véhicule passe par une déviation. Des arrêts peuvent être sautés.',
+    trip: (line: string) => `Déviation sur la ligne ${line} : le temps de trajet peut changer.`,
+    tripMissed: (line: string, stops: string) => `Déviation sur la ligne ${line} : arrêt probablement non desservi (${stops}).`,
+    see: 'Voir la déviation',
+    gone: 'Cette déviation n’est plus signalée.',
+    none: 'Aucune déviation observée pour le moment.',
+    listIntro: `${APP_NAME} compare la position des véhicules avec leur trajet prévu. Une déviation apparaît après trois passages.`,
+    listAnnounced: 'Annoncées par les transporteurs',
+    listAnnouncedText: 'La position exacte de ces véhicules n’est pas connue : le chemin suivi n’est pas dessiné.',
+    demo: 'Exemple fabriqué pour la démonstration.',
+    spoken: (title: string, lines: string, detail: string) => `${title}, ${lines}. ${detail}`,
+  },
+};

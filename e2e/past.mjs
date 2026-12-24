@@ -84,7 +84,7 @@ test('a zone with hardly any bus says fewer than 5, never zero', async () => {
     });
   });
   await page.getByText('Environ 10 passages').waitFor();
-  await page.getByText(/^Point : moins de 5 passages/).first().waitFor();
+  await page.getByText(/^Point\s: moins de 5 passages/).first().waitFor();
   await page.getByText('Voir en tableau').first().click();
   await page.getByText('moins de 5', { exact: true }).first().waitFor();
   assert.doesNotMatch(await text(), /(^|\s)0 passage/);

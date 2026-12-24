@@ -1,5 +1,6 @@
 # Sample headers for a static host that reads this file (Netlify, Cloudflare Pages): copy it into dist/.
 # Replace api.example.org by the host of EXPO_PUBLIC_API_URL, twice: the live feed uses wss.
+# An API under a path needs a slash at the end here: https://example.org/api/ and wss://example.org/api/.
 # With another base map (EXPO_PUBLIC_MAP_STYLE_*), replace tiles.openfreemap.org too.
 # style-src needs 'unsafe-inline': react-native-web writes its styles in the page.
 # The e2e tests run the app under this very policy.

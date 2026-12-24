@@ -10,9 +10,10 @@ import { edge, motion, radius, space } from '@/theme/tokens';
 import { usePalette, useReducedMotion } from '@/theme/useTheme';
 import { Pressy } from './Pressy';
 
-export type SheetLevel = 'peek' | 'half' | 'full';
+/** Hidden: only the handle is left. */
+export type SheetLevel = 'hidden' | 'peek' | 'half' | 'full';
 const HANDLE_HEIGHT = 28;
-const LEVELS: SheetLevel[] = ['peek', 'half', 'full'];
+const LEVELS: SheetLevel[] = ['hidden', 'peek', 'half', 'full'];
 
 interface SheetControl {
   level: SheetLevel;
@@ -28,13 +29,14 @@ export const SheetContext = createContext<SheetControl>({ level: 'half', setLeve
 export const useSheet = () => use(SheetContext);
 
 export const sheetHeights = (available: number, peek: number): Record<SheetLevel, number> => ({
+  hidden: HANDLE_HEIGHT,
   peek: Math.min(peek, available * 0.5),
   half: Math.max(Math.round(available * 0.52), peek),
   full: available,
 });
 
 /** The only sheet of the app. Never modal: the map stays usable above it. */
-export function Sheet({ available, peek, level, onLevel, onDismiss, children, resetKey }: {
+export function Sheet({ available, peek, level, onLevel, onDismiss, children, resetKey, gone }: {
   /** Height the sheet may take when fully open. */
   available: number;
   peek: number;
@@ -44,6 +46,8 @@ export function Sheet({ available, peek, level, onLevel, onDismiss, children, re
   children: React.ReactNode;
   /** A new value scrolls back to the top. */
   resetKey: string;
+  /** The content is out of sight. */
+  gone: boolean;
 }) {
   const palette = usePalette();
   const reduced = useReducedMotion();
@@ -57,13 +61,18 @@ export function Sheet({ available, peek, level, onLevel, onDismiss, children, re
     offset.set(reduced ? withTiming(hidden, { duration: 0 }) : withSpring(hidden, motion.sheet));
   }, [hidden, offset, reduced]);
 
+  // Where a mouse is let go of, the browser also reports a press on the handle.
+  const dragged = useSharedValue(false);
   const settle = (translation: number, velocity: number) => {
+    setTimeout(() => dragged.set(false), 100);
     const target = available - (hidden + translation) - velocity * 0.12;
     if (level === 'peek' && translation > 40 && target < peekHeight * 0.6 && onDismiss) {
       onDismiss();
       return;
     }
-    const nearest = [...LEVELS].sort((a, b) => Math.abs(heights[a] - target) - Math.abs(heights[b] - target))[0];
+    // A long throw stops at the lowest level that says something: hiding everything is asked for from there.
+    const within = level === 'hidden' || level === 'peek' ? LEVELS : LEVELS.slice(1);
+    const nearest = [...within].sort((a, b) => Math.abs(heights[a] - target) - Math.abs(heights[b] - target))[0];
     if (nearest === level) offset.set(withSpring(hidden, motion.sheet));
     else onLevel(nearest);
   };
@@ -72,6 +81,7 @@ export function Sheet({ available, peek, level, onLevel, onDismiss, children, re
     .activeOffsetY([-8, 8])
     .onStart(() => {
       start.set(offset.get());
+      dragged.set(true);
     })
     .onUpdate((event) => {
       offset.set(Math.max(0, start.get() + event.translationY));
@@ -81,7 +91,7 @@ export function Sheet({ available, peek, level, onLevel, onDismiss, children, re
     });
 
   const animated = useAnimatedStyle(() => ({ transform: [{ translateY: offset.get() }] }));
-  const step = (delta: number) => onLevel(LEVELS[Math.max(0, Math.min(2, LEVELS.indexOf(level) + delta))]);
+  const step = (delta: number) => onLevel(LEVELS[Math.max(0, Math.min(LEVELS.length - 1, LEVELS.indexOf(level) + delta))]);
 
   // A slider is expected to answer to the arrows (web).
   const keyboard = {
@@ -104,11 +114,14 @@ export function Sheet({ available, peek, level, onLevel, onDismiss, children, re
             accessibilityLabel={strings.map.sheetHandle}
             aria-valuetext={strings.map.sheetLevels[level]}
             aria-valuemin={0}
-            aria-valuemax={2}
+            aria-valuemax={LEVELS.length - 1}
             aria-valuenow={LEVELS.indexOf(level)}
             accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
             onAccessibilityAction={({ nativeEvent }) => step(nativeEvent.actionName === 'increment' ? 1 : -1)}
-            onPress={() => onLevel(level === 'full' ? 'peek' : level === 'half' ? 'full' : 'half')}
+            onPress={() => {
+              if (dragged.get()) return;
+              onLevel(level === 'full' || level === 'hidden' ? 'peek' : level === 'half' ? 'full' : 'half');
+            }}
             style={styles.handle}
             {...(keyboard as object)}
           >
@@ -116,7 +129,7 @@ export function Sheet({ available, peek, level, onLevel, onDismiss, children, re
           </Pressy>
         </View>
       </GestureDetector>
-      <SheetScroll resetKey={resetKey} contentStyle={{ paddingHorizontal: edge, paddingBottom: hidden + space.x5 }}>
+      <SheetScroll resetKey={resetKey} gone={gone} contentStyle={{ paddingHorizontal: edge, paddingBottom: hidden + space.x5 }}>
         {children}
       </SheetScroll>
     </Animated.View>
@@ -127,15 +140,16 @@ export function Sheet({ available, peek, level, onLevel, onDismiss, children, re
  * Goes back to the top when the page changes. Remounting it with a `key` would
  * also remount the navigator inside and lose the page the user came from.
  */
-export function SheetScroll({ children, resetKey, contentStyle }: {
+export function SheetScroll({ children, resetKey, gone, contentStyle }: {
   children: React.ReactNode;
   resetKey: string;
+  gone: boolean;
   contentStyle: ViewStyle;
 }) {
   const scroll = useRef<ScrollView>(null);
   useEffect(() => scroll.current?.scrollTo({ y: 0, animated: false }), [resetKey]);
   return (
-    <ScrollView ref={scroll} style={styles.scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={contentStyle}>
+    <ScrollView ref={scroll} style={[styles.scroll, gone && styles.gone]} keyboardShouldPersistTaps="handled" contentContainerStyle={contentStyle}>
       {children}
     </ScrollView>
   );
@@ -149,7 +163,8 @@ export function PeekArea({ children }: { children: React.ReactNode }) {
     <View
       onLayout={({ nativeEvent }) => {
         const height = Math.ceil(nativeEvent.layout.height);
-        if (Math.abs(height - last) > 1) {
+        // Zero while it is out of sight.
+        if (height > 0 && Math.abs(height - last) > 1) {
           setLast(height);
           setPeek(height + HANDLE_HEIGHT + space.x3);
         }
@@ -174,4 +189,5 @@ const styles = StyleSheet.create({
   handle: { height: HANDLE_HEIGHT, alignItems: 'center', justifyContent: 'center' },
   grabber: { width: 36, height: 5, borderRadius: 3 },
   scroll: { flex: 1 },
+  gone: { display: 'none' },
 });

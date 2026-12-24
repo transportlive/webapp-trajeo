@@ -29,7 +29,7 @@ Tout passe par `.env` (voir `.env.example`). Les valeurs `EXPO_PUBLIC_*` sont li
 
 | Variable | Rôle |
 |---|---|
-| `EXPO_PUBLIC_API_URL` | Adresse du serveur. Un build de production s'arrête si elle manque ou n'est pas en HTTPS ; une adresse locale en `http://` ne vaut qu'en développement. |
+| `EXPO_PUBLIC_API_URL` | Adresse du serveur, avec son chemin s'il en a un (`https://example.org/api`, sans `/v1`). Un build de production s'arrête si elle manque ou n'est pas en HTTPS ; une adresse locale en `http://` ne vaut qu'en développement. |
 | `EXPO_PUBLIC_UPDATE_3D_MS` | Délai entre deux mises à jour des véhicules en 3D, 100 ms par défaut. |
 | `EXPO_PUBLIC_MAP_STYLE_LIGHT`, `_DARK` | Styles MapLibre. OpenFreeMap par défaut. |
 | `EXPO_PUBLIC_PUBLISHER_*`, `EXPO_PUBLIC_MODERATION_CONTACT` | Identité de l'éditeur, affichée dans les pages légales. |
@@ -77,11 +77,42 @@ docker run -d -p 8080:8080 --read-only --tmpfs /tmp --cap-drop ALL \
 
 | Variable | Rôle |
 |---|---|
-| `API_URL` | Origine du serveur, en HTTPS, sans chemin ni barre finale. Le conteneur refuse de démarrer sinon. |
+| `API_URL` | Adresse du serveur en HTTPS, avec un chemin simple si besoin : `https://api.example.org` ou `https://example.org/api`. Le conteneur refuse de démarrer sinon. |
 | `PUBLISHER_NAME`, `PUBLISHER_ADDRESS`, `PUBLISHER_EMAIL`, `PUBLISHER_COMPANY_NUMBER`, `PUBLISHER_VAT_NUMBER`, `PUBLISHER_HOSTING`, `MODERATION_CONTACT` | Identité de l'éditeur, affichée dans les pages légales. Une ligne chacune (seule la TVA est facultative), 40 à 254 caractères au plus. Une valeur mal formée empêche le démarrage. |
 | `LOCAL_API=1` | Pour essayer : accepte aussi `http://` vers cette machine ou un réseau privé. |
 
 Le conteneur sert du HTTP sur le port 8080, sans droits d'administrateur : mettez devant lui un proxy qui fait le HTTPS. Le serveur doit autoriser l'origine du site (`CORS_ORIGINS`). La CSP est celle de `deploy/_headers`, avec `API_URL`.
+
+Pour servir l'app et l'API sous le même nom, avec `API_URL=https://example.org/api`, le proxy retire `/api` avant de transmettre :
+
+```nginx
+# Dans le bloc http. Vide pour une demande ordinaire : la connexion au serveur est réutilisée.
+map $http_upgrade $connection_header { default upgrade; "" ""; }
+
+server {
+  listen 443 ssl;
+  server_name example.org;
+  # ssl_certificate, ssl_certificate_key
+
+  # https://example.org/api/v1/... devient /v1/... Les barres finales comptent.
+  location /api/ {
+    proxy_pass http://backend:8080/;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    # Le direct est un WebSocket.
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $connection_header;
+    # Remplacé, jamais complété : le serveur compte ses limites par adresse.
+    proxy_set_header X-Forwarded-For $remote_addr;
+    client_max_body_size 6m;
+  }
+  location / {
+    proxy_pass http://web:8080;
+  }
+}
+```
+
+Reprenez aussi les limites de débit et de taille du proxy de `backend-bus/deploy`.
 
 Tout éditeur qui ouvre un site au public doit donner son identité, par exemple dans un fichier passé avec `--env-file` :
 

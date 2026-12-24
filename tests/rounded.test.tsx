@@ -47,7 +47,7 @@ describe('numbers under the threshold', () => {
     const chart = screen.getByLabelText(strings.stats.perHour, { exact: true });
     await fireEvent(chart, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
     expect(screen.getByText('0 h : moins de 5')).toBeTruthy();
-    expect(screen.getByLabelText(strings.stats.perHour).props['aria-valuetext']).toBe('0 h : moins de 5');
+    expect(screen.getByLabelText(strings.stats.perHour).props['aria-valuetext']).toBe('0 h\u00a0: moins de 5');
     await fireEvent.press(screen.getAllByText(strings.stats.showTable)[0]);
     expect(screen.getAllByText('moins de 5')).toHaveLength(23);
     expect(screen.getByText('environ 25 passages')).toBeTruthy();

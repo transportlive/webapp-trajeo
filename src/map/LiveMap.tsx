@@ -5,7 +5,7 @@ import { memo, useEffect, useImperativeHandle, useMemo, useRef, useState } from 
 import type { Ref } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { AppLayer } from './layers';
-import { SOURCES, STOP_LAYERS, VEHICLE_LAYERS, buildLayers } from './layers';
+import { DETOUR_LAYERS, SOURCES, STOP_LAYERS, VEHICLE_LAYERS, buildLayers } from './layers';
 import { pictureAssets } from './pictures';
 import { spriteAssets } from './spriteAssets';
 import type { LiveMapProps, MapCamera, MapPadding } from './types';
@@ -135,9 +135,10 @@ export function LiveMap({
       [x - HIT_RADIUS, y - HIT_RADIUS],
       [x + HIT_RADIUS, y + HIT_RADIUS],
     ];
-    const [buses, stops] = await Promise.all([
+    const [buses, stops, detours] = await Promise.all([
       map.current?.queryRenderedFeatures(box, { layers: [...VEHICLE_LAYERS, ...(three?.VEHICLE_3D_LAYERS ?? [])] }) ?? [],
       map.current?.queryRenderedFeatures(box, { layers: STOP_LAYERS }) ?? [],
+      map.current?.queryRenderedFeatures(box, { layers: DETOUR_LAYERS }) ?? [],
     ]);
     const distance = (feature: GeoJSON.Feature) => {
       // A body answers with its outline: it is under the finger, nothing is nearer.
@@ -147,7 +148,13 @@ export function LiveMap({
     };
     const handles = [...buses].sort((a, b) => distance(a) - distance(b)).map((feature) => Number(feature.properties?.h));
     const stop = [...stops].sort((a, b) => distance(a) - distance(b))[0];
-    onPress({ lat, lon, vehicles: [...new Set(handles)], stopId: (stop?.properties?.id as string) ?? null });
+    onPress({
+      lat,
+      lon,
+      vehicles: [...new Set(handles)],
+      stopId: (stop?.properties?.id as string) ?? null,
+      detourId: (detours[0]?.properties?.detour as string) ?? null,
+    });
   };
 
   return (

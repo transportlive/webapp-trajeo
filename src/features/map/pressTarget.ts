@@ -5,12 +5,13 @@ import type { MapPress } from '@/map/types';
 const CHOICE_MIN_ZOOM = 11.5;
 const MAX_CHOICES = 12;
 
-export type PressTarget = { kind: 'zoom' } | { kind: 'vehicles'; handles: number[] } | { kind: 'vehicle'; handle: number } | { kind: 'stop'; stopId: string };
+export type PressTarget = { kind: 'zoom' } | { kind: 'vehicles'; handles: number[] } | { kind: 'vehicle'; handle: number } | { kind: 'stop'; stopId: string } | { kind: 'detour'; id: string };
 
-/** What a press on the map opens: vehicles before stops, null on an empty spot. */
-export function pressTarget({ vehicles, stopId }: MapPress, zoom: number): PressTarget | null {
+/** What a press on the map opens: vehicles before stops, stops before detours, null on an empty spot. */
+export function pressTarget({ vehicles, stopId, detourId }: MapPress, zoom: number): PressTarget | null {
   const known = vehicles.filter((handle) => mapDriver.positionOf(handle));
   if (known.length > 1) return zoom < CHOICE_MIN_ZOOM ? { kind: 'zoom' } : { kind: 'vehicles', handles: known.slice(0, MAX_CHOICES) };
   if (known.length === 1) return { kind: 'vehicle', handle: known[0] };
-  return stopId ? { kind: 'stop', stopId } : null;
+  if (stopId) return { kind: 'stop', stopId };
+  return detourId ? { kind: 'detour', id: detourId } : null;
 }

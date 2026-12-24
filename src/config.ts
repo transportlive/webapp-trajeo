@@ -26,6 +26,7 @@ function apiUrl(): string {
   throw new Error('The address of the API is missing or not https.');
 }
 
+/** With the path under which the API lives, if any: https://example.org/api. Every address starts with it. */
 export const API_BASE_URL = trimSlash(apiUrl());
 export const LIVE_URL = `${API_BASE_URL.replace(/^http/, 'ws')}/v1/live`;
 

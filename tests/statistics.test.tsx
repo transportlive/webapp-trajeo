@@ -86,7 +86,7 @@ describe('comparison', () => {
     expect(days.warning).toContain(texts.caveats.days);
   });
   it('never rounds an incomplete observation up to a whole one', () => {
-    expect(observedText({ ...figures, observedShare: 0.994 })).toContain('99 %');
+    expect(observedText({ ...figures, observedShare: 0.994 })).toContain('99\u00a0%');
     expect(observedText({ ...figures, observedShare: 0.004 })).toContain(texts.lessThanOne);
   });
 });
@@ -103,8 +103,8 @@ describe('page', () => {
     await render(<StatisticsPage />);
     expect((await screen.findAllByText('Mars 2028')).length).toBeGreaterThan(0);
     expect(screen.getAllByText(formatShare(0.784)).length).toBeGreaterThan(0);
-    expect(screen.getByText(new RegExp(texts.noDelays('BLUE', false).replace(/[.]/g, '\\.')))).toBeTruthy();
-    expect(screen.getByText(new RegExp(texts.incomparable(texts.caveats.coverage).replace(/[.]/g, '\\.')))).toBeTruthy();
+    expect(screen.getByText(new RegExp(texts.noDelays('BLUE', false).replace(/[.]/g, '\\.').replace(/\u00a0/g, ' ')))).toBeTruthy();
+    expect(screen.getByText(new RegExp(texts.incomparable(texts.caveats.coverage).replace(/[.]/g, '\\.').replace(/\u00a0/g, ' ')))).toBeTruthy();
     const line = await screen.findByLabelText(/Gare - Parc/);
     await fireEvent.press(line);
     expect(router.push).toHaveBeenCalledWith(expect.objectContaining({ params: { routeId: 'red:9', period: '2028-03' } }));

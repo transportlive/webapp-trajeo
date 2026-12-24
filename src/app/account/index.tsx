@@ -66,6 +66,7 @@ export default function AccountScreen() {
       </Meta>
 
       <ListRow title={strings.board.open} detail={strings.board.openDetail} onPress={() => router.push('/board')} />
+      <ListRow title={strings.developers.entry} detail={strings.developers.entryDetail} onPress={() => router.push('/developers')} />
 
       <SectionTitle>{strings.account.changeName}</SectionTitle>
       <Field label={strings.account.displayName} hint={strings.account.displayNameHint} value={name} onChangeText={setName} maxLength={30} />

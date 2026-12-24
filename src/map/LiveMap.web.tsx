@@ -5,7 +5,7 @@ import { Asset } from 'expo-asset';
 import { useEffect, useImperativeHandle, useRef } from 'react';
 import { strings } from '@/i18n';
 import { distanceMeters } from '@/lib/geo';
-import { SOURCES, STOP_LAYERS, VEHICLE_LAYERS, buildLayers } from './layers';
+import { DETOUR_LAYERS, SOURCES, STOP_LAYERS, VEHICLE_LAYERS, buildLayers } from './layers';
 import { PICTURE_RATIO, webPictures } from './pictures.web';
 import { SPRITE_RATIO, drawSprites } from './sprites';
 import { loadLibrary } from './library.web';
@@ -320,6 +320,7 @@ export function LiveMap(props: LiveMapProps) {
             ? [Number(touched.properties.h)]
             : [...new Set(nearestFirst([...VEHICLE_LAYERS, ...bodies]).map((item) => Number(item.h)))],
           stopId: (nearestFirst(STOP_LAYERS)[0]?.id as string | undefined) ?? null,
+          detourId: (nearestFirst(DETOUR_LAYERS)[0]?.detour as string | undefined) ?? null,
         });
       });
     };

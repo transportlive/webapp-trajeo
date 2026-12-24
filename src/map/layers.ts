@@ -1,6 +1,7 @@
 import type { LayerSpecification } from '@maplibre/maplibre-gl-style-spec';
 import type { Palette } from '@/theme/tokens';
 import { onSign } from '@/theme/tokens';
+import { detourLayers } from './detourLayers';
 
 export const SOURCES = { lines: 'app-lines', stops: 'app-stops', user: 'app-user', zone: 'app-zone', vehicles: 'app-vehicles' } as const;
 export const VEHICLE_LAYERS = ['vehicle-dot', 'vehicle-diamond', 'vehicle-wedge', 'vehicle-sign', 'vehicle-selected', 'vehicle-picture', 'vehicle-picture-sign', 'vehicle-picture-selected', 'vehicle-picture-selected-sign'];
@@ -9,6 +10,7 @@ export const PICTURE_ZOOM = 13;
 /** The selected vehicle has its picture as soon as there are signs. */
 const SELECTED_PICTURE_ZOOM = 12;
 export const STOP_LAYERS = ['stop-dot', 'stop-closed'];
+export const DETOUR_LAYERS = ['detour-sign', 'detour-path', 'detour-skipped'];
 
 /** Properties of a vehicle feature. Short names: they are serialised often. */
 export interface VehicleProperties {
@@ -171,12 +173,13 @@ export function buildLayers(palette: Palette, signScale: number): Record<SourceK
         layout: { 'line-join': 'round', 'line-cap': 'round' },
         paint: { 'line-color': palette.accent, 'line-width': 4, 'line-dasharray': [0.1, 2] },
       },
+      ...detourLayers(palette, signScale),
     ],
     stops: [
       {
         id: 'stop-dot',
         type: 'circle',
-        filter: ['!=', ['get', 'state'], 'closed'],
+        filter: ['!', ['in', ['get', 'state'], ['literal', ['closed', 'doubtful']]]],
         paint: {
           'circle-radius': ['match', ['get', 'state'], 'selected', 7, 'end', 6, 4],
           'circle-color': ['match', ['get', 'state'], 'selected', palette.accent, palette.raised],
@@ -197,9 +200,9 @@ export function buildLayers(palette: Palette, signScale: number): Record<SourceK
       {
         id: 'stop-closed',
         type: 'symbol',
-        filter: ['==', ['get', 'state'], 'closed'],
+        filter: ['in', ['get', 'state'], ['literal', ['closed', 'doubtful']]],
         layout: { 'icon-image': 'cross', 'icon-allow-overlap': true },
-        paint: { 'icon-color': palette.danger, 'icon-halo-color': palette.raised, 'icon-halo-width': 3 },
+        paint: { 'icon-color': ['match', ['get', 'state'], 'doubtful', palette.detour, palette.danger], 'icon-halo-color': palette.raised, 'icon-halo-width': 3 },
       },
       {
         id: 'stop-name',

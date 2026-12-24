@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { ExternalLink } from '@/ui/icons';
 import { StyleSheet, View } from 'react-native';
 import { absoluteUrl } from '@/api/client';
@@ -37,12 +38,12 @@ function DatasetBlock({ dataset }: { dataset: Dataset }) {
     <View style={styles.dataset}>
       <Txt token="bodyStrong">{text.title}</Txt>
       <Meta>
-        {`${strings.data.period} : ${dataset.period} · ${dataset.format} · ${formatBytes(dataset.bytes)}`}
+        {`${strings.data.period}\u00a0: ${dataset.period} · ${dataset.format} · ${formatBytes(dataset.bytes)}`}
       </Meta>
       <Meta>
-        {`${strings.data.updated} : ${formatDate(dataset.updatedAt)} · ${strings.data.license} : ${dataset.license}`}
+        {`${strings.data.updated}\u00a0: ${formatDate(dataset.updatedAt)} · ${strings.data.license}\u00a0: ${dataset.license}`}
       </Meta>
-      <Txt token="meta">{`${strings.data.method} : ${text.method}`}</Txt>
+      <Txt token="meta">{`${strings.data.method}\u00a0: ${text.method}`}</Txt>
       <Meta>
         {text.attribution}
       </Meta>
@@ -66,6 +67,7 @@ export default function OpenDataScreen() {
         </Txt>
       </View>
       <LinkButton label={strings.data.apiDocs} role="link" icon={ExternalLink} hint={strings.common.opensOutside} onPress={() => void openOutside(absoluteUrl('/v1/openapi.json'))} />
+      <LinkButton label={strings.developers.entry} role="link" onPress={() => router.push('/developers')} />
       <SectionTitle>{strings.data.downloads}</SectionTitle>
       <Txt color="inkSecondary">{strings.data.unofficial}</Txt>
       <Pending resource={datasets} lines={3} />

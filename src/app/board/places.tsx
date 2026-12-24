@@ -54,7 +54,7 @@ export default function BoardPlacesScreen() {
             <View style={styles.grow}>
               <ListRow title={zone.name} detail={strings.zone.spoken(formatRadius(zone.radiusMeters))} onPress={() => openZone(zone)} />
             </View>
-            <IconButton label={`${strings.common.delete} : ${zone.name}`} icon={Trash2} onPress={() => setDeleting(zone)} />
+            <IconButton label={`${strings.common.delete}\u00a0: ${zone.name}`} icon={Trash2} onPress={() => setDeleting(zone)} />
           </View>
           {deleting?.id === zone.id ? (
             <>

@@ -27,6 +27,7 @@ export interface MapPress extends LatLon {
   /** Handles under the finger, nearest first. */
   vehicles: number[];
   stopId: string | null;
+  detourId: string | null;
 }
 
 export interface MapPadding {

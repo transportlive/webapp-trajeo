@@ -18,6 +18,9 @@ const light = {
   early: '#1B5C9E',
   ok: '#1E6643',
   danger: '#AD231C',
+  /** The way around, on the map and beside the words. No line, delay or alert has it. */
+  detour: '#8A1C7C',
+  detourOn: '#FFFFFF',
   past: '#2C4A5E',
   pastOn: '#FFFFFF',
   signBody: '#15181A',
@@ -46,6 +49,8 @@ const dark: Palette = {
   early: '#90C2FF',
   ok: '#84D3A5',
   danger: '#FFA097',
+  detour: '#F59AE6',
+  detourOn: '#3A0834',
   past: '#B5D3E4',
   pastOn: '#10222E',
   signBody: '#050607',

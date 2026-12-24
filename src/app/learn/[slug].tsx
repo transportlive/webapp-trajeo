@@ -29,7 +29,7 @@ function SignLegend() {
   return (
     <View style={styles.legend}>
       {samples.map(({ sign = '48', gap, color, border, meaning }) => (
-        <View key={meaning} accessible accessibilityLabel={`${sign} ${gap} : ${meaning}`} style={styles.legendRow}>
+        <View key={meaning} accessible accessibilityLabel={`${sign} ${gap}\u00a0: ${meaning}`} style={styles.legendRow}>
           <View style={[styles.sign, { backgroundColor: palettes.light.signBody, borderColor: border }]}>
             <Txt token="signM" style={{ color: '#FFCD00' }}>
               {sign}

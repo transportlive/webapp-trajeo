@@ -5,6 +5,8 @@ import { ApiError } from '@/api/client';
 import { api } from '@/api';
 import { useCarrier } from '@/features/carriers';
 import { follows } from '@/features/follows';
+import { openDetour } from '@/features/detours/DetourRow';
+import { useTripDetours } from '@/features/detours/useDetours';
 import { mapDriver } from '@/features/mapDriver';
 import { collection, focusMap, lineFeature, stopFeature, useMapScene } from '@/features/mapScene';
 import { useRoute } from '@/features/network';
@@ -54,6 +56,7 @@ export default function VehiclePage() {
   const lat = data?.lat;
   const lon = data?.lon;
   const nextStops = data?.nextStops;
+  const detours = useTripDetours([data?.tripId]);
   const routeId = data?.routeId ?? null;
 
   const scene = useMemo(() => {
@@ -112,6 +115,9 @@ export default function VehiclePage() {
   const estimated = data.estimated ?? false;
   // Nobody measured the speed of an estimated position.
   const speed = !estimated && freshnessOf(age) === 'live' ? formatSpeed(data.speedKmh) : null;
+  const missed = new Set(detours.flatMap((detour) => detour.passages?.flatMap((passage) => passage.missedStopIds) ?? []));
+  // Behind the vehicle it no longer matters.
+  const ahead = detours.find((detour) => detour.passages?.some(({ beforeStopId }) => data.nextStops.some((stop) => stop.stopId === beforeStopId)));
   const followedStops = new Set(followed.filter((item) => item.kind === 'stop').map((item) => item.id));
   const stops = (allStops ? data.nextStops : data.nextStops.slice(0, FIRST_STOPS)).map((stop) => ({
     key: stop.stopId,
@@ -120,7 +126,7 @@ export default function VehiclePage() {
     expected: lost ? null : stop.expected,
     skipped: stop.skipped,
     marked: followedStops.has(stop.stopId),
-    note: followedStops.has(stop.stopId) ? strings.vehicle.followedStop : null,
+    note: [missed.has(stop.stopId) && strings.detour.missed, followedStops.has(stop.stopId) && strings.vehicle.followedStop].filter(Boolean).join(' · '),
   }));
   const line = route?.shortName ?? '?';
   const kind = data.kind ?? (route ? kindOfRoute(route) : null);
@@ -176,6 +182,8 @@ export default function VehiclePage() {
         </ButtonRow>
       </PeekArea>
       {gone ? <Notice text={strings.vehicle.gone} /> : lost ? <Notice text={(estimated ? strings.vehicle.estimatedLost : strings.vehicle.lost)(noun, formatClock(data.positionTime))} tone="late" /> : null}
+
+      {ahead && !gone ? <Notice text={strings.detour.onTheWay} tone="detour" action={strings.detour.see} onAction={() => openDetour(ahead.id)} /> : null}
 
       {canReport || (level > 0 && updatedAt) ? <SectionTitle>{strings.vehicle.crowding}</SectionTitle> : null}
       {level === 0 || !updatedAt ? (

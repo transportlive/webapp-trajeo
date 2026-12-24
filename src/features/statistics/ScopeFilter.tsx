@@ -42,7 +42,7 @@ export function ScopeFilter({ scope, onChange, line, withDays }: {
   };
   return (
     <View style={open ? styles.open : null}>
-      <LinkButton label={open ? texts.filterClose : `${texts.filter} : ${summary}`} icon={open ? X : Funnel} onPress={() => setOpen(!open)} />
+      <LinkButton label={open ? texts.filterClose : `${texts.filter}\u00a0: ${summary}`} icon={open ? X : Funnel} onPress={() => setOpen(!open)} />
       {open && !line && carriers.length > 1 ? (
         <>
           <Txt token="label">{strings.carriers.title}</Txt>

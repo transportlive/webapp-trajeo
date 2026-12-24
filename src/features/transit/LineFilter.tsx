@@ -22,7 +22,7 @@ export function LineFilter({ groups, value, onChange }: { groups: LineGroup[]; v
     <View>
       <View accessibilityLabel={strings.stop.filter} style={chipRow}>
         {shown.map((group) => (
-          <Chip key={group.key} label={`${strings.stop.filter} : ${groupText(group)}`} selected={value === group.key} onPress={() => onChange(value === group.key ? null : group.key)}>
+          <Chip key={group.key} label={`${strings.stop.filter}\u00a0: ${groupText(group)}`} selected={value === group.key} onPress={() => onChange(value === group.key ? null : group.key)}>
             {/* A sign alone would keep to the top of the chip. */}
             <View>
               <LineSign route={group.route} />

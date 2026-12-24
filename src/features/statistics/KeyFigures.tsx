@@ -44,7 +44,7 @@ export function KeyFigures({ figures }: { figures: PeriodFigures }) {
       <View style={styles.rows}>
         {rows.map(([label, value]) => (
           <Divided key={label}>
-            <ListRow title={label} label={`${label} : ${value}`} trail={<Txt style={styles.value}>{value}</Txt>} />
+            <ListRow title={label} label={`${label}\u00a0: ${value}`} trail={<Txt style={styles.value}>{value}</Txt>} />
           </Divided>
         ))}
       </View>

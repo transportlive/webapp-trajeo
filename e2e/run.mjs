@@ -8,3 +8,6 @@ import './places.mjs';
 import './past.mjs';
 import './carriers.mjs';
 import './statistics.mjs';
+import './developers.mjs';
+import './detours.mjs';
+import './panel.mjs';

@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Funnel, History, Layers, List, LocateFixed, Minus, Navigation, Plus, X } from '@/ui/icons';
+import { Funnel, History, Layers, List, LocateFixed, Minus, Navigation, Plus, Search, X } from '@/ui/icons';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,6 +8,7 @@ import { useCarriers, useMapFilter } from '@/features/carriers';
 import { useFeedMode } from '@/features/config';
 import { locate, userLocation } from '@/features/location';
 import { FilterPanel, LayersPanel, useFloating } from '@/features/map/MapPanels';
+import { PanelToggle } from '@/features/map/PanelToggle';
 import { liveStatus, mapDriver } from '@/features/mapDriver';
 import { focusMap } from '@/features/mapScene';
 import { pastState } from '@/features/past';
@@ -30,8 +31,10 @@ import { Txt } from '@/ui/Txt';
 const FEED_STALE_SECONDS = 120;
 /** A phone at 200 % in a browser: the card and a full column would hide the map. */
 const NARROW = 300;
-/** Under this height the map is only a strip above the sheet: nothing floats on it but its sources. */
-const MIN_FREE = 140;
+/** Under this height the map is only a strip above the sheet: nothing floats on it but its sources and the button of the sheet. */
+const MIN_FREE = 2 * size.touch + space.x2;
+/** Beside the panel of a wide screen, its button comes before the card. */
+const BESIDE_TOGGLE = size.touch + space.x2;
 const REFUSAL_MS = 10_000;
 /** The bodies appear from this zoom. */
 const BODIES_MIN_ZOOM = 15.8;
@@ -55,7 +58,7 @@ function PastBanner({ title, onClose, onHeight }: { title: string; onClose: () =
   );
 }
 
-function Counter() {
+function Counter({ left }: { left: number }) {
   const palette = usePalette();
   const insets = useSafeAreaInsets();
   const floating = useFloating();
@@ -89,7 +92,7 @@ function Counter() {
     <View
       onLayout={({ nativeEvent: { layout } }) => {
         const top = insets.top + space.x2;
-        mapDriver.setCover('card', { left: space.x3, top, right: space.x3 + layout.width, bottom: top + layout.height });
+        mapDriver.setCover('card', { left, top, right: left + layout.width, bottom: top + layout.height });
       }}
       style={[styles.counter, floating]}
     >
@@ -124,7 +127,7 @@ function Counter() {
 }
 
 /** Everything that floats above the map. */
-export function MapChrome({ view, mapHeight, isPast, hasPast, pastTitle, onPastClose, basemapFailed, bottom, canRecenter, onRecenter, onToggle3D, onZoom }: {
+export function MapChrome({ view, mapHeight, isPast, hasPast, pastTitle, onPastClose, basemapFailed, bottom, collapsed, onTogglePanel, canRecenter, onRecenter, onToggle3D, onZoom }: {
   view: MapView | null;
   mapHeight: number;
   isPast: boolean;
@@ -135,6 +138,9 @@ export function MapChrome({ view, mapHeight, isPast, hasPast, pastTitle, onPastC
   basemapFailed: boolean;
   /** Height hidden by the sheet, null when it covers the map. */
   bottom: number | null;
+  /** The panel, or the sheet, is put away. */
+  collapsed: boolean;
+  onTogglePanel: () => void;
   canRecenter: boolean;
   onRecenter: () => void;
   onToggle3D: () => void;
@@ -167,13 +173,23 @@ export function MapChrome({ view, mapHeight, isPast, hasPast, pastTitle, onPastC
   }, [strip, bottom, mapHeight]);
   const [banner, setBanner] = useState(insets.top + size.touch);
   const zoomButtons = zoomPreference || screenReader || wide;
+  const top = isPast ? banner + space.x2 : insets.top + space.x2;
+  const toggleTop = wide ? top : mapHeight - (bottom ?? 0) - space.x1 - size.touch;
+  const toggleLeft = wide ? 0 : width - space.x2 - size.touch;
+  useEffect(() => {
+    mapDriver.setCover('toggle', { left: toggleLeft, top: toggleTop, right: toggleLeft + size.touch, bottom: toggleTop + size.touch });
+  }, [toggleLeft, toggleTop]);
   if (bottom === null && !wide) return null;
 
-  const top = isPast ? banner + space.x2 : insets.top + space.x2;
-  const free = mapHeight - (bottom ?? 0) - top;
-  const buttons = (isPast ? 0 : (hasPast ? 5 : 4) + Number(hasFilter)) + (zoomButtons ? 2 : 0);
+  const toggle = <PanelToggle collapsed={collapsed} onPress={onTogglePanel} />;
+  const left = wide ? BESIDE_TOGGLE : space.x3;
+  const free = mapHeight - (bottom ?? 0) - top - (wide ? 0 : size.touch + space.x2);
+  const searches = collapsed && !isPast;
+  const buttons = (isPast ? 0 : (hasPast ? 5 : 4) + Number(hasFilter) + Number(searches)) + (zoomButtons ? 2 : 0);
   const cramped = !isPast && free < MIN_FREE;
   const compact = !isPast && (free < buttons * size.touch + space.x6 || width < NARROW);
+  // The list then leaves the column too.
+  const tight = compact && free < (2 + Number(hasFilter) + Number(searches)) * size.touch;
 
   const goToUser = async () => {
     const position = await locate();
@@ -184,7 +200,7 @@ export function MapChrome({ view, mapHeight, isPast, hasPast, pastTitle, onPastC
   return (
     <>
       {isPast ? <PastBanner title={pastTitle} onClose={onPastClose} onHeight={setBanner} /> : null}
-      <View pointerEvents="box-none" style={[styles.top, { top }, cramped && styles.hidden]}>
+      <View pointerEvents="box-none" style={[styles.top, { top, left }, cramped && styles.hidden]}>
         <View pointerEvents="box-none" style={styles.grow}>
           {isPast ? null : panel === 'filter' ? (
             <FilterPanel onClose={() => setPanel(null)} maxHeight={Math.max(160, free - space.x2)} />
@@ -192,6 +208,15 @@ export function MapChrome({ view, mapHeight, isPast, hasPast, pastTitle, onPastC
             <LayersPanel onClose={() => setPanel(null)} maxHeight={Math.max(160, free - space.x2)}>
               {compact ? (
                 <>
+                  {tight ? (
+                    <LinkButton
+                      label={strings.map.list}
+                      onPress={() => {
+                        setPanel(null);
+                        router.push('/list');
+                      }}
+                    />
+                  ) : null}
                   <SwitchRow label={strings.map.view3D} value={three !== null} onChange={onToggle3D} />
                   <LinkButton
                     label={strings.map.locate}
@@ -212,7 +237,7 @@ export function MapChrome({ view, mapHeight, isPast, hasPast, pastTitle, onPastC
                 </>
               ) : null}
             </LayersPanel>
-          ) : <Counter />}
+          ) : <Counter left={left} />}
           {basemapFailed ? (
             <View style={[styles.message, floating]}>
               <Txt token="label">{strings.map.basemapFailed}</Txt>
@@ -237,14 +262,15 @@ export function MapChrome({ view, mapHeight, isPast, hasPast, pastTitle, onPastC
         <View
           onLayout={({ nativeEvent: { layout } }) => {
             const start = top + layout.y;
-            const left = space.x3 + layout.x;
-            mapDriver.setCover('controls', { left, top: start, right: left + layout.width, bottom: start + layout.height });
+            const from = left + layout.x;
+            mapDriver.setCover('controls', { left: from, top: start, right: from + layout.width, bottom: start + layout.height });
           }}
           style={[styles.controls, floating]}
         >
           {isPast ? null : (
             <>
-              <IconButton label={strings.map.list} icon={List} onPress={() => router.push('/list')} />
+              {searches ? <IconButton label={strings.search.placeholder} icon={Search} onPress={() => router.push('/search')} /> : null}
+              {tight ? null : <IconButton label={strings.map.list} icon={List} onPress={() => router.push('/list')} />}
               <IconButton label={strings.map.layers} icon={Layers} active={panel === 'layers'} onPress={() => setPanel(panel === 'layers' ? null : 'layers')} />
               {hasFilter ? (
                 <IconButton
@@ -271,6 +297,7 @@ export function MapChrome({ view, mapHeight, isPast, hasPast, pastTitle, onPastC
           ) : null}
         </View>
       </View>
+      {wide ? <View style={[styles.toggle, { top }]}>{toggle}</View> : null}
       <View pointerEvents="box-none" style={[styles.bottom, { bottom: (bottom ?? 0) + space.x1 }]}>
         {canRecenter ? (
           <Pressy onPress={onRecenter} accessibilityLabel={strings.map.recenter} style={[styles.recenter, floating]}>
@@ -280,6 +307,7 @@ export function MapChrome({ view, mapHeight, isPast, hasPast, pastTitle, onPastC
             </Txt>
           </Pressy>
         ) : null}
+        <View pointerEvents="box-none" style={styles.lastRow}>
         <Pressy
           onPress={() => router.push({ pathname: '/legal/[page]', params: { page: 'sources' } })}
           accessibilityRole="link"
@@ -292,6 +320,8 @@ export function MapChrome({ view, mapHeight, isPast, hasPast, pastTitle, onPastC
             {strings.map.attributionShort(known.map((carrier) => carrier.shortName).join(', '))}
           </Txt>
         </Pressy>
+        {wide ? null : toggle}
+        </View>
       </View>
     </>
   );
@@ -300,7 +330,7 @@ export function MapChrome({ view, mapHeight, isPast, hasPast, pastTitle, onPastC
 const styles = StyleSheet.create({
   grow: { flex: 1 },
   hidden: { display: 'none' },
-  top: { position: 'absolute', left: space.x3, right: space.x3, flexDirection: 'row', alignItems: 'flex-start', gap: space.x3 },
+  top: { position: 'absolute', right: space.x3, flexDirection: 'row', alignItems: 'flex-start', gap: space.x3 },
   counter: { alignSelf: 'flex-start', maxWidth: 320 },
   counterButton: { minHeight: size.touch, paddingHorizontal: space.x3, paddingVertical: space.x1, justifyContent: 'center' },
   problem: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: space.x3, paddingVertical: space.x2 },
@@ -309,7 +339,9 @@ const styles = StyleSheet.create({
   filters: { flexDirection: 'row', alignItems: 'center', gap: space.x3 },
   bottom: { position: 'absolute', left: space.x2, right: space.x2, gap: space.x2, alignItems: 'flex-start' },
   recenter: { minHeight: size.touch, flexDirection: 'row', alignItems: 'center', gap: space.x2, paddingHorizontal: space.x3, alignSelf: 'center' },
-  attribution: { paddingHorizontal: space.x1, borderRadius: radius.sign },
+  toggle: { position: 'absolute', left: 0 },
+  lastRow: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.x2 },
+  attribution: { flexShrink: 1, paddingHorizontal: space.x1, borderRadius: radius.sign },
   attributionText: { fontSize: 11, lineHeight: 15 },
   past: { position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', paddingLeft: space.x4 },
 });

@@ -69,7 +69,7 @@ export default function NetworkScreen() {
           </View>
           <View style={styles.table}>
             {states.map(({ label, value }) => (
-              <View key={label} accessible accessibilityLabel={`${label} : ${value}`} style={styles.stateRow}>
+              <View key={label} accessible accessibilityLabel={`${label}\u00a0: ${value}`} style={styles.stateRow}>
                 <Txt style={styles.stateLabel}>{label}</Txt>
                 <View style={[styles.track, { backgroundColor: palette.sunken }]}>
                   <View style={[styles.fill, { backgroundColor: palette.ink, width: `${data.measured ? (value / data.measured) * 100 : 0}%` }]} />

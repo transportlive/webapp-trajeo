@@ -15,6 +15,9 @@ export const preferences = createPersistedStore('navibee.preferences', {
   zoomButtons: false,
   gamification: true,
   showStops: true,
+  showDetours: true,
+  /** The map alone: the panel, or the bottom sheet, is put away. */
+  panelHidden: false,
   lateOnly: false,
   followedOnly: false,
   /** Carriers and kinds on the map, and in a trip. */

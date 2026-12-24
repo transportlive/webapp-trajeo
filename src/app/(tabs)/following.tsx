@@ -60,7 +60,7 @@ function FollowedLine({ follow, vehicles, onRemove }: { follow: Follow; vehicles
           onAction={({ nativeEvent }) => (nativeEvent.actionName === 'remove' ? onRemove() : edit(follow))}
         />
       </View>
-      <IconButton label={`${strings.following.edit} : ${route?.longName ?? follow.name}`} icon={SlidersHorizontal} onPress={() => edit(follow)} />
+      <IconButton label={`${strings.following.edit}\u00a0: ${route?.longName ?? follow.name}`} icon={SlidersHorizontal} onPress={() => edit(follow)} />
     </View>
   );
 }
@@ -78,7 +78,7 @@ function FollowedStop({ follow, now }: { follow: Follow; now: number }) {
             chevron={false}
           />
         </View>
-        <IconButton label={`${strings.following.edit} : ${follow.name}`} icon={SlidersHorizontal} onPress={() => edit(follow)} />
+        <IconButton label={`${strings.following.edit}\u00a0: ${follow.name}`} icon={SlidersHorizontal} onPress={() => edit(follow)} />
       </View>
       {departures.data?.items.map((departure) => (
         <DepartureRow key={`${departure.tripId}/${departure.stopId}`} departure={departure} now={now} onPress={openDeparture} />

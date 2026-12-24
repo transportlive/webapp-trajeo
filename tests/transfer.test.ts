@@ -13,8 +13,8 @@ const texts = (legs: PlanLeg[]) => [walkSummary(legs, 1), walkInstruction(legs, 
 describe('a short walk between two rides', () => {
   it('is a change of platform inside one place, with its name when known', () => {
     expect(texts(trip(place('Bruxelles-Nord', 'n8'), place('Bruxelles-Nord', 'n4'), 0))).toEqual(['changer de quai', 'Changer de quai']);
-    expect(texts(trip(place('Bruxelles-Nord', 'n8'), place('Bruxelles-Nord', 'n4', '4'), 32))).toEqual(['changer de quai (voie 4)', 'Changer de quai : voie 4']);
-    expect(walkInstruction(trip(place('Gembloux Gare', 'g3', '3'), place('Gembloux Gare', 'g12', '12'), 60, 'bus'), 1)).toBe('Changer de quai : quai 12');
+    expect(texts(trip(place('Bruxelles-Nord', 'n8'), place('Bruxelles-Nord', 'n4', '4'), 32))).toEqual(['changer de quai (voie 4)', 'Changer de quai\u00a0: voie 4']);
+    expect(walkInstruction(trip(place('Gembloux Gare', 'g3', '3'), place('Gembloux Gare', 'g12', '12'), 60, 'bus'), 1)).toBe('Changer de quai\u00a0: quai 12');
   });
   it('stays a walk when it is longer, or leads to another place', () => {
     expect(texts(trip(place('Bruxelles-Midi', 'm7'), place('Bruxelles-Midi', 'm12'), 100))).toEqual(['marche 2 min', 'Marcher 2 min jusqu’à Bruxelles-Midi']);

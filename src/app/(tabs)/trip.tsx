@@ -37,7 +37,7 @@ function PlaceButton({ side }: { side: 'from' | 'to' }) {
   return (
     <Pressy
       onPress={() => router.push({ pathname: '/search', params: { pick: side } })}
-      accessibilityLabel={`${side === 'from' ? strings.trip.pickFrom : strings.trip.pickTo} : ${place?.name ?? strings.trip.choose}`}
+      accessibilityLabel={`${side === 'from' ? strings.trip.pickFrom : strings.trip.pickTo}\u00a0: ${place?.name ?? strings.trip.choose}`}
       style={[styles.place, { borderColor: palette.lineControl, backgroundColor: palette.raised }]}
     >
       <Txt token="label" color="inkSecondary" style={styles.placeLabel}>

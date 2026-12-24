@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
+import type { ApiToken } from '../../src/models/apiToken.ts';
 import type { Favorite } from '../../src/models/favorite.ts';
 import type { User } from '../../src/models/user.ts';
 import type { Boards } from './boards.ts';
@@ -10,7 +11,7 @@ import { now } from './settings.ts';
 
 const LEVELS: [string, number][] = [['passenger', 0], ['regular', 40], ['landmark', 150], ['connector', 400], ['lookout', 1000]];
 
-interface Account {
+export interface Account {
   user: User;
   salt: Buffer;
   password: Buffer;
@@ -19,6 +20,7 @@ interface Account {
   devices: Set<string>;
   points: number;
   boards: Boards;
+  apiTokens: ApiToken[];
 }
 const MAX_FAVORITES = 100;
 const MAX_DEVICES = 10;
@@ -42,7 +44,7 @@ function endSessions(account: Account) {
 }
 
 /** 403, not 401: the session itself is still good. */
-function checkPassword(account: Account, body: { currentPassword?: unknown }) {
+export function checkPassword(account: Account, body: { currentPassword?: unknown }) {
   if (!timingSafeEqual(account.password, hashPassword(String(body.currentPassword), account.salt))) throw new Failure(403, 'invalid_credentials');
 }
 
@@ -69,7 +71,7 @@ export async function accountRoutes(call: Call): Promise<Answer | undefined> {
       if (accounts.has(body.email)) throw new Failure(409, 'email_taken');
       const salt = randomBytes(16);
       const user: User = { id: randomUUID(), email: body.email, displayName: body.displayName, role: 'user', createdAt: now(), termsVersion: body.termsVersion, gamification: true };
-      const account: Account = { user, salt, password: hashPassword(body.password, salt), favorites: new Map(), devices: new Set(), points: 0, boards: emptyBoards() };
+      const account: Account = { user, salt, password: hashPassword(body.password, salt), favorites: new Map(), devices: new Set(), points: 0, boards: emptyBoards(), apiTokens: [] };
       accounts.set(body.email, account);
       return { status: 201, json: openSession(account) };
     }
@@ -106,6 +108,7 @@ export async function accountRoutes(call: Call): Promise<Answer | undefined> {
       if (body.gamification !== undefined) account.user.gamification = body.gamification;
       if (body.newPassword === undefined) return { json: account.user };
       account.password = hashPassword(body.newPassword, account.salt);
+      account.apiTokens.length = 0;
       endSessions(account);
       return { json: { ...account.user, session: openSession(account) } };
     }

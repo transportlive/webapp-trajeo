@@ -4,6 +4,8 @@ import { Fragment, useEffect, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { PlanLeg } from '@/models/itinerary';
 import { carrierNames, useCarriers } from '@/features/carriers';
+import { TripDetour } from '@/features/detours/DetourNotices';
+import { useTripDetours } from '@/features/detours/useDetours';
 import { ModeSummary } from '@/features/ModeSummary';
 import { EMPTY_SCENE, collection, focusMap, lineFeature, stopFeature, useMapScene } from '@/features/mapScene';
 import { network } from '@/features/network';
@@ -37,6 +39,7 @@ export default function ItineraryPage() {
   const known = useCarriers();
   const itinerary = useStore(trip, (state) => state.selected);
   const routes = useStore(network, (state) => state.byId);
+  const detours = useTripDetours(itinerary?.legs.map((leg) => leg.tripId) ?? []);
 
   const scene = useMemo(() => {
     if (!itinerary) return EMPTY_SCENE;
@@ -135,6 +138,7 @@ export default function ItineraryPage() {
                 {alighting ? <Txt token="label">{alighting}</Txt> : null}
               </View>
             </View>
+            <TripDetour leg={leg} line={route?.shortName ?? '?'} detours={detours} />
             {slack !== null && slack < TIGHT_TRANSFER_SECONDS ? (
               <Notice text={strings.trip.tight(Math.max(0, Math.floor(slack / 60)))} tone="late" />
             ) : null}

@@ -1,4 +1,5 @@
 import { APP_NAME } from '@/config';
+import { typeset } from '../typography';
 
 export interface LearnPage {
   slug: string;
@@ -7,7 +8,7 @@ export interface LearnPage {
   paragraphs: string[];
 }
 
-export const learnPages: LearnPage[] = [
+export const learnPages: LearnPage[] = typeset([
   {
     slug: 'plusieurs-reseaux',
     title: 'Plusieurs réseaux, une carte',
@@ -103,4 +104,4 @@ export const learnPages: LearnPage[] = [
       "Elles n’ont pas toujours les mêmes quais que les lignes locales. Vérifiez le quai dans la fiche de l’arrêt.",
     ],
   },
-];
+]);

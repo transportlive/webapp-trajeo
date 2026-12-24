@@ -43,7 +43,7 @@ export default function LineCardScreen() {
       </View>
       {main && path ? (
         <Txt style={styles.block}>
-          {`${strings.vehicle.towards(main.headsign ?? '')} : ${strings.learn.lineStops(main.stops.length)}, ${strings.learn.lineLength(formatDistance(path.cumulative[path.cumulative.length - 1] ?? 0))}.`}
+          {`${strings.vehicle.towards(main.headsign ?? '')}\u00a0: ${strings.learn.lineStops(main.stops.length)}, ${strings.learn.lineLength(formatDistance(path.cumulative[path.cumulative.length - 1] ?? 0))}.`}
         </Txt>
       ) : null}
       <View style={styles.block}>

@@ -1,4 +1,5 @@
 import { APP_NAME } from '@/config';
+import { typeset } from '../typography';
 
 export interface LegalSection {
   title: string;
@@ -15,7 +16,7 @@ export interface LegalPage {
  * Drafts based on docs/legal/review.md. They describe what the app does today
  * and must be validated by a lawyer before any release.
  */
-export const legalPages: LegalPage[] = [
+export const legalPages: LegalPage[] = typeset([
   {
     slug: 'mentions',
     title: 'Mentions légales',
@@ -197,4 +198,4 @@ export const legalPages: LegalPage[] = [
       },
     ],
   },
-];
+]);

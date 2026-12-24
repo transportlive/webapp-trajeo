@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
+import { createContext, use, useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { ApiError } from './client';
 import { patiently } from './retry';
 import { inBackground, onAppState } from '@/lib/appActive';
@@ -101,6 +101,9 @@ async function load(key: string, fetcher: (signal: AbortSignal) => Promise<unkno
   publish(entry);
 }
 
+/** True around what is mounted but put away: it asks nothing until it comes back. */
+export const RequestsPaused = createContext(false);
+
 export interface ResourceOptions {
   /** Data younger than this is shown without a new request. */
   staleMs?: number;
@@ -120,6 +123,7 @@ export function useResource<T>(
   fetcher: (signal: AbortSignal) => Promise<T>,
   { staleMs = 30_000, pollMs, enabled = true }: ResourceOptions = {},
 ): Resource<T> {
+  const paused = use(RequestsPaused);
   const fetcherRef = useRef(fetcher);
   useEffect(() => {
     fetcherRef.current = fetcher;
@@ -148,7 +152,7 @@ export function useResource<T>(
   }, [key]);
 
   useEffect(() => {
-    if (!key || !enabled) return;
+    if (!key || !enabled || paused) return;
     const refreshIfStale = (maxAge: number) => {
       if (Date.now() - entryFor(key).updatedAt >= maxAge) refresh(false);
     };
@@ -165,7 +169,7 @@ export function useResource<T>(
       if (timer) clearInterval(timer);
       unsubscribe();
     };
-  }, [key, enabled, staleMs, pollMs, refresh]);
+  }, [key, enabled, paused, staleMs, pollMs, refresh]);
 
   return { ...snapshot, refresh };
 }
