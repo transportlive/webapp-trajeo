@@ -11,4 +11,5 @@ import './statistics.mjs';
 import './traffic.mjs';
 import './developers.mjs';
 import './detours.mjs';
+import './contributions.mjs';
 import './panel.mjs';

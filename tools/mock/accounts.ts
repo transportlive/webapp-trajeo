@@ -22,6 +22,8 @@ export interface Account {
   boards: Boards;
   apiTokens: ApiToken[];
 }
+/** On a real server the owner names them with a command. */
+const MODERATOR = /^moderator@/;
 const MAX_FAVORITES = 100;
 const MAX_DEVICES = 10;
 const accounts = new Map<string, Account>();
@@ -70,7 +72,7 @@ export async function accountRoutes(call: Call): Promise<Answer | undefined> {
       if (Date.now() - Date.parse(body.birthDate) < 13 * 365.25 * 86_400_000) throw new Failure(403, 'underage');
       if (accounts.has(body.email)) throw new Failure(409, 'email_taken');
       const salt = randomBytes(16);
-      const user: User = { id: randomUUID(), email: body.email, displayName: body.displayName, role: 'user', createdAt: now(), termsVersion: body.termsVersion, gamification: true };
+      const user: User = { id: randomUUID(), email: body.email, displayName: body.displayName, role: MODERATOR.test(body.email) ? 'moderator' : 'user', createdAt: now(), termsVersion: body.termsVersion, gamification: true };
       const account: Account = { user, salt, password: hashPassword(body.password, salt), favorites: new Map(), devices: new Set(), points: 0, boards: emptyBoards(), apiTokens: [] };
       accounts.set(body.email, account);
       return { status: 201, json: openSession(account) };

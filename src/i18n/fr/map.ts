@@ -1,5 +1,5 @@
 import { APP_NAME } from '@/config';
-import { plural } from './words';
+import { plural, wait } from './words';
 
 export const map = {
   map: {
@@ -46,6 +46,7 @@ export const map = {
     zoomFor3D: 'Rapprochez la carte pour voir les véhicules en 3D.',
     failed3D: 'La vue en 3D n’a pas pu être chargée. Réessayez avec une connexion.',
     demo: 'Démonstration',
+    rare: (names: string | null, seconds: number) => `Positions rares${names ? ` (${names})` : ''} : environ toutes les ${wait(Math.round(seconds / 60) * 60)}.`,
     replay: 'Démonstration : positions enregistrées, rejouées en boucle.',
     hidePanel: 'Masquer le panneau',
     showPanel: 'Afficher le panneau',

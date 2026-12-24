@@ -72,6 +72,8 @@ export async function networkRoutes(call: Call): Promise<Answer | undefined> {
           minimumAge: 13,
           mapStyleUrl: null,
           attribution: { text: 'Source: LETEC – Open Data – 2026-12-22', url: 'https://creativecommons.org/licenses/by/4.0/', license: 'CC BY 4.0', datasetDate: '2026-12-22' },
+          // The samples are recorded: nothing is read again.
+          refresh: V11 ? carriers.filter(({ capabilities }) => capabilities.positions === 'measured').map(({ id }) => ({ carrierId: id, positionsSeconds: null })) : undefined,
           map: V11 ? { bounds: [2.5, 49.45, 6.41, 51.52] } : undefined,
           attributions: V11
             ? [

@@ -4,6 +4,7 @@ import { api } from '@/api';
 import { session } from '@/api/session';
 import { APP_VERSION } from '@/config';
 import { serverConfig } from '@/features/config';
+import { ContributionsEntry } from '@/features/contributions/ContributionsEntry';
 import { preferences } from '@/features/preferences';
 import { strings } from '@/i18n';
 import { useStore } from '@/lib/store';
@@ -57,6 +58,12 @@ export default function ProfileScreen() {
         {photosEnabled && signedIn ? (
           <>
             <ListRow title={strings.profile.myPhotos} onPress={() => router.push('/photos/mine')} />
+            <Divider />
+          </>
+        ) : null}
+        {signedIn && user?.role === 'moderator' ? (
+          <>
+            <ContributionsEntry />
             <Divider />
           </>
         ) : null}

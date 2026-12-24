@@ -11,6 +11,7 @@ import { FilterPanel, LayersPanel, useFloating } from '@/features/map/MapPanels'
 import { PanelToggle } from '@/features/map/PanelToggle';
 import { liveStatus, mapDriver } from '@/features/mapDriver';
 import { focusMap } from '@/features/mapScene';
+import { useRareNotice, useStaleAfter } from '@/features/pace';
 import { pastState } from '@/features/past';
 import { preferences } from '@/features/preferences';
 import { TrafficNotice } from '@/features/traffic/TrafficParts';
@@ -28,8 +29,6 @@ import { Pressy } from '@/ui/Pressy';
 import { SwitchRow } from '@/ui/Rows';
 import { Txt } from '@/ui/Txt';
 
-/** The feed is late as a whole beyond this age. */
-const FEED_STALE_SECONDS = 120;
 /** A phone at 200 % in a browser: the card and a full column would hide the map. */
 const NARROW = 300;
 /** Under this height the map is only a strip above the sheet: nothing floats on it but its sources and the button of the sheet. */
@@ -69,6 +68,8 @@ function Counter({ left }: { left: number }) {
   const lateOnly = useStore(preferences, (prefs) => prefs.lateOnly);
   const followedOnly = useStore(preferences, (prefs) => prefs.followedOnly);
   const mode = useFeedMode();
+  const rare = useRareNotice();
+  const staleAfter = useStaleAfter();
   const picked = useMapFilter();
   const filters = picked.carriers.length + picked.kinds.length + Number(lateOnly) + Number(followedOnly);
   const filtered = filters > 0;
@@ -85,7 +86,7 @@ function Counter({ left }: { left: number }) {
       : null
     : state === 'waiting' || state === 'connecting'
       ? strings.map.reconnecting
-      : age > FEED_STALE_SECONDS
+      : age > staleAfter
         ? strings.errors.feedStale(formatClock(feedTime))
         : null;
 
@@ -115,6 +116,11 @@ function Counter({ left }: { left: number }) {
           <Txt token="meta" color="late">
             {problem}
           </Txt>
+        </View>
+      ) : null}
+      {rare && hasFrame ? (
+        <View style={[styles.problem, { borderTopColor: palette.lineSubtle }]}>
+          <Txt token="label" color="inkSecondary">{rare}</Txt>
         </View>
       ) : null}
       {filtered ? (

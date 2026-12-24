@@ -13,6 +13,24 @@ test('a recording is never called live, a live feed is', async () => {
   await live.close();
 });
 
+test('a carrier read rarely says so on the map, and only when it is live', async () => {
+  const at = (mode, seconds) => (page) =>
+    page.route(`${API}/v1/config`, async (route) => {
+      const response = await route.fetch();
+      const config = await response.json();
+      await route.fulfill({ response, json: { ...config, feedMode: mode, refresh: config.refresh.map((pace) => ({ ...pace, positionsSeconds: pace.carrierId === 'tec' ? seconds : 15 })) } });
+    });
+  for (const [mode, seconds, count] of [['live', 300, 1], ['live', 60, 0], ['replay', 300, 0]]) {
+    const { page, errors, close } = await open('/', at(mode, seconds));
+    await page.getByText(/véhicules? (en direct|affichés?)$/).first().waitFor();
+    const notice = page.getByText(/^Positions rares \(.+\)\s: environ toutes les 5 minutes\.$/);
+    if (count) await notice.waitFor();
+    assert.equal(await page.getByText(/Positions rares/).count(), count);
+    assert.deepEqual(errors, []);
+    await close();
+  }
+});
+
 test('fresh positions are never announced as old at launch', async () => {
   // The clock of the phone is one hour ahead of the service, as with a recording.
   const { page, text, close } = await open('/', (target) =>

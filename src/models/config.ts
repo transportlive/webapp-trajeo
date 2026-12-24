@@ -17,6 +17,14 @@ export interface Config {
   /** First view of the map: west, south, east, north. */
   map?: { bounds: Bbox };
   timetable: { version: string; from: string; to: string };
+  /** One entry per carrier with measured positions. Changes while the service runs. */
+  refresh?: CarrierPace[];
+}
+
+export interface CarrierPace {
+  carrierId: string;
+  /** Usual time between two readings now. Null when it is not read at the moment. */
+  positionsSeconds?: number | null;
 }
 
 export interface Attribution {

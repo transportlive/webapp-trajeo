@@ -22,6 +22,7 @@ import { userLocation, watchLocation } from '@/features/location';
 import { liveStatus, mapDriver } from '@/features/mapDriver';
 import { collection, focusMap, scene } from '@/features/mapScene';
 import { goBack, setMapOnTop } from '@/features/navigation';
+import { usePaceWatch } from '@/features/pace';
 import { wantedPoint } from '@/features/picker';
 import { preferences } from '@/features/preferences';
 import { useTraffic } from '@/features/traffic/state';
@@ -132,6 +133,7 @@ export default function MapLayout() {
     if (pathname !== '/') preferences.set({ welcomed: true });
   }, [pathname]);
 
+  usePaceWatch(visible);
   useEffect(() => {
     mapDriver.setVisible(visible);
     setMapOnTop(visible);
