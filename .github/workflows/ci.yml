@@ -1,20 +1,34 @@
 name: CI
+
 on:
-  push:
-    branches-ignore: [latest]
   pull_request:
     branches: [main]
+  push:
+    # On main, publish.yml runs these same checks before it publishes.
+    branches-ignore: [latest, main]
+  workflow_call:
+  schedule:
+    # New advisories appear without any change here.
+    - cron: "17 5 * * 1"
+
 permissions:
   contents: read
+
+# A new push makes the previous run pointless.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+# Actions are pinned by commit: a tag can be moved to other code.
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: 24
           cache: npm
@@ -31,6 +45,75 @@ jobs:
       - run: "! npm run export:web"
         env:
           EXPO_PUBLIC_API_URL: http://api.example.org
-      - run: npm run export:web
+      # Only the web can get its address when it starts.
+      - run: "! npx expo export --platform ios"
+        env:
+          EXPO_PUBLIC_RUNTIME_API: "1"
+
+  dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run worker
+      # The source maps tell what is shipped: a build tool with an advisory does not fail this.
+      - run: npx expo export --platform all --source-maps --no-bytecode --output-dir "$RUNNER_TEMP/export"
         env:
           EXPO_PUBLIC_API_URL: https://api.example.org
+      - run: node tools/check-advisories.mjs "$RUNNER_TEMP/export"
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: docker build -t navibee-web .
+      - uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: navibee-web
+          severity-cutoff: high
+          only-fixed: true
+          output-format: table
+      - run: npm ci
+      # Refuses unsafe addresses, then runs read-only in front of a browser.
+      - run: npm run e2e:image -- navibee-web
+        env:
+          E2E_BROWSER: /usr/bin/google-chrome
+
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      # The whole history: a secret removed later is still public.
+      - run: docker run --rm -v "$PWD:/repo:ro" "$GITLEAKS" git /repo --redact --no-banner
+        env:
+          GITLEAKS: zricethezav/gitleaks:v8.30.0@sha256:691af3c7c5a48b16f187ce3446d5f194838f91238f27270ed36eef6359a574d9
+
+  # The only check to require in the rules of the main branch.
+  gate:
+    name: CI passed
+    if: always()
+    needs: [check, dependencies, image, secrets]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: test "$RESULTS" = "success success success success"
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}

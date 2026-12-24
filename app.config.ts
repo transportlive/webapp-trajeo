@@ -6,7 +6,10 @@ import { isSafeApiAddress } from './src/lib/apiAddress.ts';
 const release = process.env.NODE_ENV === 'production' || process.argv.some((argument) => /^export(:|$)/.test(argument));
 // For the end-to-end checks only: a build that talks to a server of this machine, never to publish.
 const localBuild = process.env.EXPO_PUBLIC_LOCAL_BUILD === '1';
-if (release && !isSafeApiAddress(process.env.EXPO_PUBLIC_API_URL ?? '', localBuild)) {
+// The public web image gets its address when it starts. A phone app cannot: it needs one now.
+const platforms = process.argv.filter((_, i) => ['--platform', '-p'].includes(process.argv[i - 1]));
+const runtimeApi = process.env.EXPO_PUBLIC_RUNTIME_API === '1' && platforms.length > 0 && platforms.every((platform) => platform === 'web');
+if (release && !runtimeApi && !isSafeApiAddress(process.env.EXPO_PUBLIC_API_URL ?? '', localBuild)) {
   throw new Error('EXPO_PUBLIC_API_URL is missing or not https: set it to the address of the API, for example https://api.example.org, then build again.');
 }
 

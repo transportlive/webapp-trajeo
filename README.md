@@ -66,6 +66,42 @@ L'hébergeur doit renvoyer `index.html` pour toute adresse inconnue, sinon les l
 
 `deploy/` contient des exemples d'en-têtes de sécurité et de CSP, pour nginx et pour un hébergeur qui lit `_headers`. Remplacez-y `api.example.org`. Les tests de bout en bout font tourner l'app sous cette CSP.
 
+## Image Docker du web
+
+Une seule image sert tout le monde : l'adresse du serveur est lue au démarrage du conteneur.
+
+```sh
+docker run -d -p 8080:8080 --read-only --tmpfs /tmp --cap-drop ALL \
+  -e API_URL=https://api.example.org <compte>/navibee-web:edge
+```
+
+| Variable | Rôle |
+|---|---|
+| `API_URL` | Origine du serveur, en HTTPS, sans chemin ni barre finale. Le conteneur refuse de démarrer sinon. |
+| `PUBLISHER_NAME`, `PUBLISHER_ADDRESS`, `PUBLISHER_EMAIL`, `PUBLISHER_COMPANY_NUMBER`, `PUBLISHER_VAT_NUMBER`, `PUBLISHER_HOSTING`, `MODERATION_CONTACT` | Identité de l'éditeur, affichée dans les pages légales. Une ligne chacune (seule la TVA est facultative), 40 à 254 caractères au plus. Une valeur mal formée empêche le démarrage. |
+| `LOCAL_API=1` | Pour essayer : accepte aussi `http://` vers cette machine ou un réseau privé. |
+
+Le conteneur sert du HTTP sur le port 8080, sans droits d'administrateur : mettez devant lui un proxy qui fait le HTTPS. Le serveur doit autoriser l'origine du site (`CORS_ORIGINS`). La CSP est celle de `deploy/_headers`, avec `API_URL`.
+
+Tout éditeur qui ouvre un site au public doit donner son identité, par exemple dans un fichier passé avec `--env-file` :
+
+```
+API_URL=https://api.example.org
+PUBLISHER_NAME=Exemple ASBL
+PUBLISHER_ADDRESS=Rue de l'Exemple 1, 1000 Bruxelles
+PUBLISHER_EMAIL=contact@example.org
+```
+
+Sans elle, le conteneur démarre, mais son journal nomme ce qui manque et les pages légales affichent « À compléter ». Les apps iOS et Android gardent les valeurs `EXPO_PUBLIC_PUBLISHER_*` de leur build.
+
+## GitHub et Docker Hub
+
+- `ci.yml` : types, lint, tests, parcours, avis de sécurité des paquets livrés, image, recherche de secrets. Le contrôle à exiger sur `main` est « CI passed ».
+- `merge.yml` : fusionne dans `main` une merge request qui porte l'étiquette `merge`, une fois la CI verte.
+- `publish.yml` : publie l'image pour amd64 et arm64. `main` donne `edge` et `sha-…`, une étiquette git `v1.2.3` donne `1.2.3` et `1.2`. Jamais `latest`.
+
+À régler une fois dans le dépôt GitHub : l'environnement `docker-hub`, limité à `main` et aux étiquettes `v*`, les variables `DOCKERHUB_IMAGE` (par exemple `compte/navibee-web`) et `DOCKERHUB_USERNAME`, et le secret `DOCKERHUB_TOKEN`.
+
 ## Vérifier
 
 ```sh
@@ -73,6 +109,7 @@ npm run typecheck
 npm run lint
 npm test
 npm run e2e   # E2E_BROWSER=/chemin/vers/chrome si nécessaire
+docker build -t navibee-web . && npm run e2e:image -- navibee-web
 ```
 
 ## Repères dans le code

@@ -23,6 +23,7 @@
     "lint": "eslint . --max-warnings 0",
     "test": "jest",
     "e2e": "node --test e2e/run.mjs",
+    "e2e:image": "node e2e/image.mjs",
     "preexport:web": "npm run -s worker",
     "export:web": "expo export --clear --platform web"
   },

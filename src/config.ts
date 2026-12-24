@@ -1,4 +1,5 @@
 import { isSafeApiAddress } from '@/lib/apiAddress';
+import { runtimeConfig } from '@/lib/runtimeConfig';
 import identity from '../identity.json';
 
 /**
@@ -19,9 +20,10 @@ const trimSlash = (value: string) => value.replace(/\/+$/, '');
 
 /** Only a development build may guess its server. app.config.ts stops the others before they are made. */
 function apiUrl(): string {
-  const address = process.env.EXPO_PUBLIC_API_URL || (__DEV__ ? 'http://localhost:8080' : '');
-  if (isSafeApiAddress(address, __DEV__ || process.env.EXPO_PUBLIC_LOCAL_BUILD === '1')) return address;
-  throw new Error('EXPO_PUBLIC_API_URL was missing or not https when this app was built.');
+  const address = runtimeConfig?.address ?? (process.env.EXPO_PUBLIC_API_URL || (__DEV__ ? 'http://localhost:8080' : ''));
+  const local = runtimeConfig?.local ?? (__DEV__ || process.env.EXPO_PUBLIC_LOCAL_BUILD === '1');
+  if (isSafeApiAddress(address, local)) return address;
+  throw new Error('The address of the API is missing or not https.');
 }
 
 export const API_BASE_URL = trimSlash(apiUrl());
@@ -53,16 +55,17 @@ export interface PublisherIdentity {
 
 /**
  * TO BE FILLED IN BY THE OWNER before any release (see README, "À compléter").
+ * The web image reads them when it starts (deploy/image/start.sh), the others when they are built.
  * The legal pages print a visible warning for every empty mandatory field.
  */
 export const PUBLISHER: PublisherIdentity = {
-  name: process.env.EXPO_PUBLIC_PUBLISHER_NAME || '',
-  address: process.env.EXPO_PUBLIC_PUBLISHER_ADDRESS || '',
-  email: process.env.EXPO_PUBLIC_PUBLISHER_EMAIL || '',
-  companyNumber: process.env.EXPO_PUBLIC_PUBLISHER_COMPANY_NUMBER || '',
-  vatNumber: process.env.EXPO_PUBLIC_PUBLISHER_VAT_NUMBER || '',
-  hosting: process.env.EXPO_PUBLIC_PUBLISHER_HOSTING || '',
-  moderationContact: process.env.EXPO_PUBLIC_MODERATION_CONTACT || '',
+  name: runtimeConfig?.publisher('publisher-name') ?? (process.env.EXPO_PUBLIC_PUBLISHER_NAME || ''),
+  address: runtimeConfig?.publisher('publisher-address') ?? (process.env.EXPO_PUBLIC_PUBLISHER_ADDRESS || ''),
+  email: runtimeConfig?.publisher('publisher-email') ?? (process.env.EXPO_PUBLIC_PUBLISHER_EMAIL || ''),
+  companyNumber: runtimeConfig?.publisher('publisher-company-number') ?? (process.env.EXPO_PUBLIC_PUBLISHER_COMPANY_NUMBER || ''),
+  vatNumber: runtimeConfig?.publisher('publisher-vat-number') ?? (process.env.EXPO_PUBLIC_PUBLISHER_VAT_NUMBER || ''),
+  hosting: runtimeConfig?.publisher('publisher-hosting') ?? (process.env.EXPO_PUBLIC_PUBLISHER_HOSTING || ''),
+  moderationContact: runtimeConfig?.publisher('moderation-contact') ?? (process.env.EXPO_PUBLIC_MODERATION_CONTACT || ''),
 };
 
 /** Belgium, [west, south, east, north]: the first view until the server gave its own (`map.bounds`). */

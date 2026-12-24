@@ -13,21 +13,14 @@ import { extname, join, normalize } from 'node:path';
 import { after, before } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { CORS, findBrowser, until } from './browser.mjs';
+
+export { CORS, until };
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const MOCK_PORT = 8097;
 export const API = `http://localhost:${MOCK_PORT}`;
-const BROWSERS = [
-  process.env.E2E_BROWSER,
-  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  '/Applications/Chromium.app/Contents/MacOS/Chromium',
-  '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser',
-  '/usr/bin/google-chrome',
-  '/usr/bin/chromium',
-  '/usr/bin/chromium-browser',
-];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json' };
-export const CORS = { 'access-control-allow-origin': '*', 'access-control-expose-headers': '*' };
 
 /** Address of the built app, known once it is served. */
 export let base;
@@ -59,14 +52,6 @@ function serve(folder) {
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
 }
 
-export async function until(check, what, timeoutMs = 10_000) {
-  const end = Date.now() + timeoutMs;
-  while (Date.now() < end) {
-    if (await check()) return;
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
-  assert.fail(`timeout: ${what}`);
-}
 
 /** A page with a stubbed base map. `prepare` adds the answers of one scenario. */
 export async function open(path, prepare, options = {}) {
@@ -93,8 +78,7 @@ export const feedMode = (mode) => (page) =>
   });
 
 before(async () => {
-  const executablePath = BROWSERS.find((path) => path && existsSync(path));
-  assert.ok(executablePath, 'no Chromium browser found: set E2E_BROWSER');
+  const executablePath = findBrowser();
   dist = mkdtempSync(join(tmpdir(), 'navibee-e2e-'));
   execFileSync('npm', ['run', '-s', 'worker'], { cwd: root });
   // --clear: Metro would otherwise reuse the API address of an earlier build.
