@@ -12,7 +12,7 @@ import { niceMinutes } from '@/lib/chart';
 import { space } from '@/theme/tokens';
 import { LinkButton } from '@/ui/Button';
 import { Chart } from '@/ui/Chart';
-import { LineSign } from '@/ui/LineSign';
+import { LineSign } from '@/features/transit/LineSign';
 import { Divided, ListRow, SectionTitle } from '@/ui/Rows';
 import { Notice } from '@/ui/States';
 import { Meta, Txt } from '@/ui/Txt';

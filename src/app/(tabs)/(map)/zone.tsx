@@ -5,7 +5,7 @@ import { ApiError } from '@/api/client';
 import { api } from '@/api';
 import { session } from '@/api/session';
 import type { HistoryRange } from '@/models/history';
-import { useZones } from '@/features/board';
+import { MAX_ZONES, useZones } from '@/features/board';
 import { serverConfig, useFeedMode } from '@/features/config';
 import { locate, userLocation } from '@/features/location';
 import { useFilm, useHistoryRange } from '@/features/film';
@@ -16,7 +16,7 @@ import { ZoneResults } from '@/features/ZoneResults';
 import { strings } from '@/i18n';
 import { dateField, parseDateTime } from '@/lib/brussels';
 import { bboxAround } from '@/lib/geo';
-import { useResource, writeResource } from '@/lib/resource';
+import { useResourceFor, writeResource } from '@/api/resource';
 import { useStore } from '@/lib/store';
 import { formatClock, formatRadius } from '@/lib/time';
 import { space } from '@/theme/tokens';
@@ -145,10 +145,10 @@ function Figures({ range, dragging }: { range: HistoryRange; dragging: boolean }
   const period = kind === 'custom' ? custom : { from: end - Math.min(longest, DAYS[kind] * DAY), to: end };
   const circle = useSettled(draftKey({ center, radiusMeters, dragging }), SETTLE_MS);
   // The key stays in memory: the circle itself travels in the body of the request.
-  const keyOf = (name: string | null) => (name && period ? `zone/${name}/${period.from}/${period.to}` : null);
-  const result = useResource(
-    keyOf(circle),
-    (signal) => api.zoneHistory({ center: center!, radiusMeters, ...period! }, signal),
+  const result = useResourceFor(
+    circle && center && period ? { center, radiusMeters, ...period } : null,
+    ({ from, to }) => `zone/${circle}/${from}/${to}`,
+    api.zoneHistory,
     { staleMs: 300_000 },
   );
   // The server counts a circle on a grid: the page moves to that one, with the answer already there.
@@ -266,7 +266,7 @@ function SaveZone() {
       setState({ busy: false, error });
     }
   };
-  if (!known && items.length >= 10) return <Notice text={strings.zone.full} />;
+  if (!known && items.length >= MAX_ZONES) return <Notice text={strings.zone.full} />;
   return (
     <View style={styles.block}>
       {state.text ? <Notice text={state.text} tone="ok" /> : null}

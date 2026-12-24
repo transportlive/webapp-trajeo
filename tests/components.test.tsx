@@ -4,7 +4,8 @@ import type { Route } from '@/models/route';
 import { network } from '@/features/network';
 import { strings } from '@/i18n';
 import { DelayText } from '@/ui/Delay';
-import { CheckRow, DepartureRow } from '@/ui/Rows';
+import { CheckRow } from '@/ui/Rows';
+import { DepartureRow } from '@/features/transit/DepartureRow';
 import { ErrorNotice } from '@/ui/States';
 import { NetworkError } from '@/api/client';
 

@@ -2,7 +2,7 @@ import type { Stop } from '@/models/stop';
 import { useCarrier } from '@/features/carriers';
 import { strings } from '@/i18n';
 import { formatStopName, kindsText } from '@/lib/network';
-import { CarrierBadge } from '@/ui/CarrierBadge';
+import { CarrierBadge } from '@/features/transit/CarrierBadge';
 import { ListRow } from '@/ui/Rows';
 
 /** A stop with who serves it and with what: two networks may have a stop of the same name. */

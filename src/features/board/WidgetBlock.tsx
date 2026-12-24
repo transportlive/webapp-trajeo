@@ -10,12 +10,12 @@ import { strings } from '@/i18n';
 import { niceMinutes } from '@/lib/chart';
 import { localDate } from '@/lib/brussels';
 import { formatStopName } from '@/lib/network';
-import { useResource } from '@/lib/resource';
+import { useResourceFor } from '@/api/resource';
 import { HOUR_TICKS, coverageText, delayText, enough, hourMarks, isSmall, percent, shareMarks } from '@/lib/stats';
 import { formatIsoDay, formatMonth, formatRadius } from '@/lib/time';
 import { space } from '@/theme/tokens';
 import { Chart } from '@/ui/Chart';
-import { LineSign } from '@/ui/LineSign';
+import { LineSign } from '@/features/transit/LineSign';
 import { Divided } from '@/ui/Rows';
 import { Notice, Skeleton } from '@/ui/States';
 import { Meta, Txt } from '@/ui/Txt';
@@ -23,10 +23,12 @@ import { Meta, Txt } from '@/ui/Txt';
 const share = (value: number) => `${percent(value)} %`;
 const wholeShare = () => 1;
 
+const useStopOf = (stopId: string | undefined) => useResourceFor(stopId, (id) => `stop/${id}`, api.stop, { staleMs: 3_600_000 });
+
 /** What a block is about, in words: a line, a stop, a saved zone or commute. */
 export function useWidgetSubject({ params }: Widget, counted?: ZoneArea): string | null {
   const route = useRoute(params.routeId);
-  const stop = useResource(params.stopId ? `stop/${params.stopId}` : null, (signal) => api.stop(params.stopId, signal), { staleMs: 3_600_000 });
+  const stop = useStopOf(params.stopId);
   const zones = useZones();
   const commutes = useCommutes();
   if (params.routeId) return route ? `${strings.common.line(route.shortName)}, ${route.longName}` : params.routeId;
@@ -46,7 +48,7 @@ export function useWidgetSubject({ params }: Widget, counted?: ZoneArea): string
 /** Short name of the carrier of the line or stop of a block. */
 function useWidgetCarrier({ params }: Widget): string | undefined {
   const route = useRoute(params.routeId);
-  const stop = useResource(params.stopId ? `stop/${params.stopId}` : null, (signal) => api.stop(params.stopId, signal), { staleMs: 3_600_000 });
+  const stop = useStopOf(params.stopId);
   return useCarrier(route?.carrierId ?? stop.data?.stop.carrierId)?.shortName;
 }
 
@@ -70,10 +72,11 @@ function emptyText({ type }: Widget, result: WidgetResult): string {
 }
 
 function Body({ result, complete }: { result: WidgetResult; complete: boolean }) {
-  const { type, coverage } = result;
-  switch (type) {
+  const { coverage } = result;
+  if (!result.data) return null;
+  switch (result.type) {
     case 'routePunctuality': {
-      const data = result.data as WidgetData['routePunctuality'];
+      const { data } = result;
       const days = shareMarks(data.days ?? [], coverage?.from ?? 0, coverage?.to ?? 0, complete);
       return (
         <>
@@ -98,7 +101,7 @@ function Body({ result, complete }: { result: WidgetResult; complete: boolean })
       );
     }
     case 'routeByHour': {
-      const data = result.data as WidgetData['routeByHour'];
+      const { data } = result;
       const hours = hourMarks(data.hours ?? [], complete);
       return (
         <Chart
@@ -117,7 +120,7 @@ function Body({ result, complete }: { result: WidgetResult; complete: boolean })
       );
     }
     case 'stopReliability': {
-      const data = result.data as WidgetData['stopReliability'];
+      const { data } = result;
       return (
         <>
           <Figure
@@ -138,7 +141,7 @@ function Body({ result, complete }: { result: WidgetResult; complete: boolean })
       );
     }
     case 'commute': {
-      const data = result.data as WidgetData['commute'];
+      const { data } = result;
       return (
         <>
           {data.departureFor90 ? (
@@ -155,7 +158,7 @@ function Body({ result, complete }: { result: WidgetResult; complete: boolean })
       );
     }
     case 'zoneActivity': {
-      const data = result.data as WidgetData['zoneActivity'];
+      const { data } = result;
       const hours = hourMarks(data.hours ?? [], complete);
       return (
         <>
@@ -177,7 +180,7 @@ function Body({ result, complete }: { result: WidgetResult; complete: boolean })
       );
     }
     case 'crowdingByHour': {
-      const data = result.data as WidgetData['crowdingByHour'];
+      const { data } = result;
       // An hour without a report is an hour nobody wrote about, not a hole in the recording.
       const hours = hourMarks(data.hours ?? [], true);
       const full = (data.hours ?? []).reduce((sum, item) => sum + item.full, 0);
@@ -197,7 +200,7 @@ function Body({ result, complete }: { result: WidgetResult; complete: boolean })
       );
     }
     case 'disruptions': {
-      const data = result.data as WidgetData['disruptions'];
+      const { data } = result;
       return (
         <>
           <Figure value={strings.board.cancelled(data.cancelled)} detail={strings.board.alerts(data.alerts)} />
@@ -208,7 +211,7 @@ function Body({ result, complete }: { result: WidgetResult; complete: boolean })
       );
     }
     case 'contributions': {
-      const data = result.data as WidgetData['contributions'];
+      const { data } = result;
       return (
         <>
           <Figure value={strings.progress.points(data.points)} detail={`${strings.board.ownReports(data.reports)}, ${strings.board.ownConfirmed(data.confirmed)}`} />
@@ -216,8 +219,6 @@ function Body({ result, complete }: { result: WidgetResult; complete: boolean })
         </>
       );
     }
-    default:
-      return null;
   }
 }
 
@@ -253,7 +254,7 @@ function DisruptionRow({ routeId, cancelled, alerts }: { routeId: string; cancel
 
 /** A block of the dashboard: what it is about, how much it rests on, and the figures or the reason there are none. */
 export function WidgetBlock({ widget, result, period, loading }: { widget: Widget; result?: WidgetResult; period: DashboardPeriod; loading: boolean }) {
-  const zone = widget.type === 'zoneActivity' ? (result?.data as WidgetData['zoneActivity'] | null | undefined)?.zone : undefined;
+  const zone = result?.type === 'zoneActivity' ? result.data?.zone : undefined;
   const subject = useWidgetSubject(widget, zone);
   const carrier = useWidgetCarrier(widget);
   const [title] = strings.board.types[widget.type] ?? [widget.type];
@@ -279,7 +280,7 @@ export function WidgetBlock({ widget, result, period, loading }: { widget: Widge
       {result ? (
         result.available === false ? (
           <Notice text={carrier ? strings.board.unavailable(carrier) : strings.board.unavailableAny} />
-        ) : result.data === null || result.data === undefined ? (
+        ) : !result.data ? (
           <Notice text={emptyText(widget, result)} />
         ) : (
           <>

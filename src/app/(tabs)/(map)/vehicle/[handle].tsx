@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ApiError } from '@/api/client';
 import { api } from '@/api';
@@ -14,7 +14,7 @@ import { strings } from '@/i18n';
 import { useServiceNow } from '@/lib/clock';
 import { buildPath, decodePolyline, projectOnPath } from '@/lib/geo';
 import { formatHeadsign, formatStopName, kindName, kindNoun, kindOfRoute, parseHandle } from '@/lib/network';
-import { useResource } from '@/lib/resource';
+import { useResourceFor } from '@/api/resource';
 import { useStore } from '@/lib/store';
 import { formatAge, formatClock, formatVehicleDelay, formatSpeed, freshnessOf } from '@/lib/time';
 import { getSignColors } from '@/theme/signColors';
@@ -22,9 +22,9 @@ import { space } from '@/theme/tokens';
 import { useScheme } from '@/theme/useTheme';
 import { Button, ButtonRow, LinkButton } from '@/ui/Button';
 import { CrowdingBars, DelayText, FreshnessLabel } from '@/ui/Delay';
-import { RouteTags } from '@/ui/RouteTags';
+import { RouteTags } from '@/features/transit/RouteTags';
 import { SheetPending } from '@/ui/SheetPending';
-import { VehicleSign } from '@/ui/VehicleSign';
+import { VehicleSign } from '@/features/transit/VehicleSign';
 import { Pressy } from '@/ui/Pressy';
 import { SectionTitle } from '@/ui/Rows';
 import { PeekArea } from '@/ui/Sheet';
@@ -40,7 +40,7 @@ export default function VehiclePage() {
   const now = useServiceNow(5_000);
   const scheme = useScheme();
   const [allStops, setAllStops] = useState(false);
-  const { data, error, refresh } = useResource(handle === null ? null : `vehicle/${handle}`, (signal) => api.vehicle(handle!, signal), {
+  const { data, error, refresh } = useResourceFor(handle, (known) => `vehicle/${known}`, api.vehicle, {
     staleMs: 5_000,
     pollMs: 15_000,
   });
@@ -88,11 +88,13 @@ export default function VehiclePage() {
   }, [routeId, points]);
 
   // A shared link may open a vehicle that is outside the current view.
-  const known = lat !== undefined;
+  const located = lat !== undefined;
+  const showOnce = useEffectEvent(() => {
+    if (lat !== undefined && lon !== undefined && handle !== null && !mapDriver.positionOf(handle)) focusMap({ lat, lon, zoom: 14.5 });
+  });
   useEffect(() => {
-    if (known && handle !== null && !mapDriver.positionOf(handle)) focusMap({ lat: lat!, lon: lon!, zoom: 14.5 });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [handle, known]);
+    if (located) showOnce();
+  }, [handle, located]);
 
   if (gone && !data) {
     return (

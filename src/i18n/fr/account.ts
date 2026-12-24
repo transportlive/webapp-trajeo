@@ -19,6 +19,7 @@ export const account = {
     onDevice: 'Vos suivis restent sur cet appareil.',
     synced: 'Vos suivis sont copiés sur votre compte.',
     syncFailed: 'La copie sur votre compte a échoué. Nouvel essai au prochain démarrage.',
+    unknown: 'N’est plus dans les horaires : aucune notification possible',
     window: (days: string, from: string | null, to: string | null) => (from && to ? `${days}, ${from}–${to}` : `${days}, toute la journée`),
   },
   days: {

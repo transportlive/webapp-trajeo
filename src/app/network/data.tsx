@@ -6,7 +6,7 @@ import type { Dataset } from '@/models/openData';
 import { NetworkAttributions } from '@/features/Attributions';
 import { openOutside } from '@/features/navigation';
 import { strings } from '@/i18n';
-import { useResource } from '@/lib/resource';
+import { useResource } from '@/api/resource';
 import { formatDate, formatMonth } from '@/lib/time';
 import { radius, space } from '@/theme/tokens';
 import { usePalette } from '@/theme/useTheme';

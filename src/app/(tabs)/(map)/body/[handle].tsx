@@ -21,7 +21,7 @@ export default function BodyReportPage() {
       handle={handle}
       title={strings.body.question}
       options={OPTIONS}
-      send={(body, position, signedIn) => api.reportBody({ vehicleHandle: handle!, body, ...position }, signedIn)}
+      send={(vehicleHandle, body, position, signedIn) => api.reportBody({ vehicleHandle, body, ...position }, signedIn)}
     />
   );
 }

@@ -9,10 +9,11 @@ import { strings } from '@/i18n';
 import { useServiceNow } from '@/lib/clock';
 import type { LatLon } from '@/lib/geo';
 import { bboxAround, bearingDegrees, coarseBbox, distanceMeters } from '@/lib/geo';
-import { useResource } from '@/lib/resource';
+import { useResource, useResourceFor } from '@/api/resource';
 import { formatDistance } from '@/lib/time';
 import { space } from '@/theme/tokens';
-import { DepartureRow, Divider } from '@/ui/Rows';
+import { Divider } from '@/ui/Rows';
+import { DepartureRow } from '@/features/transit/DepartureRow';
 import { ErrorNotice, Notice, Skeleton } from '@/ui/States';
 import { Meta } from '@/ui/Txt';
 
@@ -33,7 +34,7 @@ export function placeText(from: LatLon, to: LatLon): string {
 export function useNearbyStops(center: LatLon | null, limit: number) {
   // On a coarse grid: a small move does not start a new request, and the server never gets the exact point.
   const area = center ? coarseBbox(bboxAround(center, RADIUS_METERS)) : null;
-  const stops = useResource(area ? `nearby/${area.join()}` : null, (signal) => api.stops(area!, 'station', signal), { staleMs: 600_000 });
+  const stops = useResourceFor(area, (bbox) => `nearby/${bbox.join()}`, (bbox, signal) => api.stops(bbox, 'station', signal), { staleMs: 600_000 });
   const items =
     center && stops.data
       ? stops.data.items

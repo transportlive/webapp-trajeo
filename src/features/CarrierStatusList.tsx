@@ -4,9 +4,9 @@ import type { Carrier } from '@/models/carrier';
 import { useCarriers } from '@/features/carriers';
 import { strings } from '@/i18n';
 import { kindsText } from '@/lib/network';
-import { useResource } from '@/lib/resource';
+import { useResource } from '@/api/resource';
 import { formatClock } from '@/lib/time';
-import { CarrierBadge } from '@/ui/CarrierBadge';
+import { CarrierBadge } from '@/features/transit/CarrierBadge';
 import { Divided, ListRow, SectionTitle } from '@/ui/Rows';
 import { Meta, Txt } from '@/ui/Txt';
 

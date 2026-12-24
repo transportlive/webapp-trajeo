@@ -51,17 +51,20 @@ export interface Widget {
   params: Record<string, string>;
 }
 
-export interface WidgetResult {
+export interface ResultOf<T extends WidgetType> {
   id: string;
-  type: WidgetType;
+  type: T;
   coverage: Coverage | null;
   /** False when the carrier publishes no delays: there will never be figures. */
   available?: boolean;
   /** Number of passages, or of reports, behind the figures. */
   sample: number;
   /** Null under the threshold, except for alerts in force. */
-  data: unknown;
+  data: WidgetData[T] | null;
 }
+
+/** One case per type, so that a check on `type` also tells what `data` holds. */
+export type WidgetResult = { [T in WidgetType]: ResultOf<T> }[WidgetType];
 
 export type DashboardPeriod = '7d' | '30d' | '12m';
 

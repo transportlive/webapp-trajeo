@@ -58,23 +58,28 @@ class PastPlayer {
   /** True until the first recorded moment was found: the range may start before the first frame. */
   private searching = false;
   private scrubTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Ends the wait for the range when the page is left or another recording is opened. */
+  private opening = new AbortController();
+  /** Block that could not be loaded in advance: not asked again before its turn. */
+  private missedAhead: number | null = null;
 
   async open(area: Bbox | null, routeId: string | null, at: number | null) {
     this.area = area && padBbox(area, 0.3);
     this.routes = routeId ? [routeId] : null;
     this.zone = null;
-    this.reset();
+    const { signal } = this.startOver();
     mapDriver.showPast(null);
     pastState.set({ loading: true, error: null, playing: false, at: null });
     try {
-      const range = await patiently(() => api.historyRange());
+      const range = await patiently(() => api.historyRange(signal), signal);
+      if (signal.aborted) return;
       pastState.set({ range, loading: false });
       if (range.to > range.from) {
         this.searching = at === null;
         this.moveTo(at ?? Math.max(range.from, range.to - 1800));
       }
     } catch (error) {
-      pastState.set({ loading: false, error: error as Error });
+      if (!signal.aborted) pastState.set({ loading: false, error: error as Error });
     }
   }
 
@@ -83,7 +88,7 @@ class PastPlayer {
     this.pause();
     this.zone = zone;
     this.searching = false;
-    this.reset();
+    this.startOver();
     mapDriver.showPast(null);
     pastState.set({ range: { from, to, stepSeconds: 30 }, error: null, gap: false });
     this.moveTo(from);
@@ -92,8 +97,8 @@ class PastPlayer {
   close() {
     this.searching = false;
     this.pause();
-    this.reset();
-    pastState.set({ range: null, at: null, gap: false, error: null });
+    this.startOver();
+    pastState.set({ range: null, at: null, gap: false, loading: false, error: null });
     mapDriver.showPast(null, false);
   }
 
@@ -142,6 +147,14 @@ class PastPlayer {
     if (this.shown && playing && at !== null) mapDriver.replay(this.shown.frame, this.shown.next, at, speed);
   }
 
+  /** Forgets the recording that was open, or still opening. */
+  private startOver(): AbortController {
+    this.opening.abort();
+    this.opening = new AbortController();
+    this.reset();
+    return this.opening;
+  }
+
   private reset() {
     if (this.scrubTimer) clearTimeout(this.scrubTimer);
     this.scrubTimer = null;
@@ -149,20 +162,29 @@ class PastPlayer {
     this.pending.clear();
     this.chunks.clear();
     this.shown = null;
+    this.missedAhead = null;
+  }
+
+  /** Start of the block that holds the present moment. */
+  private blockNow(): number | null {
+    const { at, range } = pastState.get();
+    if (at === null || !range) return null;
+    return this.zone ? range.from : Math.floor(at / CHUNK_SECONDS) * CHUNK_SECONDS;
   }
 
   private render() {
     const { at, range, speed, playing } = pastState.get();
-    if (at === null || !range) return;
-    const start = this.zone ? range.from : Math.floor(at / CHUNK_SECONDS) * CHUNK_SECONDS;
+    const start = this.blockNow();
+    if (at === null || !range || start === null) return;
     const frames = this.chunks.get(String(start)) ?? null;
     if (!frames) this.want(start, playing || this.searching);
-    if (!this.zone && playing && at - start > CHUNK_SECONDS - speed * 10) this.load(start + CHUNK_SECONDS);
+    const next = start + CHUNK_SECONDS;
+    if (!this.zone && playing && next - at < speed * 10 && next !== this.missedAhead) this.load(next);
     if (!frames) return;
     if (this.searching) {
       const first = frames.find(({ feedTime }) => feedTime >= at) ?? null;
-      if (!first && start + CHUNK_SECONDS <= range.to) {
-        this.moveTo(start + CHUNK_SECONDS);
+      if (!first && next <= range.to) {
+        this.moveTo(next);
         return;
       }
       this.searching = false;
@@ -222,6 +244,10 @@ class PastPlayer {
       })
       .catch((error: Error) => {
         if (controller.signal.aborted) return;
+        if (start !== this.blockNow()) {
+          this.missedAhead = start;
+          return;
+        }
         this.pause();
         pastState.set({ error, loading: false });
       })

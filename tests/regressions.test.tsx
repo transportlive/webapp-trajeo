@@ -13,7 +13,7 @@ import { syncServiceClock, useServiceNow } from '@/lib/clock';
 import type { Bbox } from '@/lib/geo';
 import { bboxAround, bboxContains, coarseBbox, formatBbox } from '@/lib/geo';
 import { parseHandle } from '@/lib/network';
-import { useResource } from '@/lib/resource';
+import { useResource } from '@/api/resource';
 import { formatDate, formatDay } from '@/lib/time';
 import { sightTest } from '@/lib/visibleArea';
 import type { LiveFrame, VehicleRecord } from '@/live/frame';

@@ -2,44 +2,34 @@ import { Slot, router, useIsFocused, usePathname, useSegments } from 'expo-route
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { api } from '@/api';
-import { useMapFilter } from '@/features/carriers';
 import { MapChrome, PastFrame } from '@/features/map/MapChrome';
 import { MapChoice } from '@/features/map/MapChoice';
 import type { Choice } from '@/features/map/MapChoice';
+import { pressTarget } from '@/features/map/pressTarget';
+import { useAmbientStops } from '@/features/map/useAmbientStops';
 import { useInitialView } from '@/features/map/useInitialView';
+import { useMapCamera } from '@/features/map/useMapCamera';
+import { useVehicleFilter } from '@/features/map/useVehicleFilter';
 import { useFilm } from '@/features/film';
-import { follows, followedRouteIds } from '@/features/follows';
 import { userLocation, watchLocation } from '@/features/location';
 import { liveStatus, mapDriver } from '@/features/mapDriver';
-import { collection, focusMap, registerCamera, scene, stopFeature } from '@/features/mapScene';
+import { collection, focusMap, scene } from '@/features/mapScene';
 import { goBack, setMapOnTop } from '@/features/navigation';
 import { wantedPoint } from '@/features/picker';
 import { preferences } from '@/features/preferences';
 import { setView3D, view3d } from '@/features/view3d';
 import { setRadius, startZone, zoneDraft } from '@/features/zone';
 import { strings } from '@/i18n';
-import type { Bbox, LatLon } from '@/lib/geo';
-import { bboxContains, padBbox } from '@/lib/geo';
-import { formatStopName } from '@/lib/network';
-import { NO_FILTER } from '@/lib/networkFilter';
-import { useResource } from '@/lib/resource';
+import type { LatLon } from '@/lib/geo';
 import { useStore } from '@/lib/store';
 import { LiveMap } from '@/map/LiveMap';
 import { useMapStyle } from '@/map/mapStyle';
 import type { LiveMapHandle, MapPadding, MapView } from '@/map/types';
 import { EMPTY_COLLECTION } from '@/map/types';
-import { edge, motion, size, space } from '@/theme/tokens';
+import { edge, size, space } from '@/theme/tokens';
 import { signScaleFor, useLayout, usePalette, useReducedMotion, useScheme } from '@/theme/useTheme';
 import { Sheet, SheetContext, SheetScroll, sheetHeights } from '@/ui/Sheet';
 import type { SheetLevel } from '@/ui/Sheet';
-
-const STOPS_MIN_ZOOM = 14;
-/** Below this zoom several vehicles always share a spot: zoom in instead of asking. */
-const CHOICE_MIN_ZOOM = 11.5;
-/** Below this zoom there is nothing to see in 3D: go to the nearest vehicle. */
-const NEAR_ZOOM = 15;
-const TILT_MS = 700;
 
 export default function MapLayout() {
   const palette = usePalette();
@@ -62,7 +52,6 @@ export default function MapLayout() {
   const [level, setLevel] = useState<SheetLevel>('peek');
   const [view, setView] = useState<MapView | null>(null);
   const [choice, setChoice] = useState<Choice | null>(null);
-  const [following, setFollowing] = useState(false);
   const choosePoint = useCallback((point: LatLon & { name?: string }) => {
     setChoice({ kind: 'point', point });
     setLevel('half');
@@ -77,11 +66,7 @@ export default function MapLayout() {
 
   const { style, failed: basemapFailed } = useMapStyle(scheme, palette);
   const current = useStore(scene, (state) => state);
-  const items = useStore(follows, (state) => state.items);
-  const lateOnly = useStore(preferences, (state) => state.lateOnly);
-  const followedOnly = useStore(preferences, (state) => state.followedOnly);
   const showStops = useStore(preferences, (state) => state.showStops);
-  const picked = useMapFilter();
   const position = useStore(userLocation, (state) => state.position);
   const locationStatus = useStore(userLocation, (state) => state.status);
 
@@ -112,12 +97,6 @@ export default function MapLayout() {
     if (pathname !== '/') preferences.set({ welcomed: true });
   }, [pathname]);
 
-  const [lastSelected, setLastSelected] = useState(current.selectedVehicle);
-  if (lastSelected !== current.selectedVehicle) {
-    setLastSelected(current.selectedVehicle);
-    setFollowing(current.selectedVehicle !== null);
-  }
-
   useEffect(() => {
     mapDriver.setVisible(visible);
     setMapOnTop(visible);
@@ -133,22 +112,7 @@ export default function MapLayout() {
 
   useEffect(() => mapDriver.setAnimated(!reduced), [reduced]);
 
-  useEffect(() => {
-    const onlyRoutes = current.onlyRouteId ? new Set([current.onlyRouteId]) : followedOnly ? followedRouteIds(items) : null;
-    // A line opened by its link is shown whatever the filter, and so is a vehicle that the filter kept away.
-    const filter = current.onlyRouteId ? NO_FILTER : picked;
-    const missing = current.selectedVehicle !== null && !mapDriver.positionOf(current.selectedVehicle);
-    mapDriver.setStream(current.onlyRouteId ? [current.onlyRouteId] : null, missing ? NO_FILTER : filter);
-    mapDriver.setContext({
-      scheme,
-      palette,
-      selected: current.selectedVehicle,
-      focusRouteId: current.focusRouteId,
-      onlyRoutes,
-      filter,
-      lateOnly: lateOnly && !current.onlyRouteId && current.selectedVehicle === null,
-    });
-  }, [scheme, palette, current, followedOnly, lateOnly, picked, items]);
+  useVehicleFilter(scheme, palette);
 
   const padding = useMemo<MapPadding>(
     () => ({ top: insets.top + 72, right: 72, bottom: sheetHeight + space.x5, left: space.x5 }),
@@ -161,69 +125,8 @@ export default function MapLayout() {
     );
   }, [sheetHeight, area]);
 
-  const cameraMs = reduced ? 0 : motion.camera;
-
-  useEffect(() => {
-    if (!initialView || !ready) return;
-    registerCamera((target) => {
-      if ('bbox' in target) map.current?.fitBounds(target.bbox, padding, cameraMs);
-      else map.current?.moveTo({ ...target, padding, durationMs: cameraMs });
-    });
-    return () => registerCamera(null);
-  }, [padding, cameraMs, initialView, ready]);
-
-  const shownThree = useRef(three);
-  const chasing = current.selectedVehicle !== null && following;
-  useEffect(() => {
-    if (shownThree.current === three) return;
-    shownThree.current = three;
-    const camera = map.current?.camera();
-    if (!camera || chasing) return;
-    const durationMs = reduced ? 0 : TILT_MS;
-    if (!three) {
-      map.current?.moveTo({ ...camera.center, zoom: Math.min(camera.zoom, 18), pitch: 0, bearing: 0, durationMs });
-      return;
-    }
-    const center = (camera.zoom < NEAR_ZOOM && mapDriver.nearest(camera.center)) || camera.center;
-    map.current?.moveTo({ ...center, ...three.cameraFor3D(true, camera.zoom), padding, durationMs });
-  }, [three, chasing, padding, reduced]);
-
   const selected = current.selectedVehicle;
-  useEffect(() => {
-    if (selected === null || !following) return;
-    if (three) return mapDriver.follow3D(selected, { padding, reducedMotion: reduced, approachMs: cameraMs });
-    // The camera slides with the bus: same end, same time left, so the bus stays in the middle.
-    const slide = () => {
-      const motionNow = mapDriver.motionOf(selected);
-      if (!motionNow) return;
-      const durationMs = reduced ? 0 : motionNow.remainingMs;
-      map.current?.moveTo({ ...motionNow.target, padding, durationMs, linear: true });
-    };
-    let phase: 'waiting' | 'approaching' | 'sliding' = 'waiting';
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const approach = () => {
-      const from = mapDriver.motionOf(selected);
-      if (!from) return;
-      phase = 'approaching';
-      const zoom = mapDriver.zoom < 13.5 ? 14.5 : Math.min(mapDriver.zoom, 18);
-      // Flat again when the 3D view has just been left.
-      map.current?.moveTo({ lat: from.lat, lon: from.lon, zoom, pitch: 0, bearing: 0, padding, durationMs: cameraMs });
-      timer = setTimeout(() => {
-        phase = 'sliding';
-        slide();
-      }, cameraMs + 50);
-    };
-    approach();
-    // A page opened from a link comes before the first frame. A frame during the approach would cut its zoom short.
-    const unsubscribe = mapDriver.onFrame(() => {
-      if (phase === 'waiting') approach();
-      else if (phase === 'sliding') slide();
-    });
-    return () => {
-      clearTimeout(timer);
-      unsubscribe();
-    };
-  }, [selected, following, padding, cameraMs, reduced, three]);
+  const { following, setFollowing, cameraMs } = useMapCamera({ map, ready: initialView !== null && ready, selected, three, padding, reduced });
 
   const attach = useCallback((handle: LiveMapHandle | null) => {
     map.current = handle;
@@ -236,27 +139,7 @@ export default function MapLayout() {
     preferences.set({ lastView: { center: next.center, zoom: next.zoom } });
   }, []);
 
-  // Stops around the centre, loaded with a margin so that small moves reuse them.
-  const [stopArea, setStopArea] = useState<Bbox | null>(null);
-  const wantsStops = showStops && !isPast && current.stops === null && (view?.zoom ?? 0) >= STOPS_MIN_ZOOM;
-  if (wantsStops && view && !(stopArea && bboxContains(stopArea, view.bbox))) setStopArea(padBbox(view.bbox, 0.4));
-  const stops = useResource(
-    wantsStops && stopArea ? `stops/${stopArea.map((value) => value.toFixed(3)).join()}/${picked.carriers.join()}` : null,
-    (signal) => api.stops(stopArea!, 'station', signal, picked.carriers),
-    { staleMs: 3_600_000 },
-  );
-  const followedStops = useMemo(() => new Set(items.filter((item) => item.kind === 'stop').map((item) => item.id)), [items]);
-  const ambientStops = useMemo(
-    () =>
-      wantsStops && stops.data
-        ? collection(
-            stops.data.items
-              .filter((stop) => picked.kinds.length === 0 || !stop.kinds || stop.kinds.some((kind) => picked.kinds.includes(kind)))
-              .map((stop) => stopFeature({ ...stop, name: formatStopName(stop.name).stop }, followedStops.has(stop.id) ? 'followed' : 'plain')),
-          )
-        : EMPTY_COLLECTION,
-    [wantsStops, stops.data, followedStops, picked.kinds],
-  );
+  const ambientStops = useAmbientStops(view, showStops && !isPast && current.stops === null);
   const user = useMemo(
     () =>
       position && !isPast
@@ -276,12 +159,18 @@ export default function MapLayout() {
     startZone({ lat, lon }, radiusMeters, savedId);
   };
 
+  const zoom = view?.zoom ?? 0;
   const visibleCount = useStore(liveStatus, (state) => state.visible);
 
   const openVehicle = (handle: number) => {
     setChoice(null);
     const target = { pathname: '/vehicle/[handle]' as const, params: { handle: String(handle) } };
     if (pathname.startsWith('/vehicle/')) router.replace(target);
+    else router.push(target);
+  };
+  const openStop = (stopId: string) => {
+    const target = { pathname: '/stop/[stopId]' as const, params: { stopId } };
+    if (pathname.startsWith('/stop/')) router.replace(target);
     else router.push(target);
   };
 
@@ -347,18 +236,16 @@ export default function MapLayout() {
                   moveZone(press);
                   return;
                 }
-                const known = press.vehicles.filter((handle) => mapDriver.positionOf(handle));
-                if (known.length > 1 && (view?.zoom ?? 0) < CHOICE_MIN_ZOOM) {
-                  map.current?.moveTo({ lat: press.lat, lon: press.lon, zoom: (view?.zoom ?? 8) + 2.5, durationMs: cameraMs });
-                } else if (known.length > 1) {
-                  setChoice({ kind: 'vehicles', handles: known.slice(0, 12) });
+                const target = pressTarget(press, zoom);
+                if (target?.kind === 'zoom') {
+                  map.current?.moveTo({ lat: press.lat, lon: press.lon, zoom: zoom + 2.5, durationMs: cameraMs });
+                } else if (target?.kind === 'vehicles') {
+                  setChoice(target);
                   setLevel('half');
-                } else if (known.length === 1) {
-                  openVehicle(known[0]);
-                } else if (press.stopId) {
-                  const target = { pathname: '/stop/[stopId]' as const, params: { stopId: press.stopId } };
-                  if (pathname.startsWith('/stop/')) router.replace(target);
-                  else router.push(target);
+                } else if (target?.kind === 'vehicle') {
+                  openVehicle(target.handle);
+                } else if (target?.kind === 'stop') {
+                  openStop(target.stopId);
                 }
               }}
             />

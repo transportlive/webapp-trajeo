@@ -4,7 +4,7 @@ import { strings } from '@/i18n';
 import { getBadgeColors } from '@/theme/signColors';
 import { radius } from '@/theme/tokens';
 import { usePalette } from '@/theme/useTheme';
-import { Txt } from './Txt';
+import { Txt } from '@/ui/Txt';
 
 /** Short name of a transport company on its colour. Its logo is never used: it belongs to the company. */
 export function CarrierBadge({ carrierId, large }: { carrierId: string | null | undefined; large?: boolean }) {

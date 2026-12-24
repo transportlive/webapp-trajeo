@@ -10,11 +10,11 @@ import { useStore } from '@/lib/store';
 import { formatDate } from '@/lib/time';
 import { size, space } from '@/theme/tokens';
 import { usePalette } from '@/theme/useTheme';
-import { CarrierBadge } from './CarrierBadge';
-import { LineSign } from './LineSign';
-import { Pressy } from './Pressy';
-import { Divided } from './Rows';
-import { Meta, Txt } from './Txt';
+import { CarrierBadge } from '@/features/transit/CarrierBadge';
+import { LineSign } from '@/features/transit/LineSign';
+import { Pressy } from '@/ui/Pressy';
+import { Divided } from '@/ui/Rows';
+import { Meta, Txt } from '@/ui/Txt';
 
 /** The feed uses far-away dates for "no end". */
 const FAR_FUTURE = 4_000_000_000;

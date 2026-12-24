@@ -7,3 +7,4 @@ import './account.mjs';
 import './places.mjs';
 import './past.mjs';
 import './carriers.mjs';
+import './statistics.mjs';

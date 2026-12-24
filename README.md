@@ -84,12 +84,13 @@ npm run e2e   # E2E_BROWSER=/chemin/vers/chrome si nécessaire
 | `src/map` | Carte : `LiveMap.tsx` (natif) et `LiveMap.web.tsx` derrière la même interface. `vehicle3d` n'est chargé qu'à la demande |
 | `src/models` | Un fichier par objet du serveur |
 | `src/api` | Client HTTP, session, puis un fichier de requêtes par module du serveur |
-| `src/features` | Logique des écrans |
+| `src/features` | Logique des écrans. `transit` : les signes et les rangées des lignes, partagés par les écrans |
+| `src/lib` | Outils sans état ni affichage : temps, géométrie, graphiques, stockage |
 | `src/i18n` | Tous les textes |
 | `src/theme`, `src/ui` | Couleurs, tailles et composants |
 | `tools` | API de développement, icônes, pictogrammes de la carte |
 
-Aucun transporteur n'est écrit dans l'app : noms, couleurs, moyens de transport, capacités et liens viennent de `GET /v1/carriers`. Seule exception, `src/features/idMigration.ts` : les identifiants gardés avant le contrat 1.2 sont ceux du TEC. Aucun fichier de code ne dépasse 500 lignes (`max-lines` dans eslint).
+Aucun transporteur n'est écrit dans l'app : noms, couleurs, moyens de transport, capacités et liens viennent de `GET /v1/carriers`. Seule exception, `src/features/idMigration.ts` : les identifiants gardés avant le contrat 1.2 sont ceux du TEC. Aucun fichier de code ne dépasse 500 lignes (`max-lines` dans eslint), et eslint refuse aussi un import qui remonte d'un dossier vers un autre qui dépend de lui (voir `eslint.config.js`).
 
 `npm run icons` régénère toutes les icônes à partir de la mascotte. Le personnage est recadré et réduit, jamais redessiné.
 

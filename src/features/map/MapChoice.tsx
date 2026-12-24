@@ -14,7 +14,7 @@ import { formatAge, formatVehicleDelay } from '@/lib/time';
 import { useStore } from '@/lib/store';
 import { space } from '@/theme/tokens';
 import { Button, ButtonRow } from '@/ui/Button';
-import { LineSign } from '@/ui/LineSign';
+import { LineSign } from '@/features/transit/LineSign';
 import { Divided, Divider, ListRow, SectionTitle } from '@/ui/Rows';
 import { PeekArea } from '@/ui/Sheet';
 import { SheetHeader } from '@/ui/SheetHeader';

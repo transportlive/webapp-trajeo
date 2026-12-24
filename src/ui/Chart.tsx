@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 import { strings } from '@/i18n';
+import type { ChartMark } from '@/lib/chart';
 import { barPath, hatchPath, niceMax, segments } from '@/lib/chart';
 import { space } from '@/theme/tokens';
 import { usePalette } from '@/theme/useTheme';
@@ -12,15 +13,6 @@ const HEIGHT = 128;
 const MAX_BAR = 24;
 const SWATCH = 16;
 const DOT = 2.5;
-
-export interface ChartMark {
-  /** In full: read aloud, and first column of the table. */
-  label: string;
-  /** Nothing was recorded then, which is not the same as zero. */
-  missing?: boolean;
-  /** Recorded in part: the share that was, between 0 and 1. */
-  partial?: number;
-}
 
 export interface ChartSeries {
   name: string;
@@ -50,7 +42,9 @@ export function Chart({ title, kind, marks, series, format, axis = format, few, 
 }) {
   const palette = usePalette();
   const [width, setWidth] = useState(0);
-  const [picked, setPicked] = useState<number | null>(null);
+  const [touched, setPicked] = useState<number | null>(null);
+  // The marks may have changed since: another period has fewer of them.
+  const picked = touched !== null && touched < marks.length ? touched : null;
   const [table, setTable] = useState(false);
 
   const known = series.flatMap(({ values }) => values.filter((value): value is number => value !== null));
@@ -79,7 +73,7 @@ export function Chart({ title, kind, marks, series, format, axis = format, few, 
     return [`${mark.label} : ${values}`, partText(mark)].filter(Boolean).join(', ');
   };
   const pickAt = (x: number) => setPicked(Math.max(0, Math.min(marks.length - 1, Math.floor(x / slot))));
-  const move = (delta: number) => setPicked((last) => Math.max(0, Math.min(marks.length - 1, last === null ? (delta > 0 ? 0 : marks.length - 1) : last + delta)));
+  const move = (delta: number) => setPicked(Math.max(0, Math.min(marks.length - 1, picked === null ? (delta > 0 ? 0 : marks.length - 1) : picked + delta)));
 
   const web = {
     tabIndex: 0,

@@ -8,7 +8,7 @@ import { network } from '@/features/network';
 import { strings } from '@/i18n';
 import { useFeedMode } from '@/features/config';
 import { toServiceTime, useServiceNow } from '@/lib/clock';
-import { useResource } from '@/lib/resource';
+import { useResource, useResourceFor } from '@/api/resource';
 import { useStore } from '@/lib/store';
 import { formatAge, formatClock } from '@/lib/time';
 import { fonts, radius, space } from '@/theme/tokens';
@@ -26,7 +26,7 @@ export default function NetworkScreen() {
   const stats = useResource('open/stats', api.stats, { staleMs: 15_000, pollMs: 30_000 });
   // The four steps follow one real fix: any vehicle seen on the map, or none.
   const sampleHandle = useMemo(() => mapDriver.anyHandle(), []);
-  const sample = useResource(sampleHandle === null ? null : `vehicle/${sampleHandle}`, (signal) => api.vehicle(sampleHandle!, signal), {
+  const sample = useResourceFor(sampleHandle, (handle) => `vehicle/${handle}`, api.vehicle, {
     staleMs: 5_000,
     pollMs: 15_000,
   });
@@ -88,6 +88,10 @@ export default function NetworkScreen() {
           </Meta>
         </View>
       ) : null}
+
+      <Divider />
+      <ListRow title={strings.statistics.open} detail={strings.statistics.openDetail} onPress={() => router.push('/network/statistics')} />
+      <Divider />
 
       <CarrierStatusList />
 

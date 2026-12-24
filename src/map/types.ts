@@ -3,8 +3,9 @@ import type { Bbox, LatLon } from '@/lib/geo';
 import type { MapZone } from './zone';
 import type { Palette, Scheme } from '@/theme/tokens';
 import type { StyleSpecification } from '@maplibre/maplibre-gl-style-spec';
-// Types only: the 3D code is loaded on demand.
-import type { Vehicle3DModule } from '@/features/view3d';
+
+/** Type only: the 3D code is loaded on demand. */
+export type Vehicle3DModule = typeof import('@/map/vehicle3d');
 
 export interface MapView {
   bbox: Bbox;
@@ -77,5 +78,10 @@ export interface LiveMapHandle {
   fitBounds: (bbox: Bbox, padding: MapPadding, durationMs: number) => void;
   zoomBy: (delta: number) => void;
 }
+
+/** Around the finger, points. */
+export const HIT_RADIUS = 24;
+export const MAX_ZOOM = 18;
+export const MAX_ZOOM_3D = 20;
 
 export const EMPTY_COLLECTION: FeatureCollection = { type: 'FeatureCollection', features: [] };

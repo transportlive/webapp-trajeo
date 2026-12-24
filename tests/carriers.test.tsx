@@ -28,8 +28,8 @@ import { VehicleTracks } from '@/live/tracks';
 import { drawSprites } from '@/map/sprites';
 import { contrastRatio, getBadgeColors } from '@/theme/signColors';
 import { palettes } from '@/theme/tokens';
-import { CarrierBadge } from '@/ui/CarrierBadge';
-import { DepartureRow } from '@/ui/Rows';
+import { CarrierBadge } from '@/features/transit/CarrierBadge';
+import { DepartureRow } from '@/features/transit/DepartureRow';
 
 const carrier = (id: string, kinds: VehicleKind[], patch: Partial<Carrier> = {}): Carrier => ({
   id,

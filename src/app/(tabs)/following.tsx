@@ -13,13 +13,14 @@ import { openDeparture } from '@/features/stops/NearbyStops';
 import { strings } from '@/i18n';
 import { useServiceNow } from '@/lib/clock';
 import { formatStopName } from '@/lib/network';
-import { useResource } from '@/lib/resource';
+import { useResource } from '@/api/resource';
 import { useStore } from '@/lib/store';
 import { delayState } from '@/lib/time';
 import { space } from '@/theme/tokens';
 import { Button, IconButton, LinkButton } from '@/ui/Button';
-import { LineSign } from '@/ui/LineSign';
-import { DepartureRow, Divided, Divider, ListRow, SectionTitle } from '@/ui/Rows';
+import { LineSign } from '@/features/transit/LineSign';
+import { Divided, Divider, ListRow, SectionTitle } from '@/ui/Rows';
+import { DepartureRow } from '@/features/transit/DepartureRow';
 import { MascotNote } from '@/ui/MascotNote';
 import { Screen } from '@/ui/Screen';
 import { ErrorNotice, Notice } from '@/ui/States';
@@ -37,7 +38,8 @@ function lineState(vehicles: Vehicle[] | undefined): string {
   return late > 0 ? strings.following.late(late) : strings.following.calm;
 }
 
-const windowText = ({ notify }: Follow) => strings.following.window(describeDays(notify.days), notify.from, notify.to);
+const windowText = ({ notify, unknown }: Follow) =>
+  unknown ? strings.following.unknown : strings.following.window(describeDays(notify.days), notify.from, notify.to);
 
 function FollowedLine({ follow, vehicles, onRemove }: { follow: Follow; vehicles: Vehicle[] | undefined; onRemove: () => void }) {
   const route = useStore(network, (state) => state.byId.get(follow.id));

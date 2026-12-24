@@ -88,6 +88,19 @@ describe('LiveConnection', () => {
     warn.mockRestore();
   });
 
+  it('does not take an error of the app for a bad frame', () => {
+    const { connection, onFrame } = setup();
+    onFrame.mockImplementation(() => {
+      throw new Error('bug in the map');
+    });
+    connection.start();
+    FakeSocket.all[0].open();
+    const data = encodeFrame({ kind: 'snapshot', feedTime: 1, vehicles: [], removed: [] });
+    expect(() => FakeSocket.all[0].onmessage?.({ data })).toThrow('bug in the map');
+    jest.advanceTimersByTime(10_000);
+    expect(FakeSocket.all).toHaveLength(1);
+  });
+
   it('stays closed once stopped', () => {
     const { connection } = setup();
     connection.start();
@@ -95,5 +108,26 @@ describe('LiveConnection', () => {
     connection.stop();
     jest.advanceTimersByTime(120_000);
     expect(FakeSocket.all).toHaveLength(1);
+  });
+});
+
+describe('connection refused for going too fast', () => {
+  it('waits longer than after a plain cut', () => {
+    const sockets: { onclose: ((event: { code: number }) => void) | null; close: () => void }[] = [];
+    const createSocket = () => {
+      sockets.push({ onclose: null, close: () => {} });
+      return sockets[sockets.length - 1] as unknown as WebSocket;
+    };
+    const connection = new LiveConnection({ url: 'ws://x', onFrame: jest.fn(), onState: jest.fn(), random: () => 1, createSocket });
+    connection.start();
+    sockets[0].onclose!({ code: 1006 });
+    jest.advanceTimersByTime(1_100);
+    expect(sockets).toHaveLength(2);
+    sockets[1].onclose!({ code: 1008 });
+    jest.advanceTimersByTime(14_000);
+    expect(sockets).toHaveLength(2);
+    jest.advanceTimersByTime(4_000);
+    expect(sockets).toHaveLength(3);
+    connection.stop();
   });
 });

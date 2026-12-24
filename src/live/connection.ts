@@ -103,16 +103,19 @@ export class LiveConnection {
     };
     socket.onmessage = ({ data }: MessageEvent) => {
       if (socket !== this.socket || !(data instanceof ArrayBuffer)) return;
+      let frame: LiveFrame;
       try {
-        const frame = decodeFrame(data);
-        this.attempt = 0;
-        this.watchSilence();
-        this.options.onFrame(frame);
+        frame = decodeFrame(data);
       } catch (error) {
         // A frame we cannot read may leave the picture wrong: ask for a new snapshot.
         console.warn('live frame rejected', error);
         this.reconnect();
+        return;
       }
+      this.watchSilence();
+      // Outside the `try`: a new snapshot would not mend an error of the app.
+      this.options.onFrame(frame);
+      this.attempt = 0;
     };
     socket.onclose = (event) => {
       if (socket === this.socket) this.reconnect(event?.code === TOO_FAST ? SLOW_DOWN_MS : 0);

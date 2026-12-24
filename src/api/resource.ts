@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
-import { ApiError } from '@/api/client';
-import { patiently } from '@/api/retry';
-import { inBackground, onAppState } from './appActive';
+import { ApiError } from './client';
+import { patiently } from './retry';
+import { inBackground, onAppState } from '@/lib/appActive';
 
 interface Entry {
   data: unknown;
@@ -168,6 +168,24 @@ export function useResource<T>(
   }, [key, enabled, staleMs, pollMs, refresh]);
 
   return { ...snapshot, refresh };
+}
+
+/**
+ * The same for something that may not be known yet: nothing is asked until then. The key and the
+ * request are both built from the value, so that they cannot speak of two different things.
+ */
+export function useResourceFor<P, T>(
+  wanted: P | null | undefined,
+  keyOf: (wanted: P) => string,
+  load: (wanted: P, signal: AbortSignal) => Promise<T>,
+  options?: ResourceOptions,
+): Resource<T> {
+  const known = wanted ?? null;
+  return useResource(
+    known === null ? null : keyOf(known),
+    (signal) => (known === null ? Promise.reject(new Error('nothing to ask')) : load(known, signal)),
+    options,
+  );
 }
 
 /** Stores what a change just returned, so that every page shows it at once. */

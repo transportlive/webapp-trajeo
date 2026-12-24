@@ -6,8 +6,8 @@ import { kindOfRoute } from '@/lib/network';
 import { useStore } from '@/lib/store';
 import { formatDuration } from '@/lib/time';
 import { space } from '@/theme/tokens';
-import { CarrierBadge } from '@/ui/CarrierBadge';
-import { LineSign } from '@/ui/LineSign';
+import { CarrierBadge } from '@/features/transit/CarrierBadge';
+import { LineSign } from '@/features/transit/LineSign';
 import { Txt } from '@/ui/Txt';
 import { VehiclePicture } from '@/ui/VehiclePicture';
 

@@ -18,7 +18,7 @@ import { loadConfig } from '@/features/config';
 import { syncFollows } from '@/features/follows';
 import { goBack } from '@/features/navigation';
 import { loadRoutes } from '@/features/network';
-import { listenToNotifications } from '@/features/push';
+import { keepPushToken, listenToNotifications } from '@/features/push';
 import { strings } from '@/i18n';
 import { useStore } from '@/lib/store';
 import { mapCode } from '@/map/library';
@@ -100,7 +100,9 @@ export default function RootLayout() {
 
   const signedIn = useStore(session, (state) => state.status === 'signedIn');
   useEffect(() => {
-    if (signedIn) void syncFollows();
+    if (!signedIn) return;
+    void syncFollows();
+    return keepPushToken();
   }, [signedIn]);
 
   useEffect(() => {
@@ -144,6 +146,8 @@ export default function RootLayout() {
           <Stack.Screen name="follow/[kind]/[id]" options={{ title: strings.rule.title }} />
           <Stack.Screen name="network/index" options={{ title: strings.network.title }} />
           <Stack.Screen name="network/data" options={{ title: strings.data.title }} />
+          <Stack.Screen name="network/statistics/index" options={{ title: strings.statistics.title }} />
+          <Stack.Screen name="network/statistics/[routeId]" options={{ title: strings.statistics.lineTitle }} />
           <Stack.Screen name="learn/index" options={{ title: strings.learn.title }} />
           <Stack.Screen name="learn/[slug]" options={{ title: strings.learn.title }} />
           <Stack.Screen name="learn/line/[routeId]" options={{ title: strings.line.learnCard }} />

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Commute } from '../../src/models/commute.ts';
-import type { Widget, WidgetResult } from '../../src/models/widget.ts';
+import type { ResultOf, Widget, WidgetData, WidgetResult, WidgetType } from '../../src/models/widget.ts';
 import type { Zone } from '../../src/models/zone.ts';
 import { requireAccount } from './accounts.ts';
 import { isPoint } from './addresses.ts';
@@ -80,7 +80,7 @@ export function dashboardData(boards: Boards, favorites: { kind: string; id: str
   const followed = new Set(favorites.filter((item) => item.kind === 'route').map((item) => item.id));
 
   return dashboardOf(boards, favorites).map(({ id, type, params }): WidgetResult => {
-    const answer = (sample: number, data: unknown): WidgetResult => ({ id, type, coverage: whole, sample, data: sample < MIN_SAMPLE ? null : data });
+    const answer = <T extends WidgetType>(type: T, sample: number, data: WidgetData[T] | null): ResultOf<T> => ({ id, type, coverage: whole, sample, data: sample < MIN_SAMPLE ? null : data });
     const ofRoute = (routeId: string) => passagesWhere((pattern) => (pattern.routeId === routeId ? 0 : null), from, now, now);
     // Who publishes no delays will never have figures about them.
     const carrierId = params.routeId ? routeById.get(params.routeId)?.carrierId : platforms.get(platformIdsOf(params.stopId ?? '')[0])?.carrierId;
@@ -96,11 +96,11 @@ export function dashboardData(boards: Boards, favorites: { kind: string; id: str
           onTimeShare: onTimeShare(passages),
           networkOnTimeShare: 0.72 + (hash(date) % 100) / 900,
         }));
-        return answer(own.length, { onTimeShare: onTimeShare(own), networkOnTimeShare: 0.77, days });
+        return answer(type, own.length, { onTimeShare: onTimeShare(own), networkOnTimeShare: 0.77, days });
       }
       case 'routeByHour': {
         const own = ofRoute(params.routeId);
-        return answer(own.length, {
+        return answer(type, own.length, {
           hours: perHour(own, from, now, now).map(({ hour, passages }) => ({
             hour,
             passages: passages.length,
@@ -113,11 +113,11 @@ export function dashboardData(boards: Boards, favorites: { kind: string; id: str
         const ids = new Set(platformIdsOf(params.stopId));
         const list = passagesWhere((pattern) => pattern.stops.find((stop) => ids.has(stop.id))?.offset ?? null, from, now, now);
         const delays = delaysOf(list);
-        return answer(list.length, { medianDelay: quantile(delays, 0.5), p90Delay: quantile(delays, 0.9), onTimeShare: onTimeShare(list), routes: routeDelays(list) });
+        return answer(type, list.length, { medianDelay: quantile(delays, 0.5), p90Delay: quantile(delays, 0.9), onTimeShare: onTimeShare(list), routes: routeDelays(list) });
       }
       case 'commute': {
         const commute = boards.commutes.get(params.commuteId);
-        if (!commute) return { ...answer(0, null), coverage: null };
+        if (!commute) return { ...answer(type, 0, null), coverage: null };
         const [start, end] = [new Set(platformIdsOf(commute.fromStopId)), new Set(platformIdsOf(commute.toStopId))];
         const [first, last] = commute.between.map((text) => Number(text.slice(0, 2)) * 60 + Number(text.slice(3, 5)));
         const list = passagesWhere(
@@ -136,7 +136,7 @@ export function dashboardData(boards: Boards, favorites: { kind: string; id: str
         const cancelled = list.filter((item) => item.cancelled).length;
         const margin = Math.ceil((quantile(delaysOf(list), 0.9) ?? 0) / 60) + 20;
         const leave = Math.max(0, last - margin);
-        return answer(list.length, {
+        return answer(type, list.length, {
           usualDelay: quantile(delaysOf(list), 0.5),
           cancelledShare: cancelled / Math.max(1, list.length),
           departureFor90: `${String(Math.floor(leave / 60)).padStart(2, '0')}:${String(leave % 60).padStart(2, '0')}`,
@@ -149,10 +149,10 @@ export function dashboardData(boards: Boards, favorites: { kind: string; id: str
       }
       case 'zoneActivity': {
         const saved = boards.zones.get(params.zoneId);
-        if (!saved) return { ...answer(0, null), coverage: null };
+        if (!saved) return { ...answer(type, 0, null), coverage: null };
         const zone = roundZone({ ...saved, from: asked, to: now }, now);
         const list = passagesWhere((pattern) => (isEstimated(pattern) ? null : entryOffset(pattern, zone)), from, now, now);
-        return answer(publish(list.length) ?? 0, { zone, carriers: recordedCarriers, passages: publish(list.length), medianDelay: quantile(delaysOf(list), 0.5), hours: hourCounts(list, from, now, now), days: dayCounts(list, from, now, now) });
+        return answer(type, publish(list.length) ?? 0, { zone, carriers: recordedCarriers, passages: publish(list.length), medianDelay: quantile(delaysOf(list), 0.5), hours: hourCounts(list, from, now, now), days: dayCounts(list, from, now, now) });
       }
       case 'crowdingByHour': {
         // Reports are rare: one line in two stays under the threshold.
@@ -163,7 +163,7 @@ export function dashboardData(boards: Boards, favorites: { kind: string; id: str
           const standing = Math.floor((reports - full) * 0.5);
           return { hour, reports, full, standing, seats: reports - full - standing };
         });
-        return answer(hours.reduce((sum, item) => sum + item.reports, 0), { hours });
+        return answer(type, hours.reduce((sum, item) => sum + item.reports, 0), { hours });
       }
       case 'disruptions': {
         const list = passagesWhere((pattern) => (followed.has(pattern.routeId) ? 0 : null), from, now, now);
@@ -172,7 +172,7 @@ export function dashboardData(boards: Boards, favorites: { kind: string; id: str
           .map((routeId) => ({ routeId, cancelled: list.filter((item) => item.routeId === routeId && item.cancelled).length, alerts: hash(routeId) % 3 }));
         const data = { cancelled: rows.reduce((sum, row) => sum + row.cancelled, 0), alerts: rows.reduce((sum, row) => sum + row.alerts, 0), routes: rows };
         // An alert in force is shown whatever the sample.
-        return data.alerts > 0 ? { ...answer(list.length, data), data } : answer(list.length, data);
+        return data.alerts > 0 ? { ...answer(type, list.length, data), data } : answer(type, list.length, data);
       }
       default:
         // Counted, not estimated: no threshold.

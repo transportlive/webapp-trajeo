@@ -8,7 +8,7 @@ import { MAX_WIDGETS, boardView, isUnsupported, moveWidget, useBoard } from '@/f
 import { WidgetBlock, useWidgetSubject } from '@/features/board/WidgetBlock';
 import { useFilm } from '@/features/film';
 import { strings } from '@/i18n';
-import { useResource } from '@/lib/resource';
+import { useResource } from '@/api/resource';
 import { useStore } from '@/lib/store';
 import { space } from '@/theme/tokens';
 import { Button, ButtonRow, IconButton, LinkButton } from '@/ui/Button';

@@ -10,7 +10,7 @@ import { network } from '@/features/network';
 import { strings } from '@/i18n';
 import { parseTime } from '@/lib/brussels';
 import { formatStopName } from '@/lib/network';
-import { useResource } from '@/lib/resource';
+import { useResourceFor } from '@/api/resource';
 import { useStore } from '@/lib/store';
 import { space } from '@/theme/tokens';
 import { Button, ButtonRow, LinkButton } from '@/ui/Button';
@@ -28,7 +28,7 @@ const stationName = (name: string | undefined) => {
   return [stop, locality].filter(Boolean).join(', ');
 };
 
-const useStation = (id: string | null) => useResource(id ? `stop/${id}` : null, (signal) => api.stop(id!, signal), { staleMs: 3_600_000 });
+const useStation = (id: string | null) => useResourceFor(id, (known) => `stop/${known}`, api.stop, { staleMs: 3_600_000 });
 
 export default function CommuteScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -76,18 +76,20 @@ function CommuteForm({ known, onSave, onDelete }: {
       setBusy(false);
     }
   };
-  const submit = () =>
-    run(() =>
+  const submit = () => {
+    if (!fromId || !toId) return;
+    return run(() =>
       onSave({
         name: name.trim(),
-        fromStopId: fromId!,
-        toStopId: toId!,
+        fromStopId: fromId,
+        toStopId: toId,
         // Lines that do not link the two stops any more are dropped.
         routeIds: shared.length ? routeIds.filter((routeId) => shared.some((route) => route.id === routeId)) : routeIds,
         days,
         between: [twoDigits(between[0]), twoDigits(between[1])],
       }),
     );
+  };
 
   return (
     <Screen>
@@ -146,10 +148,10 @@ function CommuteForm({ known, onSave, onDelete }: {
         disabled={!name.trim() || !fromId || !toId || same || days.length === 0 || timeError !== null}
         onPress={() => void submit()}
       />
-      {onDelete ? (
+      {onDelete && known ? (
         confirming ? (
           <View style={styles.note}>
-            <Notice text={strings.board.deleteConfirm(known!.name)} tone="danger" />
+            <Notice text={strings.board.deleteConfirm(known.name)} tone="danger" />
             <ButtonRow>
               <Button label={strings.common.cancel} onPress={() => setConfirming(false)} />
               <Button label={strings.common.delete} kind="danger" busy={busy} onPress={() => void run(onDelete)} />

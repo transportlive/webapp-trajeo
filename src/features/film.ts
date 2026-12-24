@@ -1,6 +1,6 @@
 import { api } from '@/api';
 import type { FilmMode, HistoryRange } from '@/models/history';
-import { useResource } from '@/lib/resource';
+import { useResource } from '@/api/resource';
 
 /** What was recorded, and who can be watched moving in it. */
 export const useHistoryRange = () => useResource<HistoryRange>('history-range', (signal) => api.historyRange(signal), { staleMs: 300_000 });

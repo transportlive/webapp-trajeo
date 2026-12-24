@@ -8,7 +8,7 @@ import { serverConfig } from '@/features/config';
 import { network } from '@/features/network';
 import { isLevelUp, learning, localBadges, preferences } from '@/features/preferences';
 import { strings } from '@/i18n';
-import { useResource } from '@/lib/resource';
+import { useResource } from '@/api/resource';
 import { useStore } from '@/lib/store';
 import { brand, radius, space } from '@/theme/tokens';
 import { usePalette } from '@/theme/useTheme';

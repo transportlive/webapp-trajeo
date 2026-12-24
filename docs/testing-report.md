@@ -102,5 +102,11 @@ npm run export:web
 Contrat 1.2, avec l'API de développement : le vrai serveur à quatre transporteurs n'a pas encore été essayé avec l'app.
 
 - 214 tests unitaires et 35 parcours de bout en bout. Nouveaux : filtre, positions estimées, trains et voies, trajet sur deux réseaux, cinquième transporteur inconnu, transporteur muet, bloc sans retards, reprise des anciens identifiants.
-- Charge : 4 900 véhicules, pays entier à l'écran, au repos pendant 30 s : image médiane 16,7 ms, 2,7 % du fil principal, mémoire stable à 19 Mo. Processeur ralenti 4 fois : 4,5 %. Dans ce second cas, les premières secondes de déplacement de la carte sont saccadées (117 ms par image), puis reviennent à 17 ms.
+- Charge : 4 900 véhicules, pays entier à l'écran, au repos pendant 30 s : image médiane 16,7 ms, 2,7 % du fil principal, mémoire stable à 19 Mo. Processeur ralenti 4 fois : 4,5 %. Voir la section suivante pour les déplacements de la carte.
 - Ces mesures sont faites sur ce Mac, dans Brave sans interface. Aucun téléphone n'a été essayé.
+
+## Revue de qualité (24 décembre 2026)
+
+- 247 tests unitaires et 35 parcours de bout en bout. Nouveaux : fin de session pendant un renouvellement, suivi d'une ligne retirée des horaires, copie locale abîmée, passé quitté avant sa réponse, bloc suivant du film en échec, graphique dont la période change, jeton de notification remplacé, trajet dont les lieux changent, flux d'un véhicule hors filtre, rues de la vue 3D.
+- Déplacement de la carte, 4 900 véhicules, processeur ralenti 4 fois : chaque affichage de l'écran rebranchait la carte et renvoyait tous les véhicules. Déplacement continu pendant 8 s dès l'ouverture : image médiane de 117 à 17 ms, 95e centile de 133 à 17 ms. Il reste environ une image de 100 ms par seconde, quand la liste entière est envoyée à la carte.
+- Mesuré sur ce Mac, dans Brave sans interface. Aucun téléphone n'a été essayé.

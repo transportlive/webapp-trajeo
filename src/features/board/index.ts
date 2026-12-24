@@ -4,11 +4,12 @@ import { session } from '@/api/session';
 import type { Commute } from '@/models/commute';
 import type { DashboardPeriod, Widget, WidgetType } from '@/models/widget';
 import type { Zone } from '@/models/zone';
-import { invalidateResources, useResource, writeResource } from '@/lib/resource';
+import { invalidateResources, useResource, writeResource } from '@/api/resource';
 import { createStore, useStore } from '@/lib/store';
 
 export const MAX_WIDGETS = 12;
 export const MAX_COMMUTES = 5;
+export const MAX_ZONES = 10;
 
 /** An older server does not know these addresses at all. */
 export const isUnsupported = (error: unknown) => error instanceof ApiError && error.status === 404;

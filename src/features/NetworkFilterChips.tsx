@@ -4,7 +4,7 @@ import { strings } from '@/i18n';
 import { kindName } from '@/lib/network';
 import type { NetworkFilter } from '@/lib/networkFilter';
 import { kindsOf, toggled } from '@/lib/networkFilter';
-import { CarrierBadge } from '@/ui/CarrierBadge';
+import { CarrierBadge } from '@/features/transit/CarrierBadge';
 import { Chip, chipRow } from '@/ui/Chip';
 import { Txt } from '@/ui/Txt';
 import { VehiclePicture } from '@/ui/VehiclePicture';

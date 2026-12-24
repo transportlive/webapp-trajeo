@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { api } from '@/api';
 import { openLine } from '@/features/navigation';
@@ -7,13 +7,13 @@ import { learning, toggleDiscovered, toggleTaken } from '@/features/preferences'
 import { strings } from '@/i18n';
 import { buildPath, courseOf } from '@/lib/geo';
 import { formatHeadsign, formatStopName } from '@/lib/network';
-import { useResource } from '@/lib/resource';
+import { useResource } from '@/api/resource';
 import { useStore } from '@/lib/store';
 import { formatDistance } from '@/lib/time';
 import { space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
-import { RouteTags } from '@/ui/RouteTags';
-import { VehicleSign } from '@/ui/VehicleSign';
+import { RouteTags } from '@/features/transit/RouteTags';
+import { VehicleSign } from '@/features/transit/VehicleSign';
 import { CheckRow, SectionTitle } from '@/ui/Rows';
 import { Screen } from '@/ui/Screen';
 import { Pending } from '@/ui/States';
@@ -67,6 +67,7 @@ export default function LineCardScreen() {
         {strings.learn.discoveredNote}
       </Meta>
       <Button label={strings.vehicle.seeLine} onPress={() => openLine(routeId)} style={styles.block} />
+      <Button label={strings.statistics.openLine} onPress={() => router.push({ pathname: '/network/statistics/[routeId]', params: { routeId } })} style={styles.block} />
     </Screen>
   );
 }

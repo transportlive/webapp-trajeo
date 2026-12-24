@@ -12,6 +12,7 @@ import { openDataApi } from './openData';
 import { photosApi } from './photos';
 import { plannerApi } from './planner';
 import { reportsApi } from './reports';
+import { statisticsApi } from './statistics';
 import { vehiclesApi } from './vehicles';
 import { zonesApi } from './zones';
 
@@ -31,6 +32,7 @@ export const api = {
   ...photosApi,
   ...plannerApi,
   ...reportsApi,
+  ...statisticsApi,
   ...vehiclesApi,
   ...zonesApi,
 };

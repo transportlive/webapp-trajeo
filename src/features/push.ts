@@ -42,6 +42,29 @@ export async function disablePush() {
   if (token) await api.removeDevice(token, Platform.OS).catch(() => {});
 }
 
+/**
+ * The system may replace the token at any time, and the server drops the old one at the first alert
+ * it cannot deliver. Call it once signed in; the returned function stops it.
+ */
+export function keepPushToken(): () => void {
+  const renew = async (data: unknown) => {
+    await push.ready;
+    const { token } = push.get();
+    const next = String(data);
+    // Without a token, the user never asked for notifications or turned them off.
+    if (!token || next === token) return;
+    await api.addDevice(next, Platform.OS);
+    push.set({ token: next });
+  };
+  // A failure keeps the old token here: the next launch tries again.
+  const quietly = (task: Promise<void>) => void task.catch(() => {});
+  const subscription = Notifications.addPushTokenListener(({ data }) => quietly(renew(data)));
+  quietly(push.ready.then(async () => {
+    if (push.get().token) await renew((await Notifications.getDevicePushTokenAsync()).data);
+  }));
+  return () => subscription.remove();
+}
+
 /** Opens the line or the stop named by a tapped notification. */
 export function listenToNotifications(): () => void {
   const open = (response: Notifications.NotificationResponse | null) => {

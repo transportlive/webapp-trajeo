@@ -14,7 +14,7 @@ import { space } from '@/theme/tokens';
 import { Button, ButtonRow, LinkButton } from '@/ui/Button';
 import { DayPicker } from '@/ui/DayPicker';
 import { Field } from '@/ui/Field';
-import { LineSign } from '@/ui/LineSign';
+import { LineSign } from '@/features/transit/LineSign';
 import { SectionTitle, SwitchRow } from '@/ui/Rows';
 import { Screen } from '@/ui/Screen';
 import { Segmented } from '@/ui/Segmented';
@@ -63,7 +63,7 @@ export default function FollowRuleScreen() {
       <View style={styles.header}>
         {route ? <LineSign route={route} /> : null}
         <Txt token="bodyStrong" style={styles.grow}>
-          {route?.longName ?? [shown?.stop, shown?.locality].filter(Boolean).join(', ') ?? label}
+          {route?.longName ?? ([shown?.stop, shown?.locality].filter(Boolean).join(', ') || label)}
         </Txt>
       </View>
 

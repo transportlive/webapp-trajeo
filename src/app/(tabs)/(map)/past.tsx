@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useEffectEvent, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { api } from '@/api';
 import { carrierNames, useCarriers } from '@/features/carriers';
@@ -14,7 +14,7 @@ import { preferences } from '@/features/preferences';
 import { PlayerControls, SpeedChoice, stepPlayer } from '@/features/PlayerControls';
 import { strings } from '@/i18n';
 import { bboxOf, courseOf } from '@/lib/geo';
-import { useResource } from '@/lib/resource';
+import { useResourceFor } from '@/api/resource';
 import { useStore } from '@/lib/store';
 import { getSignColors } from '@/theme/signColors';
 import { space } from '@/theme/tokens';
@@ -40,7 +40,7 @@ function Player() {
   const carriers = useCarriers();
   const recorded = carriers.filter((carrier) => carrier.capabilities.positions === 'measured').map(({ id }) => id);
   const history = useStore(serverConfig, (state) => state.config?.history ?? null);
-  const detail = useResource(routeId ? `route/${routeId}` : null, (signal) => api.route(routeId!, signal), { staleMs: 300_000 });
+  const detail = useResourceFor(routeId, (id) => `route/${id}`, api.route, { staleMs: 300_000 });
 
   const scene = useMemo(() => {
     const color = getSignColors(route?.color, scheme).text;
@@ -67,11 +67,11 @@ function Player() {
     const area = routeId ? null : viewBbox() ?? mapBounds();
     void pastPlayer.open(area, routeId ?? null, Number.isFinite(wanted) ? wanted : null);
   };
+  // Opened once per line; the time then belongs to the player.
+  const openOnce = useEffectEvent(open);
   useEffect(() => {
-    open();
+    openOnce();
     return () => pastPlayer.close();
-    // Opened once per line; the time then belongs to the player.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeId]);
 
   // Moving the map outside the loaded area loads the new one.

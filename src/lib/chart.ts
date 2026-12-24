@@ -1,3 +1,12 @@
+export interface ChartMark {
+  /** In full: read aloud, and first column of the table. */
+  label: string;
+  /** Nothing was recorded then, which is not the same as zero. */
+  missing?: boolean;
+  /** Recorded in part: the share that was, between 0 and 1. */
+  partial?: number;
+}
+
 /** Round value just above `max`, so that the top line of a chart carries a plain number. */
 export function niceMax(max: number, steps: readonly number[] = [1, 2, 5, 10]): number {
   if (max <= 0) return 1;

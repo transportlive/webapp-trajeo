@@ -8,7 +8,7 @@ import { useMapScene } from '@/features/mapScene';
 import { goBack } from '@/features/navigation';
 import { strings } from '@/i18n';
 import type { LatLon } from '@/lib/geo';
-import { invalidateResources } from '@/lib/resource';
+import { invalidateResources } from '@/api/resource';
 import { useStore } from '@/lib/store';
 import type { Palette } from '@/theme/tokens';
 import { radius, size, space } from '@/theme/tokens';
@@ -46,7 +46,7 @@ export function ReportForm<T>({ handle, title, options, earnsPoints, send }: {
   options: ReportOption<T>[];
   earnsPoints?: boolean;
   /** Tells whether the server could check that the user is near the vehicle. */
-  send: (value: T, position: LatLon | null, signedIn: boolean) => Promise<{ positionChecked?: boolean }>;
+  send: (handle: number, value: T, position: LatLon | null, signedIn: boolean) => Promise<{ positionChecked?: boolean }>;
 }) {
   const palette = usePalette();
   const signedIn = useStore(session, (state) => state.status === 'signedIn');
@@ -68,7 +68,7 @@ export function ReportForm<T>({ handle, title, options, earnsPoints, send }: {
     setOutcome(null);
     try {
       // Refusing the position is allowed: the report then weighs less.
-      const receipt = await send(value, await locate(), signedIn);
+      const receipt = await send(handle, value, await locate(), signedIn);
       setOutcome({ text: receipt.positionChecked === false ? strings.report.sentUnchecked : strings.report.sent, tone: 'ok', done: true });
       invalidateResources(`vehicle/${handle}`);
       if (Platform.OS !== 'web') void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);

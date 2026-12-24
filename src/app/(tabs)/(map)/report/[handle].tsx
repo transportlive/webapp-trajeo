@@ -20,7 +20,7 @@ export default function CrowdingReportPage() {
       title={strings.report.title(noun ?? strings.anyVehicle.toLowerCase(), line ?? '')}
       options={OPTIONS}
       earnsPoints
-      send={(level, position, signedIn) => api.reportCrowding({ vehicleHandle: handle!, level, ...position }, signedIn)}
+      send={(vehicleHandle, level, position, signedIn) => api.reportCrowding({ vehicleHandle, level, ...position }, signedIn)}
     />
   );
 }

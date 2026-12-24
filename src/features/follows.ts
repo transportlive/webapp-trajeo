@@ -1,4 +1,5 @@
 import { api } from '@/api';
+import { ApiError } from '@/api/client';
 import { session } from '@/api/session';
 import type { FollowKind, Notify } from '@/models/favorite';
 import { createPersistedStore, createStore, useStore } from '@/lib/store';
@@ -13,6 +14,8 @@ export interface Follow {
   createdAt: number;
   /** Changed on this device since the last copy to the account. */
   dirty: boolean;
+  /** The server does not know this line or stop any more: it stays on this device, without notifications. */
+  unknown?: boolean;
 }
 
 export const DEFAULT_NOTIFY: Notify = { alerts: true, delayMinutes: 10, days: [1, 2, 3, 4, 5], from: null, to: null };
@@ -57,22 +60,41 @@ export function removeFollow(kind: FollowKind, id: string) {
 let running: Promise<void> | null = null;
 let again = false;
 
+/** "Not this one", as opposed to no network, an ended session or a busy server, which stop everything. */
+const refusesItem = (error: unknown) => error instanceof ApiError && error.status >= 400 && error.status < 500 && error.status !== 401 && error.status !== 429;
+
+type Outcome = 'done' | 'unknown' | 'refused';
+
+async function send(change: Promise<unknown>): Promise<Outcome> {
+  try {
+    await change;
+    return 'done';
+  } catch (error) {
+    if (!refusesItem(error)) throw error;
+    return (error as ApiError).status === 404 ? 'unknown' : 'refused';
+  }
+}
+
+/** Refused changes stay marked, and are tried again at the next copy. */
 async function runSync() {
   const { items, removed } = follows.get();
+  const erased: string[] = [];
   for (const key of removed) {
     const [kind, ...rest] = key.split('/');
-    await api.deleteFavorite(kind as FollowKind, rest.join('/')).catch((error: { status?: number }) => {
-      if (error.status !== 404) throw error;
-    });
+    if ((await send(api.deleteFavorite(kind as FollowKind, rest.join('/')))) !== 'refused') erased.push(key);
   }
+  const outcomes = new Map<Follow, Outcome>();
   for (const item of items) {
-    if (item.dirty) await api.putFavorite(item.kind, item.id, item.notify);
+    if (item.dirty) outcomes.set(item, await send(api.putFavorite(item.kind, item.id, item.notify)));
   }
   const remote = await api.favorites();
   follows.set((state) => {
-    const pushed = new Set(items);
-    const local = new Map(state.items.map((item) => [followKey(item.kind, item.id), pushed.has(item) ? { ...item, dirty: false } : item]));
-    const stillRemoved = state.removed.filter((key) => !removed.includes(key));
+    const settled = (item: Follow): Follow => {
+      const outcome = outcomes.get(item);
+      return outcome === undefined || outcome === 'refused' ? item : { ...item, dirty: false, unknown: outcome === 'unknown' };
+    };
+    const local = new Map(state.items.map((item) => [followKey(item.kind, item.id), settled(item)]));
+    const stillRemoved = state.removed.filter((key) => !erased.includes(key));
     for (const favorite of remote.items) {
       const key = followKey(favorite.kind, favorite.id);
       const known = local.get(key);
@@ -82,10 +104,11 @@ async function runSync() {
     // Clean items missing from the account were removed on another device.
     const remoteKeys = new Set(remote.items.map((favorite) => followKey(favorite.kind, favorite.id)));
     return {
-      items: [...local.entries()].filter(([key, item]) => item.dirty || remoteKeys.has(key)).map(([, item]) => item),
+      items: [...local.entries()].filter(([key, item]) => item.dirty || item.unknown || remoteKeys.has(key)).map(([, item]) => item),
       removed: stillRemoved,
     };
   });
+  if (erased.length < removed.length || [...outcomes.values()].includes('refused')) throw new Error('some follows were refused');
 }
 
 /** Copies follows to the account and back. Does nothing without an account. */

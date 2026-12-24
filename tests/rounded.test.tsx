@@ -12,7 +12,7 @@ import { PastLink } from '@/features/PastLink';
 import { ZoneResults } from '@/features/ZoneResults';
 import { adoptZone, draftKey, startZone, zoneDraft } from '@/features/zone';
 import { strings } from '@/i18n';
-import { clearResources, useResource } from '@/lib/resource';
+import { clearResources, useResource } from '@/api/resource';
 import { countedText, shareMarks } from '@/lib/stats';
 import { errorText } from '@/ui/States';
 

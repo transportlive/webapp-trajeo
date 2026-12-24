@@ -22,12 +22,13 @@ import { looksLikeAddress, lacksNumber, placeLines, places, rememberPlace, useAd
 import type { TripPlace } from '@/features/trip';
 import { strings } from '@/i18n';
 import { formatStopName } from '@/lib/network';
-import { useResource } from '@/lib/resource';
+import { useResource } from '@/api/resource';
 import { useStore } from '@/lib/store';
 import { radius, size, space, type as typeTokens } from '@/theme/tokens';
 import { usePalette } from '@/theme/useTheme';
 import { IconButton, LinkButton } from '@/ui/Button';
-import { Divider, ListRow, RouteRow, SectionTitle } from '@/ui/Rows';
+import { Divider, ListRow, SectionTitle } from '@/ui/Rows';
+import { RouteRow } from '@/features/transit/RouteRow';
 import { Screen } from '@/ui/Screen';
 import { ErrorNotice, Notice } from '@/ui/States';
 import { Meta, Txt } from '@/ui/Txt';

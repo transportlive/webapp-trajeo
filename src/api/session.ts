@@ -1,4 +1,4 @@
-import { clearResources } from '@/lib/resource';
+import { clearResources } from '@/api/resource';
 import { getDeviceId } from '@/lib/device';
 import { secureToken } from '@/lib/secureToken';
 import { createStore } from '@/lib/store';
@@ -13,13 +13,18 @@ let access: { token: string; expiresAt: number } | null = null;
 /** Refresh tokens work once: a second concurrent refresh would revoke the session. */
 let refreshing: Promise<string | null> | null = null;
 
+/** Changes with each session that starts or ends: an answer asked for before that comes too late. */
+let generation = 0;
+
 async function accept(result: AuthResult) {
+  const mine = ++generation;
   access = { token: result.accessToken, expiresAt: Date.now() + result.expiresIn * 1000 };
   await secureToken.write(result.refreshToken);
-  session.set({ status: 'signedIn', user: result.user });
+  if (mine === generation) session.set({ status: 'signedIn', user: result.user });
 }
 
 async function endSession() {
+  generation++;
   access = null;
   await secureToken.clear();
   session.set({ status: 'signedOut', user: null });
@@ -27,24 +32,23 @@ async function endSession() {
 }
 
 async function runRefresh(): Promise<string | null> {
+  const asked = generation;
   const refreshToken = await secureToken.read();
-  if (!refreshToken) {
-    await endSession();
-    return null;
-  }
-  try {
-    await accept(await request<AuthResult>('/v1/auth/refresh', { method: 'POST', body: { refreshToken } }));
-    return access?.token ?? null;
-  } catch (error) {
-    // Only a refusal ends the session. A network failure keeps it for later.
-    if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
-      // A password change replaced the session meanwhile: only the old one is refused.
-      if ((await secureToken.read()) !== refreshToken) return access?.token ?? null;
-      await endSession();
-      return null;
+  let answer: AuthResult | null = null;
+  if (refreshToken) {
+    try {
+      answer = await request<AuthResult>('/v1/auth/refresh', { method: 'POST', body: { refreshToken } });
+    } catch (error) {
+      // Only a refusal ends the session. A network failure keeps it for later.
+      if (!(error instanceof ApiError && (error.status === 401 || error.status === 403))) throw error;
     }
-    throw error;
   }
+  // Meanwhile a password change replaced the session, or the user ended it: that one counts.
+  if (asked === generation) {
+    if (answer) await accept(answer);
+    else await endSession();
+  }
+  return access?.token ?? null;
 }
 
 function refresh(): Promise<string | null> {
@@ -103,6 +107,8 @@ export async function changePassword(currentPassword: string, newPassword: strin
 }
 
 export async function signOut() {
+  // Its answer replaces the token: the server must be told about the last one.
+  await refreshing?.catch(() => {});
   const refreshToken = await secureToken.read();
   if (refreshToken) {
     await request('/v1/auth/logout', { method: 'POST', body: { refreshToken } }).catch(() => {

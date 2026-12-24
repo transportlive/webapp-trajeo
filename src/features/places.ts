@@ -8,7 +8,7 @@ import { preferences } from '@/features/preferences';
 import type { TripPlace } from '@/features/trip';
 import { strings } from '@/i18n';
 import type { LatLon } from '@/lib/geo';
-import { useResource } from '@/lib/resource';
+import { useResourceFor } from '@/api/resource';
 import { createPersistedStore, createStore, useStore } from '@/lib/store';
 
 const MAX_RECENT = 6;
@@ -67,13 +67,14 @@ const roughly = ({ lat, lon }: LatLon): LatLon => ({ lat: Math.round(lat * 100) 
 export function useAddresses(query: string | null) {
   const supported = useStore(addressSearch, (state) => state.supported);
   // The key stays in memory: the query itself travels in the body of the request.
-  const result = useResource(
-    query && query.length >= 3 && supported ? `geocode/${query.toLowerCase()}` : null,
-    async (signal) => {
+  const result = useResourceFor(
+    query && query.length >= 3 && supported ? query : null,
+    (text) => `geocode/${text.toLowerCase()}`,
+    async (text, signal) => {
       const { lastView } = preferences.get();
       const near = userLocation.get().position ?? (lastView && lastView.zoom >= 9 ? lastView.center : null);
       try {
-        const { items } = await api.geocode({ query: query!, near: near ? roughly(near) : undefined, limit: 12 }, signal);
+        const { items } = await api.geocode({ query: text, near: near ? roughly(near) : undefined, limit: 12 }, signal);
         return { places: items.filter((item) => item.kind !== 'stop'), stops: asStops(items) };
       } catch (error) {
         if (error instanceof ApiError && error.status === 404) addressSearch.set({ supported: false });
@@ -88,7 +89,7 @@ export function useAddresses(query: string | null) {
 /** The nearest known address, as "près de …". Null while it is looked for, and where there is none. */
 export function useNearestAddress(point: LatLon | null): string | null {
   // The coordinates travel in the body of the request, like the text of a search.
-  const { data } = useResource(point && `reverse/${point.lat.toFixed(5)},${point.lon.toFixed(5)}`, (signal) => api.reverseGeocode(point!, signal), { staleMs: 600_000 });
+  const { data } = useResourceFor(point, ({ lat, lon }) => `reverse/${lat.toFixed(5)},${lon.toFixed(5)}`, api.reverseGeocode, { staleMs: 600_000 });
   return data?.item ? strings.map.near(data.item.label) : null;
 }
 

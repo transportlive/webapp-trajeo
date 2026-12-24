@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import type { FollowKind } from '@/models/favorite';
 import { useFollow } from '@/features/follows';
 import { strings } from '@/i18n';
-import { Button } from './Button';
+import { Button } from '@/ui/Button';
 
 /** Opens the follow settings: a follow always starts by choosing when it matters. */
 export function FollowButton({ kind, id, name }: { kind: FollowKind; id: string; name: string }) {

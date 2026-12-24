@@ -1,8 +1,7 @@
 import { createStore } from '@/lib/store';
+import type { Vehicle3DModule } from '@/map/types';
 
 /** Nothing of the 3D view is downloaded or run before it is asked for. */
-export type Vehicle3DModule = typeof import('@/map/vehicle3d');
-
 export const view3d = createStore({ three: null as Vehicle3DModule | null, busy: false, failed: false });
 
 let wanted = false;

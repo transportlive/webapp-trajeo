@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { ArrowUpDown, Ticket } from '@/ui/icons';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { api } from '@/api';
 import { patiently } from '@/api/retry';
@@ -63,19 +63,25 @@ export default function TripScreen() {
   const [notLocated, setNotLocated] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [asked, setAsked] = useState<{ time: number; arriveBy: boolean } | null>(null);
+  // An answer for other places than those shown is of no use.
+  const running = useRef<AbortController | null>(null);
+  useEffect(() => () => running.current?.abort(), [from, to]);
   const timeInvalid = when.mode !== 'now' && brusselsTime(now, when.time, 0) === null;
 
   const plan = async (time: number, arriveBy: boolean) => {
     if (!from || !to) return;
+    const { signal } = (running.current = new AbortController());
     setBusy(true);
     setError(null);
     setAsked({ time, arriveBy });
     try {
-      const planned = await patiently(() =>
-        api.plan({ from: { lat: from.lat, lon: from.lon }, to: { lat: to.lat, lon: to.lon }, time, arriveBy, maxWalkMeters, ...options }),
+      const planned = await patiently(
+        () => api.plan({ from: { lat: from.lat, lon: from.lon }, to: { lat: to.lat, lon: to.lon }, time, arriveBy, maxWalkMeters, ...options }, signal),
+        signal,
       );
-      trip.set({ result: planned });
+      if (!signal.aborted) trip.set({ result: planned });
     } catch (caught) {
+      if (signal.aborted) return;
       setError(caught);
       trip.set({ result: null });
     } finally {

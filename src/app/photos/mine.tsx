@@ -8,7 +8,7 @@ import { session } from '@/api/session';
 import type { OwnPhoto } from '@/models/photo';
 import { network } from '@/features/network';
 import { strings } from '@/i18n';
-import { useResource } from '@/lib/resource';
+import { useResource } from '@/api/resource';
 import { useStore } from '@/lib/store';
 import { formatMonth } from '@/lib/time';
 import { radius, space } from '@/theme/tokens';

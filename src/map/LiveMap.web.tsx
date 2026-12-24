@@ -10,13 +10,10 @@ import { PICTURE_RATIO, webPictures } from './pictures.web';
 import { SPRITE_RATIO, drawSprites } from './sprites';
 import { loadLibrary } from './library.web';
 import type { LiveMapProps, MapCamera } from './types';
-import { EMPTY_COLLECTION } from './types';
+import { EMPTY_COLLECTION, HIT_RADIUS, MAX_ZOOM, MAX_ZOOM_3D } from './types';
 import { distanceToEdge, zoneFeatures } from './zone';
 
-const HIT_RADIUS = 24;
 const LONG_PRESS_MS = 550;
-const MAX_ZOOM = 18;
-const MAX_ZOOM_3D = 20;
 const EDGE_RADIUS = 22;
 const RETRY_MS = 5_000;
 
@@ -176,12 +173,13 @@ export function LiveMap(props: LiveMapProps) {
       const target = map.current;
       target?.easeTo({ zoom: target.getZoom() + delta, duration: 200 });
     },
-  }));
+  }), []);
 
   useEffect(() => {
     let disposed = false;
     let created: WebMap | null = null;
     let retry: ReturnType<typeof setTimeout> | undefined;
+    let pressTimer: ReturnType<typeof setTimeout> | undefined;
     const open = () =>
       loadLibrary().then(start, () => {
         // The network was gone: the rest of the app works, and the map comes when it can.
@@ -223,7 +221,7 @@ export function LiveMap(props: LiveMapProps) {
         live.current.props.onViewChange({ bbox, center, zoom });
       };
       target.on('moveend', reportView);
-      target.once('load', reportView);
+      void target.once('load', reportView);
       waiting.current?.();
       waiting.current = null;
       target.on('movestart', (event) => {
@@ -240,7 +238,6 @@ export function LiveMap(props: LiveMapProps) {
       target.on('touchstart', leaveChase);
       target.on('wheel', leaveChase);
 
-      let pressTimer: ReturnType<typeof setTimeout> | undefined;
       let longPressed = false;
       let resizing = false;
       const onEdge = ({ lngLat: { lat, lng }, point }: MapMouseEvent | MapTouchEvent) => {
@@ -330,6 +327,7 @@ export function LiveMap(props: LiveMapProps) {
     return () => {
       disposed = true;
       clearTimeout(retry);
+      clearTimeout(pressTimer);
       created?.remove();
       map.current = null;
       applied.current = null;

@@ -74,7 +74,12 @@ async function send<T>(path: string, options: RequestOptions, token: string | nu
   const abort = () => controller.abort();
   if (signal?.aborted) abort();
   signal?.addEventListener('abort', abort);
-  const timer = setTimeout(abort, timeoutMs);
+  const { lastSuccessAt } = connectivity.get();
+  let late = false;
+  const timer = setTimeout(() => {
+    late = true;
+    abort();
+  }, timeoutMs);
   try {
     const response = await fetch(absoluteUrl(path), {
       method,
@@ -96,7 +101,8 @@ async function send<T>(path: string, options: RequestOptions, token: string | nu
     return { response, body: received, failure };
   } catch (error) {
     if (signal?.aborted) throw error;
-    connectivity.set({ offline: true });
+    // One slow answer among others is not a lost network.
+    if (!late || connectivity.get().lastSuccessAt === lastSuccessAt) connectivity.set({ offline: true });
     throw new NetworkError(error instanceof Error ? error.message : String(error));
   } finally {
     clearTimeout(timer);

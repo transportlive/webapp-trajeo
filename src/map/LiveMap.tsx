@@ -9,13 +9,8 @@ import { SOURCES, STOP_LAYERS, VEHICLE_LAYERS, buildLayers } from './layers';
 import { pictureAssets } from './pictures';
 import { spriteAssets } from './spriteAssets';
 import type { LiveMapProps, MapCamera, MapPadding } from './types';
-import { EMPTY_COLLECTION } from './types';
+import { EMPTY_COLLECTION, HIT_RADIUS, MAX_ZOOM, MAX_ZOOM_3D } from './types';
 import { zoneFeatures } from './zone';
-
-const HIT_RADIUS = 24;
-
-const MAX_ZOOM = 18;
-const MAX_ZOOM_3D = 20;
 
 type RenderedLayer = Omit<AppLayer, 'source'> & { source?: string };
 const renderLayers = (layers: RenderedLayer[], beforeId?: string) =>
@@ -133,7 +128,7 @@ export function LiveMap({
     zoomBy: (delta) => {
       void camera.current?.zoomTo(zoom.current + delta, { duration: 200 });
     },
-  }));
+  }), []);
 
   const press = async (lon: number, lat: number, x: number, y: number) => {
     const box: [[number, number], [number, number]] = [

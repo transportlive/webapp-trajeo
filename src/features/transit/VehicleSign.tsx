@@ -2,8 +2,8 @@ import { StyleSheet, View } from 'react-native';
 import type { Route } from '@/models/route';
 import { kindOfRoute } from '@/lib/network';
 import { space } from '@/theme/tokens';
-import { LineSign } from './LineSign';
-import { VehiclePicture } from './VehiclePicture';
+import { LineSign } from '@/features/transit/LineSign';
+import { VehiclePicture } from '@/ui/VehiclePicture';
 
 /** The picture of the vehicle with the sign of its line, as on the close map. */
 export function VehicleSign({ route, height = 28, large, inline }: {

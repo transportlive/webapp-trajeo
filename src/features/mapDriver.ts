@@ -3,7 +3,6 @@ import { api } from '@/api';
 import { LIVE_URL, UPDATE_3D_MS } from '@/config';
 import { loadConfig } from '@/features/config';
 import { loadRoutes, network } from '@/features/network';
-import type { Vehicle3DModule } from '@/features/view3d';
 import { view3d } from '@/features/view3d';
 import { inBackground, onAppState } from '@/lib/appActive';
 import { connectivity } from '@/api/client';
@@ -23,7 +22,7 @@ import { VehicleFeatures } from '@/live/features';
 import type { LiveFrame } from '@/live/frame';
 import { UNKNOWN_ROUTE_INDEX } from '@/live/frame';
 import { VehicleTracks, frameIntervalMs, slideOf } from '@/live/tracks';
-import type { LiveMapHandle, MapPadding } from '@/map/types';
+import type { LiveMapHandle, MapPadding, Vehicle3DModule } from '@/map/types';
 import { palettes } from '@/theme/tokens';
 
 /** What the screens may show about the stream. Updated per frame, not per animation step. */
@@ -51,8 +50,10 @@ const CHASE_UPDATE_MS = 33;
 const FLAT_UPDATE_MS = 1_000;
 /** Time for the camera to catch up with the vehicle it follows. */
 const EYE_SECONDS = 0.2;
-/** Streets are asked for the lines in view, one at a time, up to this many per visit. */
+/** Streets are asked for the lines in view, one at a time, up to this many each time the 3D view opens. */
 const MAX_SHAPE_REQUESTS = 30;
+/** After a failure the vehicles go without their street for a while. */
+const SHAPE_RETRY_MS = 30_000;
 
 interface Three {
   module: Vehicle3DModule;
@@ -100,6 +101,7 @@ class MapDriver {
   private lastFlat = 0;
   private readonly shapesAsked = new Set<string>();
   private shapesBusy = false;
+  private shapesPausedUntil = 0;
   private context: DriverContext = {
     routeAt: network.get().at,
     scheme: 'light',
@@ -128,6 +130,7 @@ class MapDriver {
   }
 
   attach(map: LiveMapHandle | null) {
+    if (map === this.map) return;
     this.map = map;
     this.invalidate();
   }
@@ -217,6 +220,7 @@ class MapDriver {
     if (this.three?.module === module || (!module && !this.three)) return;
     this.three = module && { module, scene: new module.LiveScene(), pacer: new module.UpdatePacer() };
     this.lastFlat = 0;
+    this.shapesAsked.clear();
     if (!module) this.chase = null;
     this.count();
     this.invalidate();
@@ -279,21 +283,25 @@ class MapDriver {
 
   /** Without the street, a long bus stays straight in the bends and cuts the corners. */
   private async loadShapes(tracks: VehicleTracks) {
-    if (this.shapesBusy || this.shapesAsked.size >= MAX_SHAPE_REQUESTS || !this.view) return;
+    if (this.shapesBusy || this.shapesAsked.size >= MAX_SHAPE_REQUESTS || !this.view || performance.now() < this.shapesPausedUntil) return;
     const [west, south, east, north] = this.view.bbox;
     this.shapesBusy = true;
+    let asking = '';
     try {
       for (const { record, lat, lon } of tracks.tracks.values()) {
         if (lon < west || lon > east || lat < south || lat > north) continue;
         const route = this.context.routeAt(record.routeIndex);
         if (!route || this.shapesAsked.has(route.id)) continue;
-        this.shapesAsked.add(route.id);
+        asking = route.id;
+        this.shapesAsked.add(asking);
         const { directions } = await api.route(route.id);
         this.setShapes(route.id, directions.flatMap(({ shape }) => (shape ? [decodePolyline(shape)] : [])));
         if (!this.three || this.shapesAsked.size >= MAX_SHAPE_REQUESTS) return;
       }
     } catch {
       // The vehicles are then drawn with the heading of the feed.
+      this.shapesAsked.delete(asking);
+      this.shapesPausedUntil = performance.now() + SHAPE_RETRY_MS;
     } finally {
       this.shapesBusy = false;
     }

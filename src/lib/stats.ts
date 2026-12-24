@@ -1,7 +1,7 @@
 import type { Coverage } from '@/models/history';
 import type { ZoneArea } from '@/models/zone';
 import { strings } from '@/i18n';
-import type { ChartMark } from '@/ui/Chart';
+import type { ChartMark } from '@/lib/chart';
 import { datesBetween } from './brussels';
 import { formatClock, formatDate, formatDay, formatIsoDay, formatRadius } from './time';
 

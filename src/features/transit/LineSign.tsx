@@ -7,7 +7,7 @@ import { strings } from '@/i18n';
 import { getSignColors } from '@/theme/signColors';
 import { radius, space } from '@/theme/tokens';
 import { useScheme } from '@/theme/useTheme';
-import { Txt } from './Txt';
+import { Txt } from '@/ui/Txt';
 
 /** The line sign: the same object as on the map, in the lists and in the headers. */
 export const LineSign = memo(function LineSign({ route, large }: { route: Pick<Route, 'shortName' | 'color'>; large?: boolean }) {
