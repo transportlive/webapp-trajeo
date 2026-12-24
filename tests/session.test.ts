@@ -159,6 +159,13 @@ describe('account', () => {
     expect(await secureToken.read()).toBe('refresh-new');
   });
 
+  it('gives the export whole, with what this version does not know', async () => {
+    const copy = { user, moderationDecisions: [{ kind: 'unheard' }] };
+    answer = (path) => ({ json: path === '/v1/me/export' ? copy : newSession('old') });
+    await signIn('a@example.test', 'not-a-real-password');
+    expect(JSON.parse(await api.exportMe())).toEqual(copy);
+  });
+
   it('is deleted with its password, and a wrong one does not end the session', async () => {
     answer = (_, method) => (method === 'DELETE' ? refused(403, 'invalid_credentials') : { json: newSession('old') });
     await signIn('a@example.test', 'not-a-real-password');

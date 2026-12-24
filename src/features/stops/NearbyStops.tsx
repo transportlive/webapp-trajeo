@@ -14,7 +14,7 @@ import { formatDistance } from '@/lib/time';
 import { space } from '@/theme/tokens';
 import { Divider } from '@/ui/Rows';
 import { DepartureRow } from '@/features/transit/DepartureRow';
-import { ErrorNotice, Notice, Skeleton } from '@/ui/States';
+import { ErrorNotice, Notice, Skeleton, errorText } from '@/ui/States';
 import { Meta } from '@/ui/Txt';
 
 const RADIUS_METERS = 800;
@@ -71,6 +71,7 @@ const StopBlock = memo(function StopBlock({ stop, center, rows, now, onStop }: {
           {strings.list.noDeparture}
         </Meta>
       ) : null}
+      {departures.error && !departures.data ? <Meta style={styles.inset}>{errorText(departures.error)}</Meta> : null}
       <Divider />
     </View>
   );

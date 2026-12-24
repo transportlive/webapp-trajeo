@@ -220,7 +220,7 @@ export const account = {
     signOut: 'Se déconnecter',
     webMemory: "Sur le web, vous serez déconnecté en fermant ou en rechargeant la page. Votre session n’est pas gardée dans le navigateur.",
     export: 'Exporter mes données',
-    exportNote: 'Un fichier JSON avec tout ce que nous gardons à votre sujet.',
+    exportNote: 'Un fichier JSON avec tout ce que nous gardons à votre sujet, y compris les décisions de modération qui vous concernent.',
     exported: 'Fichier prêt.',
     delete: 'Supprimer mon compte',
     deleteTitle: 'Supprimer votre compte ?',

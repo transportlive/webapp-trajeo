@@ -7,7 +7,7 @@ import { api } from '@/api';
 import { signIn, signOut } from '@/api/session';
 import { liveStatus, mapDriver } from '@/features/mapDriver';
 import { pastPlayer, pastState } from '@/features/past';
-import { useNearbyStops } from '@/features/stops/NearbyStops';
+import { NearbyStops, useNearbyStops } from '@/features/stops/NearbyStops';
 import { strings } from '@/i18n';
 import { syncServiceClock, useServiceNow } from '@/lib/clock';
 import type { Bbox } from '@/lib/geo';
@@ -141,6 +141,13 @@ describe('position of the user', () => {
     const Stops = () => <Text>{useNearbyStops(center, 5).items?.map(({ id }) => id).join() ?? 'loading'}</Text>;
     await render(<Stops />);
     expect(await screen.findByText('near')).toBeTruthy();
+  });
+  it('says why a stop has no departures when the server refuses them', async () => {
+    const stop = { id: 'limited', name: 'Limited', lat: 50.64, lon: 5.57, carrierId: 'city', kinds: ['bus'] };
+    jest.spyOn(api, 'stops').mockResolvedValue({ items: [stop] as never, truncated: false });
+    jest.spyOn(api, 'departures').mockRejectedValue(new ApiError(429, 'rate_limited', '', 24));
+    await render(<NearbyStops center={{ lat: 50.64, lon: 5.57 }} limit={5} onStop={() => {}} />);
+    expect(await screen.findByText(strings.errors.tooMany(24))).toBeTruthy();
   });
 });
 

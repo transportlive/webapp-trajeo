@@ -123,7 +123,7 @@ export async function accountRoutes(call: Call): Promise<Answer | undefined> {
     }
     case 'GET /v1/me/export': {
       const { user, favorites } = requireAccount(request);
-      return { json: { user, favorites: [...favorites.values()] } };
+      return { json: { user, favorites: [...favorites.values()], moderationDecisions: [] } };
     }
     case 'GET /v1/me/progress': {
       const { points } = requireAccount(request);

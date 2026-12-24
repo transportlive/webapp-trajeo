@@ -126,6 +126,10 @@ describe('the phone and its account', () => {
 
   it('is registered again for the session that follows a password change', async () => {
     registered('first');
+    jest.mocked(changePassword).mockImplementationOnce(async () => {
+      await settle();
+      expect(addDevice).not.toHaveBeenCalled();
+    });
     await renewPassword('old', 'new');
     await settle();
     expect(changePassword).toHaveBeenCalledWith('old', 'new');
