@@ -1,0 +1,126 @@
+import { api } from '@/api/endpoints';
+import { session } from '@/api/session';
+import type { FollowKind, Notify } from '@/api/types';
+import { createPersistedStore, createStore, useStore } from '@/lib/store';
+import { strings } from '@/i18n';
+
+export interface Follow {
+  kind: FollowKind;
+  id: string;
+  /** Shown before the network answers. */
+  name: string;
+  notify: Notify;
+  createdAt: number;
+  /** Changed on this device since the last copy to the account. */
+  dirty: boolean;
+}
+
+export const DEFAULT_NOTIFY: Notify = { alerts: true, delayMinutes: 10, days: [1, 2, 3, 4, 5], from: null, to: null };
+
+export const followKey = (kind: FollowKind, id: string) => `${kind}/${id}`;
+
+/** Kept on the device. The account only holds a copy. */
+export const follows = createPersistedStore<{ items: Follow[]; removed: string[] }>('navibee.follows', { items: [], removed: [] });
+
+export const followSync = createStore<{ state: 'idle' | 'running' | 'done' | 'failed' }>({ state: 'idle' });
+
+export function useFollow(kind: FollowKind, id: string | undefined) {
+  return useStore(follows, (state) => state.items.find((item) => item.kind === kind && item.id === id));
+}
+
+export function followedRouteIds(items: Follow[]): Set<string> {
+  return new Set(items.filter((item) => item.kind === 'route').map((item) => item.id));
+}
+
+export function saveFollow(kind: FollowKind, id: string, name: string, notify: Notify) {
+  const key = followKey(kind, id);
+  follows.set(({ items, removed }) => {
+    const existing = items.find((item) => item.kind === kind && item.id === id);
+    const next: Follow = { kind, id, name, notify, createdAt: existing?.createdAt ?? Math.floor(Date.now() / 1000), dirty: true };
+    return {
+      items: existing ? items.map((item) => (item === existing ? next : item)) : [...items, next],
+      removed: removed.filter((entry) => entry !== key),
+    };
+  });
+  void syncFollows();
+}
+
+export function removeFollow(kind: FollowKind, id: string) {
+  const key = followKey(kind, id);
+  follows.set(({ items, removed }) => ({
+    items: items.filter((item) => item.kind !== kind || item.id !== id),
+    removed: removed.includes(key) ? removed : [...removed, key],
+  }));
+  void syncFollows();
+}
+
+let running: Promise<void> | null = null;
+let again = false;
+
+async function runSync() {
+  const { items, removed } = follows.get();
+  for (const key of removed) {
+    const [kind, ...rest] = key.split('/');
+    await api.deleteFavorite(kind as FollowKind, rest.join('/')).catch((error: { status?: number }) => {
+      if (error.status !== 404) throw error;
+    });
+  }
+  for (const item of items) {
+    if (item.dirty) await api.putFavorite(item.kind, item.id, item.notify);
+  }
+  const remote = await api.favorites();
+  follows.set((state) => {
+    const pushed = new Set(items);
+    const local = new Map(state.items.map((item) => [followKey(item.kind, item.id), pushed.has(item) ? { ...item, dirty: false } : item]));
+    const stillRemoved = state.removed.filter((key) => !removed.includes(key));
+    for (const favorite of remote.items) {
+      const key = followKey(favorite.kind, favorite.id);
+      const known = local.get(key);
+      if (stillRemoved.includes(key) || known?.dirty) continue;
+      local.set(key, { ...favorite, name: known?.name ?? '', dirty: false });
+    }
+    // Clean items missing from the account were removed on another device.
+    const remoteKeys = new Set(remote.items.map((favorite) => followKey(favorite.kind, favorite.id)));
+    return {
+      items: [...local.entries()].filter(([key, item]) => item.dirty || remoteKeys.has(key)).map(([, item]) => item),
+      removed: stillRemoved,
+    };
+  });
+}
+
+/** Copies follows to the account and back. Does nothing without an account. */
+export function syncFollows(): Promise<void> {
+  if (session.get().status !== 'signedIn') return Promise.resolve();
+  if (running) {
+    again = true;
+    return running;
+  }
+  followSync.set({ state: 'running' });
+  running = follows.ready
+    .then(runSync)
+    .then(
+      () => followSync.set({ state: 'done' }),
+      () => followSync.set({ state: 'failed' }),
+    )
+    .finally(() => {
+      running = null;
+      if (again) {
+        again = false;
+        void syncFollows();
+      }
+    });
+  return running;
+}
+
+/** After a new sign-in everything on the device is offered to the account. */
+export function markAllForSync() {
+  follows.set(({ items }) => ({ items: items.map((item) => ({ ...item, dirty: true })) }));
+}
+
+export function describeDays(days: number[]): string {
+  const sorted = [...days].sort((a, b) => a - b);
+  if (sorted.length === 0) return strings.days.none;
+  if (sorted.length === 7) return strings.days.everyday;
+  if (sorted.join() === '1,2,3,4,5') return strings.days.weekdays;
+  return sorted.map((day) => strings.days.short[day - 1]).join(', ');
+}

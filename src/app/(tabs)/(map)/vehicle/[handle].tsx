@@ -1,0 +1,226 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { ApiError } from '@/api/client';
+import { api } from '@/api/endpoints';
+import { follows } from '@/features/follows';
+import { mapDriver } from '@/features/mapDriver';
+import { collection, focusMap, lineFeature, stopFeature, useMapScene } from '@/features/mapScene';
+import { useRoute } from '@/features/network';
+import { PastLink } from '@/features/PastLink';
+import { StopTimeline } from '@/features/StopTimeline';
+import { strings } from '@/i18n';
+import { useServiceNow } from '@/lib/clock';
+import { buildPath, decodePolyline, projectOnPath } from '@/lib/geo';
+import { formatHeadsign, formatStopName, parseHandle } from '@/lib/network';
+import { useResource } from '@/lib/resource';
+import { useStore } from '@/lib/store';
+import { formatAge, formatClock, formatVehicleDelay, formatSpeed, freshnessOf } from '@/lib/time';
+import { getSignColors } from '@/theme/signColors';
+import { space } from '@/theme/tokens';
+import { useScheme } from '@/theme/useTheme';
+import { Button, ButtonRow, LinkButton } from '@/ui/Button';
+import { CrowdingBars, DelayText, FreshnessLabel } from '@/ui/Delay';
+import { vehicleKind } from '@/ui/LineSign';
+import { VehicleLead } from '@/ui/VehicleLead';
+import { Pressy } from '@/ui/Pressy';
+import { SectionTitle } from '@/ui/Rows';
+import { PeekArea } from '@/ui/Sheet';
+import { SheetHeader } from '@/ui/SheetHeader';
+import { ErrorNotice, Notice, Skeleton } from '@/ui/States';
+import { Txt } from '@/ui/Txt';
+
+const FIRST_STOPS = 8;
+
+export default function VehiclePage() {
+  const { handle: param } = useLocalSearchParams<{ handle: string }>();
+  const handle = parseHandle(param);
+  const now = useServiceNow(5_000);
+  const scheme = useScheme();
+  const [allStops, setAllStops] = useState(false);
+  const { data, error, refresh } = useResource(handle === null ? null : `vehicle/${handle}`, (signal) => api.vehicle(handle!, signal), {
+    staleMs: 5_000,
+    pollMs: 15_000,
+  });
+  const route = useRoute(data?.routeId);
+  const followed = useStore(follows, (state) => state.items);
+  const gone = handle === null || (error instanceof ApiError && error.status === 404);
+
+  const shape = data?.shape;
+  const points = useMemo(() => (shape ? decodePolyline(shape) : null), [shape]);
+  const lat = data?.lat;
+  const lon = data?.lon;
+  const nextStops = data?.nextStops;
+  const routeId = data?.routeId ?? null;
+
+  const scene = useMemo(() => {
+    const color = getSignColors(route?.color, scheme).text;
+    const lines = [];
+    if (points && lat !== undefined && lon !== undefined) {
+      const path = buildPath(points);
+      const { along } = projectOnPath(path, lat, lon);
+      const split = path.cumulative.findIndex((distance) => distance > along);
+      const done = split < 1 ? [] : [...points.slice(0, split), [lon, lat] as [number, number]];
+      const left = split < 1 ? points : [[lon, lat] as [number, number], ...points.slice(split)];
+      if (done.length > 1) lines.push(lineFeature(done, { kind: 'route', color, opacity: 0.35 }));
+      lines.push(lineFeature(left, { kind: 'route', color }));
+    }
+    return {
+      selectedVehicle: handle,
+      focusRouteId: routeId,
+      lines: collection(lines),
+      stops: nextStops
+        ? collection(
+            nextStops.map((stop) =>
+              stopFeature({ id: stop.stopId, name: formatStopName(stop.name).stop, lat: stop.lat, lon: stop.lon }, stop.skipped ? 'closed' : 'plain'),
+            ),
+          )
+        : null,
+    };
+  }, [handle, routeId, route?.color, scheme, points, lat, lon, nextStops]);
+  useMapScene(scene);
+
+  useEffect(() => {
+    if (routeId && points) mapDriver.setShapes(routeId, [points]);
+  }, [routeId, points]);
+
+  // A shared link may open a vehicle that is outside the current view.
+  const known = lat !== undefined;
+  useEffect(() => {
+    if (known && handle !== null && !mapDriver.positionOf(handle)) focusMap({ lat: lat!, lon: lon!, zoom: 14.5 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [handle, known]);
+
+  if (gone && !data) {
+    return (
+      <PeekArea>
+        <SheetHeader title={strings.vehicle.title} />
+        <Notice text={strings.vehicle.gone} />
+      </PeekArea>
+    );
+  }
+  if (!data) {
+    return (
+      <PeekArea>
+        <SheetHeader title={error ? strings.vehicle.title : strings.common.loading} />
+        {error ? <ErrorNotice error={error} onRetry={refresh} /> : <Skeleton lines={2} />}
+      </PeekArea>
+    );
+  }
+
+  const age = now - data.positionTime;
+  const lost = freshnessOf(age) === 'lost' || gone;
+  const headsign = formatHeadsign(data.headsign ?? route?.longName ?? '');
+  const speed = freshnessOf(age) === 'live' ? formatSpeed(data.speedKmh) : null;
+  const followedStops = new Set(followed.filter((item) => item.kind === 'stop').map((item) => item.id));
+  const stops = (allStops ? data.nextStops : data.nextStops.slice(0, FIRST_STOPS)).map((stop) => ({
+    key: stop.stopId,
+    name: stop.name,
+    scheduled: stop.scheduled,
+    expected: lost ? null : stop.expected,
+    skipped: stop.skipped,
+    marked: followedStops.has(stop.stopId),
+    note: followedStops.has(stop.stopId) ? strings.vehicle.followedStop : null,
+  }));
+  const line = route?.shortName ?? '?';
+  const kind = data.kind ?? (route ? (route.kind ?? (route.type === 3 ? 'bus' : 'rail')) : null);
+  const body = data.body?.value ?? 'unknown';
+  const { level, reports, updatedAt, mixed, fullToConfirm } = data.crowding;
+
+  return (
+    <View>
+      <PeekArea>
+        <SheetHeader
+          title={strings.vehicle.towards(headsign)}
+          lead={
+            <Pressy
+              accessibilityLabel={strings.vehicle.openLine(line)}
+              onPress={() => routeId && router.push({ pathname: '/line/[routeId]', params: { routeId } })}
+            >
+              <VehicleLead route={route} />
+            </Pressy>
+          }
+        >
+          <View
+            accessible
+            accessibilityLabel={strings.vehicle.spoken(vehicleKind(route?.type), line, headsign, formatVehicleDelay(data.delay), formatAge(age))}
+          >
+            <DelayText delay={data.delay} vehicle />
+            <View style={styles.inline}>
+              <FreshnessLabel positionTime={data.positionTime} now={now} />
+              {speed ? <Txt token="meta">· {speed}</Txt> : null}
+            </View>
+          </View>
+        </SheetHeader>
+        <ButtonRow>
+          <Button
+            label={strings.vehicle.seeLine}
+            onPress={() => routeId && router.push({ pathname: '/line/[routeId]', params: { routeId } })}
+            disabled={!routeId}
+          />
+          {gone ? null : (
+            <Button
+              label={strings.vehicle.report}
+              kind="primary"
+              onPress={() => router.push({ pathname: '/report/[handle]', params: { handle: String(handle), line } })}
+            />
+          )}
+        </ButtonRow>
+      </PeekArea>
+      {gone ? <Notice text={strings.vehicle.gone} /> : lost ? <Notice text={strings.vehicle.lost(formatClock(data.positionTime))} tone="late" /> : null}
+
+      <SectionTitle>{strings.vehicle.crowding}</SectionTitle>
+      {level === 0 || !updatedAt ? (
+        <Txt>{strings.crowding.none}</Txt>
+      ) : (
+        <View accessible style={styles.crowding}>
+          <CrowdingBars level={level} />
+          <View style={styles.grow}>
+            {mixed ? <Txt token="meta">{strings.crowding.mixed}</Txt> : null}
+            <Txt token="bodyStrong">{fullToConfirm ? strings.crowding.fullToConfirm : strings.crowding.levels[level]}</Txt>
+            <Txt token="meta" color="inkSecondary">
+              {strings.crowding.source(reports, formatAge(now - updatedAt))}
+            </Txt>
+            {fullToConfirm ? <Txt token="meta">{strings.crowding.askConfirm}</Txt> : null}
+          </View>
+        </View>
+      )}
+
+      {kind === 'bus' ? (
+        <>
+          <SectionTitle>{strings.body.title}</SectionTitle>
+          <Txt token={body === 'unknown' ? 'body' : 'bodyStrong'}>
+            {strings.body.names[body]}
+          </Txt>
+          <Txt token="meta" color="inkSecondary">
+            {body === 'unknown' ? strings.body.why : strings.body.source(data.body?.reports ?? 0)}
+          </Txt>
+          {/* An older server does not know this report. */}
+          {data.body && !gone ? (
+            <LinkButton
+              label={body === 'unknown' ? strings.body.report : strings.body.correct}
+              onPress={() => router.push({ pathname: '/body/[handle]', params: { handle: String(handle) } })}
+            />
+          ) : null}
+        </>
+      ) : null}
+
+      <SectionTitle>{strings.vehicle.nextStops}</SectionTitle>
+      {stops.length === 0 ? (
+        <Txt color="inkSecondary">{strings.vehicle.noStops}</Txt>
+      ) : (
+        <StopTimeline stops={stops} now={now} onPress={(stopId) => router.push({ pathname: '/stop/[stopId]', params: { stopId } })} />
+      )}
+      {!allStops && data.nextStops.length > FIRST_STOPS ? (
+        <LinkButton label={strings.vehicle.showAllStops(data.nextStops.length)} onPress={() => setAllStops(true)} />
+      ) : null}
+      {routeId ? <PastLink label={strings.vehicle.past} routeId={routeId} /> : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  inline: { flexDirection: 'row', flexWrap: 'wrap', gap: space.x1 },
+  crowding: { flexDirection: 'row', alignItems: 'center', gap: space.x3 },
+  grow: { flex: 1 },
+});

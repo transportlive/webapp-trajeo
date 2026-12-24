@@ -1,0 +1,199 @@
+import { APP_NAME } from '@/config';
+
+export interface LegalSection {
+  title: string;
+  paragraphs: string[];
+}
+
+export interface LegalPage {
+  slug: 'mentions' | 'privacy' | 'terms' | 'photos' | 'sources' | 'accessibility';
+  title: string;
+  sections: LegalSection[];
+}
+
+/**
+ * Drafts based on docs/legal/review.md. They describe what the app does today
+ * and must be validated by a lawyer before any release.
+ */
+export const legalPages: LegalPage[] = [
+  {
+    slug: 'mentions',
+    title: 'Mentions légales',
+    sections: [
+      {
+        title: 'Indépendance',
+        paragraphs: [
+          'Application indépendante, non affiliée à LETEC / OTW ni approuvée par eux.',
+          "Les noms LETEC et TEC ne sont cités que pour désigner le réseau dont l’application montre les données.",
+        ],
+      },
+      {
+        title: 'Fiabilité des horaires',
+        paragraphs: [
+          'Les horaires sont fournis à titre indicatif par LETEC. Vérifiez auprès de LETEC pour un trajet important.',
+          "Les heures estimées sont calculées par l’application à partir de la dernière position connue. Elles peuvent être fausses.",
+        ],
+      },
+      {
+        title: 'Points de contact',
+        paragraphs: [
+          "Les autorités et les utilisateurs peuvent écrire à l’adresse indiquée ci-dessus, en français. Une personne lit les messages.",
+          'Une photo pose problème ? Utilisez « Signaler cette photo », sans compte, ou le point de contact pour la modération.',
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'privacy',
+    title: 'Confidentialité',
+    sections: [
+      {
+        title: 'Sans compte',
+        paragraphs: [
+          "Vous pouvez consulter la carte, les horaires, les itinéraires et les alertes sans compte. Aucun outil de mesure d’audience ni publicité n’est présent.",
+          'Vos suivis, vos recherches récentes, vos réglages et votre carnet restent sur votre appareil.',
+          'Votre domicile, votre travail et vos lieux récents restent aussi sur votre appareil, même avec un compte. Vous pouvez les effacer dans « Profil ».',
+        ],
+      },
+      {
+        title: 'Votre position',
+        paragraphs: [
+          "Elle n’est demandée que lorsque vous touchez une fonction qui en a besoin, et jamais en arrière-plan.",
+          "Autour de vous : l’application demande au serveur les arrêts d’une zone de deux à trois kilomètres de côté, aux limites arrondies, sans envoyer votre point exact ni vous identifier.",
+          'Itinéraire : le départ et l’arrivée sont envoyés pour le calcul, puis oubliés. Base légale : le service que vous demandez.',
+          'Recherche d’adresse : le texte tapé est envoyé à notre serveur, avec un point arrondi à un kilomètre environ pour trier les résultats. Il n’est ni conservé ni transmis à un tiers.',
+          'Zone observée : le cercle est envoyé pour le calcul, puis oublié, sauf si vous l’enregistrez dans votre compte.',
+          "Signalement d’affluence ou de type de bus : la position est comparée à celle du bus, puis effacée.",
+        ],
+      },
+      {
+        title: 'Avec un compte',
+        paragraphs: [
+          "Nous conservons votre e-mail, votre mot de passe sous forme hachée, votre pseudonyme, la version des conditions acceptée, vos suivis, vos points et vos photos. Base légale : le contrat qui nous lie.",
+          'Si vous les créez, nous conservons aussi vos zones, vos trajets habituels et la composition de votre tableau. Ils peuvent révéler où vous vivez ou travaillez : vous seul les voyez, vous pouvez les supprimer un par un, et ils partent avec le compte.',
+          'Les chiffres du tableau décrivent le réseau. Nous ne notons jamais les bus que vous prenez.',
+          "Votre date de naissance vérifie l’âge minimum de 13 ans, puis elle est effacée.",
+          'À l’inscription et à la connexion, l’app envoie un identifiant aléatoire. Il reconnaît votre appareil, pour ne pas vous bloquer quand quelqu’un d’autre essaie de deviner votre mot de passe.',
+          "Durée : la vie de votre compte. Le lien entre un signalement et votre compte est supprimé après 30 jours.",
+        ],
+      },
+      {
+        title: 'Notifications',
+        paragraphs: [
+          "Elles passent par les services d’Apple ou de Google. Leur texte cite la ligne et le retard, jamais un lieu qui vous est propre.",
+          "Vous pouvez les refuser ou les couper à tout moment dans les réglages de l’appareil.",
+        ],
+      },
+      {
+        title: 'Conducteurs',
+        paragraphs: [
+          "Les positions des véhicules ne contiennent aucun nom. Le passé est limité dans le temps, sans vitesse, sans identifiant de véhicule, et ses positions sont arrondies à 100 m environ. Avec l’horaire public, un passage peut quand même être rattaché à une course prévue. Un conducteur peut s’opposer à un traitement en écrivant à l’éditeur.",
+        ],
+      },
+      {
+        title: 'Vos droits',
+        paragraphs: [
+          "Vous pouvez consulter, exporter, corriger et supprimer vos données dans « Profil », puis « Gérer mon compte ». Vous pouvez aussi demander la limitation d’un traitement ou vous y opposer.",
+          "Réponse sous un mois. Vous pouvez introduire une plainte auprès de l’Autorité de protection des données, rue de la Presse 35, 1000 Bruxelles, autoriteprotectiondonnees.be.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'terms',
+    title: "Conditions d’utilisation",
+    sections: [
+      {
+        title: 'Le service',
+        paragraphs: [
+          `${APP_NAME} montre gratuitement les données ouvertes du réseau LETEC. Le service peut être interrompu, par exemple si LETEC cesse de publier ses données.`,
+          `${APP_NAME} ne vend aucun titre de transport et ne reçoit aucun paiement.`,
+        ],
+      },
+      {
+        title: 'Votre compte',
+        paragraphs: [
+          'Un compte est réservé aux personnes de 13 ans ou plus. Il est personnel. Vous pouvez le supprimer à tout moment.',
+        ],
+      },
+      {
+        title: 'Vos contributions',
+        paragraphs: [
+          "Signalez uniquement ce que vous constatez vous-même. Un signalement est présenté comme l’avis d’un voyageur, avec son heure, et disparaît vite.",
+          "Les contributions fausses, illicites ou qui montrent des personnes peuvent être refusées ou retirées. L’auteur reçoit le motif et peut contester.",
+          'Un abus répété peut mener à la suspension des contributions. La décision est motivée.',
+        ],
+      },
+      {
+        title: 'Points et badges',
+        paragraphs: [
+          "Ils n’ont aucune valeur marchande, ne se cèdent pas et ne s’achètent pas. Ils peuvent être masqués sans perdre d’autre fonction.",
+        ],
+      },
+      {
+        title: 'Responsabilité',
+        paragraphs: [
+          "Les informations viennent de tiers et peuvent être incomplètes ou en retard. L’application indique leur âge et leur nature : mesuré, estimé ou prévu.",
+          'Ces conditions ne limitent pas les droits que la loi vous garantit. Le droit belge est applicable.',
+        ],
+      },
+      {
+        title: 'Classement des itinéraires',
+        paragraphs: ["Les résultats sont classés par heure d’arrivée, la plus tôt d’abord. Aucun classement n’est payant."],
+      },
+    ],
+  },
+  {
+    slug: 'photos',
+    title: 'Règles et licence des photos',
+    sections: [
+      {
+        title: 'Ce qui est accepté',
+        paragraphs: [
+          "L’extérieur d’un bus, photographié depuis le trottoir ou l’arrêt. Aucun visage reconnaissable, aucune plaque lisible, aucun enfant comme sujet.",
+          'Ne photographiez pas en conduisant et ne gênez pas le service.',
+        ],
+      },
+      {
+        title: 'Modération',
+        paragraphs: [
+          'Aucune photo ne paraît sans la validation d’une personne. Le motif d’un refus ou d’un retrait vous est toujours donné.',
+          "La photo n’est jamais liée à un véhicule en circulation. Seul le mois est affiché.",
+        ],
+      },
+      {
+        title: 'Licence',
+        paragraphs: [
+          "Vous gardez vos droits. Vous autorisez, à titre gratuit et non exclusif, l’affichage de la photo dans l’application, sur son site et dans ses supports de présentation, dans le monde entier, tant que la photo y est publiée.",
+          'Si vous cochez la case facultative, la photo paraît aussi dans les données ouvertes sous licence CC BY 4.0. Cette autorisation ne peut pas être reprise.',
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'sources',
+    title: 'Sources et licences',
+    sections: [],
+  },
+  {
+    slug: 'accessibility',
+    title: 'Accessibilité',
+    sections: [
+      {
+        title: 'Ce qui est prévu',
+        paragraphs: [
+          'La vue en liste donne les mêmes informations que la carte. Les gestes ont un équivalent en bouton, y compris l’appui long et le cercle d’une zone. Chaque graphique existe en tableau, et aucune information ne repose sur la seule couleur.',
+          "L’application suit la taille du texte, le mode sombre et la réduction des animations de votre appareil.",
+        ],
+      },
+      {
+        title: 'Limites connues',
+        paragraphs: [
+          'La vue en 3D est une image de plus : elle n’apporte aucune information qui ne soit aussi dans la fiche du véhicule.',
+          "Aucun audit d’accessibilité complet n’a encore été mené. Les textes des alertes sont ceux de LETEC et peuvent être difficiles à lire.",
+          "Un obstacle ? Écrivez à l’adresse de contact des mentions légales.",
+        ],
+      },
+    ],
+  },
+];

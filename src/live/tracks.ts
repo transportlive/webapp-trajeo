@@ -1,0 +1,259 @@
+import { buildPath, distanceMeters, pointAlongPath, projectOnPath, bearingDegrees } from '@/lib/geo';
+import type { ShapePath } from '@/lib/geo';
+import type { LiveFrame, VehicleRecord } from './frame';
+
+const MIN_SLIDE_MS = 5_000;
+const MAX_SLIDE_MS = 30_000;
+/** Beyond this the bus is moved at once: sliding would draw a false journey. */
+const MAX_SLIDE_METERS = 800;
+/** Two recorded frames further apart than this hold a gap, not a movement. */
+const MAX_REPLAY_GAP = 90;
+const MAX_REPLAY_METERS = 1_500;
+const SNAP_TO_SHAPE_METERS = 40;
+const MIN_HEADING_METERS = 15;
+/** A fix this much behind the last one is noise of a stopped vehicle, not a way back. */
+const NOISE_METERS = 30;
+const MAX_TURN_FROM_SHAPE = 60;
+const MAX_SHAPES_PER_ROUTE = 6;
+const MAX_ROUTES_WITH_SHAPE = 40;
+
+/** Direction of travel on a shape, taken over a few metres on both sides. */
+export function headingAlong(path: ShapePath, along: number): number {
+  const end = path.cumulative[path.cumulative.length - 1];
+  return bearingDegrees(pointAlongPath(path, Math.max(0, along - 10)), pointAlongPath(path, Math.min(end, along + 10)));
+}
+
+export interface Track {
+  record: VehicleRecord;
+  /** Position on screen, always between two known fixes. */
+  lat: number;
+  lon: number;
+  /** Last known heading, kept while the bus is stopped. */
+  heading: number | null;
+  /** Bumped when anything but the position changed. */
+  revision: number;
+  moving: boolean;
+  fromLat: number;
+  fromLon: number;
+  startMs: number;
+  durationMs: number;
+  /**
+   * Distances along the route shape, when the vehicle is on a known one. Kept once the vehicle has
+   * stopped, else a stopped articulated bus would straighten up in the 3D view.
+   */
+  along: { path: ShapePath; from: number; to: number; at: number } | null;
+}
+
+/**
+ * Moves vehicles from their previous fix to the latest one. A position is
+ * never extrapolated past the latest fix. Plain objects, outside React state.
+ */
+export class VehicleTracks {
+  readonly tracks = new Map<number, Track>();
+  feedTime = 0;
+  private readonly shapes = new Map<number, ShapePath[]>();
+  private movingCount = 0;
+
+  get animating() {
+    return this.movingCount > 0;
+  }
+
+  /** Shapes are known only for the routes the user opened, or has seen in 3D. */
+  addShapes(routeIndex: number, shapes: [number, number][][]) {
+    const known = this.shapes.get(routeIndex) ?? [];
+    for (const points of shapes) {
+      if (points.length < 2) continue;
+      const path = buildPath(points);
+      const same = known.some(
+        (other) => other.points.length === points.length && other.points[0][0] === points[0][0] && other.points[1][1] === points[1][1],
+      );
+      if (!same) known.unshift(path);
+    }
+    known.length = Math.min(known.length, MAX_SHAPES_PER_ROUTE);
+    this.shapes.set(routeIndex, known);
+    if (this.shapes.size > MAX_ROUTES_WITH_SHAPE) this.shapes.delete(this.shapes.keys().next().value!);
+    for (const track of this.tracks.values()) {
+      if (track.record.routeIndex === routeIndex && !track.moving && !track.along) track.along = this.placeOnShape(track);
+    }
+  }
+
+  clear() {
+    this.tracks.clear();
+    this.movingCount = 0;
+    this.feedTime = 0;
+  }
+
+  apply(frame: LiveFrame, nowMs: number, animate: boolean) {
+    this.sample(nowMs);
+    this.feedTime = frame.feedTime;
+    if (frame.kind === 'snapshot') {
+      const present = new Set(frame.vehicles.map((vehicle) => vehicle.handle));
+      for (const handle of this.tracks.keys()) if (!present.has(handle)) this.tracks.delete(handle);
+    }
+    for (const handle of frame.removed) this.tracks.delete(handle);
+    for (const record of frame.vehicles) this.upsert(record, nowMs, animate);
+    this.recount();
+  }
+
+  /**
+   * Shows a recording between two of its frames. Its positions are 30 s apart and rounded to about
+   * 100 m: they are joined by straight lines and never laid on a street, which would look exact.
+   * `speed` is the pace of the film, null when the picture stands still.
+   */
+  replay(from: LiveFrame, to: LiveFrame | null, at: number, nowMs: number, speed: number | null) {
+    const seconds = to ? to.feedTime - from.feedTime : 0;
+    const next = new Map(to && seconds > 0 && seconds <= MAX_REPLAY_GAP ? to.vehicles.map((vehicle) => [vehicle.handle, vehicle]) : []);
+    const ratio = seconds > 0 ? Math.min(1, Math.max(0, (at - from.feedTime) / seconds)) : 0;
+    const revisions = new Map([...this.tracks].map(([handle, { revision }]) => [handle, revision]));
+    this.tracks.clear();
+    this.feedTime = from.feedTime;
+    for (const record of from.vehicles) {
+      const target = next.get(record.handle);
+      const joined = target && distanceMeters(record.lat, record.lon, target.lat, target.lon) <= MAX_REPLAY_METERS ? target : record;
+      const lat = record.lat + (joined.lat - record.lat) * ratio;
+      const lon = record.lon + (joined.lon - record.lon) * ratio;
+      this.tracks.set(record.handle, {
+        record: { ...record, lat: joined.lat, lon: joined.lon },
+        lat,
+        lon,
+        heading: record.bearing,
+        revision: (revisions.get(record.handle) ?? -1) + 1,
+        moving: speed !== null && ratio < 1 && joined !== record,
+        fromLat: lat,
+        fromLon: lon,
+        startMs: nowMs,
+        durationMs: speed === null ? 0 : ((1 - ratio) * seconds * 1000) / speed,
+        along: null,
+      });
+    }
+    this.recount();
+  }
+
+  private upsert(record: VehicleRecord, nowMs: number, animate: boolean) {
+    const track = this.tracks.get(record.handle);
+    if (!track) {
+      this.tracks.set(record.handle, {
+        record,
+        lat: record.lat,
+        lon: record.lon,
+        heading: record.bearing,
+        revision: 0,
+        moving: false,
+        fromLat: record.lat,
+        fromLon: record.lon,
+        startMs: nowMs,
+        durationMs: 0,
+        along: null,
+      });
+      const added = this.tracks.get(record.handle)!;
+      added.along = this.placeOnShape(added);
+      return;
+    }
+    const previous = track.record;
+    track.record = record;
+    track.revision++;
+    const step = distanceMeters(previous.lat, previous.lon, record.lat, record.lon);
+    if (record.bearing !== null) track.heading = record.bearing;
+    else if (step > MIN_HEADING_METERS) track.heading = bearingDegrees(previous, record);
+    if (step === 0) return;
+
+    const gap = distanceMeters(track.lat, track.lon, record.lat, record.lon);
+    if (!animate || gap > MAX_SLIDE_METERS) {
+      track.lat = record.lat;
+      track.lon = record.lon;
+      track.moving = false;
+      track.along = this.placeOnShape(track);
+      return;
+    }
+    track.fromLat = track.lat;
+    track.fromLon = track.lon;
+    track.startMs = nowMs;
+    track.durationMs = Math.min(MAX_SLIDE_MS, Math.max(MIN_SLIDE_MS, (record.positionTime - previous.positionTime) * 1000));
+    track.along = this.alongShape(record.routeIndex, track, record, gap);
+    track.moving = true;
+  }
+
+  /** Where a vehicle that does not slide stands on its route. Its heading tells which way. */
+  private placeOnShape(track: Track): Track['along'] {
+    const { record, heading } = track;
+    if (heading === null) return null;
+    for (const path of this.shapes.get(record.routeIndex) ?? []) {
+      const { along, offset } = projectOnPath(path, record.lat, record.lon);
+      if (offset >= SNAP_TO_SHAPE_METERS) continue;
+      const turn = Math.abs(((headingAlong(path, along) - heading + 540) % 360) - 180);
+      if (turn < MAX_TURN_FROM_SHAPE) return { path, from: along, to: along, at: along };
+    }
+    return null;
+  }
+
+  private alongShape(routeIndex: number, from: Track, to: VehicleRecord, gap: number): Track['along'] {
+    if (from.along) {
+      // Stands still on the same street: hold it there rather than turn it around.
+      const { path, at } = from.along;
+      const { along, offset } = projectOnPath(path, to.lat, to.lon);
+      if (offset < SNAP_TO_SHAPE_METERS && along <= at && along > at - NOISE_METERS) return { path, from: at, to: at, at };
+    }
+    for (const path of this.shapes.get(routeIndex) ?? []) {
+      const a = projectOnPath(path, from.lat, from.lon);
+      const b = projectOnPath(path, to.lat, to.lon);
+      const travelled = b.along - a.along;
+      // A much longer way round means the wrong direction or a loop: go straight.
+      if (a.offset < SNAP_TO_SHAPE_METERS && b.offset < SNAP_TO_SHAPE_METERS && travelled > 0 && travelled < gap * 3 + 50) {
+        return { path, from: a.along, to: b.along, at: a.along };
+      }
+    }
+    return null;
+  }
+
+  /** Updates displayed positions. Returns true when at least one changed. */
+  sample(nowMs: number): boolean {
+    if (this.movingCount === 0) return false;
+    let moving = 0;
+    for (const track of this.tracks.values()) {
+      if (!track.moving) continue;
+      const progress = track.durationMs === 0 ? 1 : (nowMs - track.startMs) / track.durationMs;
+      if (progress >= 1) {
+        track.lat = track.record.lat;
+        track.lon = track.record.lon;
+        track.moving = false;
+        if (track.along) track.along.at = track.along.to;
+        continue;
+      }
+      const ratio = Math.max(0, progress);
+      if (track.along) {
+        track.along.at = track.along.from + (track.along.to - track.along.from) * ratio;
+        const point = pointAlongPath(track.along.path, track.along.at);
+        track.lat = point.lat;
+        track.lon = point.lon;
+      } else {
+        track.lat = track.fromLat + (track.record.lat - track.fromLat) * ratio;
+        track.lon = track.fromLon + (track.record.lon - track.fromLon) * ratio;
+      }
+      moving++;
+    }
+    this.movingCount = moving;
+    return true;
+  }
+
+  private recount() {
+    let moving = 0;
+    for (const track of this.tracks.values()) if (track.moving) moving++;
+    this.movingCount = moving;
+  }
+}
+
+/** Displayed position, latest fix, and the time left to reach it. */
+export function slideOf(track: Track, nowMs: number) {
+  const remainingMs = track.moving ? Math.max(0, track.startMs + track.durationMs - nowMs) : 0;
+  return { lat: track.lat, lon: track.lon, target: { lat: track.record.lat, lon: track.record.lon }, remainingMs };
+}
+
+/**
+ * Time between two map updates. A bus at 50 km/h crosses 0.6 px/s at zoom 11
+ * and 36 px/s at zoom 17: more updates would not be visible.
+ */
+export function frameIntervalMs(zoom: number): number {
+  if (zoom < 12) return 1000;
+  if (zoom < 14) return 250;
+  return zoom < 16 ? 100 : 50;
+}

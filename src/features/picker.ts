@@ -1,0 +1,52 @@
+import { router } from 'expo-router';
+import type { Route } from '@/api/types';
+import { places, rememberPlace } from '@/features/places';
+import { setTripPlace } from '@/features/trip';
+import type { TripPlace } from '@/features/trip';
+import { startZone, zoneDraft } from '@/features/zone';
+import type { LatLon } from '@/lib/geo';
+import { createStore } from '@/lib/store';
+
+/** What the search page picks, when it is not simply opening things. */
+export type Pick = 'from' | 'to' | 'zone' | 'home' | 'work' | 'route' | 'stop' | 'stopTo';
+const PICKS: readonly string[] = ['from', 'to', 'zone', 'home', 'work', 'route', 'stop', 'stopTo'] satisfies Pick[];
+export const readPick = (value: string | string[] | undefined): Pick | undefined =>
+  typeof value === 'string' && PICKS.includes(value) ? (value as Pick) : undefined;
+
+export const picksPlace = (pick: Pick) => pick !== 'route' && pick !== 'stop' && pick !== 'stopTo';
+
+export interface PickedStop {
+  id: string;
+  name: string;
+}
+
+/** Answers of the search page for forms, read once by the page that asked. */
+export const picked = createStore({
+  route: null as Route | null,
+  stop: null as PickedStop | null,
+  stopTo: null as PickedStop | null,
+});
+
+export function applyPlace(pick: Pick, place: TripPlace, fromSearch: boolean) {
+  if (pick === 'home' || pick === 'work') {
+    places.set({ [pick]: place });
+    router.dismissTo('/places');
+    return;
+  }
+  if (fromSearch) rememberPlace(place);
+  if (pick === 'zone') {
+    startZone(place, zoneDraft.get().radiusMeters, zoneDraft.get().savedId);
+    router.dismissTo('/zone');
+    return;
+  }
+  setTripPlace(pick as 'from' | 'to', place);
+  router.dismissTo('/trip');
+}
+
+/** A point to show in the sheet of the map, asked for from another page. */
+export const wantedPoint = createStore({ point: null as (LatLon & { name?: string }) | null });
+
+export function showPoint(point: LatLon & { name?: string }) {
+  wantedPoint.set({ point });
+  router.dismissTo('/');
+}

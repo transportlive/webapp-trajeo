@@ -1,0 +1,162 @@
+export interface LatLon {
+  lat: number;
+  lon: number;
+}
+
+/** [west, south, east, north] */
+export type Bbox = [number, number, number, number];
+
+const EARTH_RADIUS_M = 6_371_000;
+const RAD = Math.PI / 180;
+
+/** Equirectangular distance: accurate to well under 0.1 % at the scale of Wallonia. */
+export function distanceMeters(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const x = (lon2 - lon1) * RAD * Math.cos(((lat1 + lat2) / 2) * RAD);
+  const y = (lat2 - lat1) * RAD;
+  return Math.sqrt(x * x + y * y) * EARTH_RADIUS_M;
+}
+
+export function bearingDegrees(from: LatLon, to: LatLon): number {
+  const x = (to.lon - from.lon) * Math.cos(((from.lat + to.lat) / 2) * RAD);
+  const y = to.lat - from.lat;
+  return (Math.atan2(x, y) / RAD + 360) % 360;
+}
+
+export function padBbox([west, south, east, north]: Bbox, ratio: number): Bbox {
+  const dx = (east - west) * ratio;
+  const dy = (north - south) * ratio;
+  return [
+    Math.max(-180, west - dx),
+    Math.max(-85, south - dy),
+    Math.min(180, east + dx),
+    Math.min(85, north + dy),
+  ];
+}
+
+export function bboxContains(outer: Bbox, inner: Bbox): boolean {
+  return outer[0] <= inner[0] && outer[1] <= inner[1] && outer[2] >= inner[2] && outer[3] >= inner[3];
+}
+
+export function bboxArea([west, south, east, north]: Bbox): number {
+  return Math.max(0, east - west) * Math.max(0, north - south);
+}
+
+export function bboxAround({ lat, lon }: LatLon, meters: number): Bbox {
+  const dLat = meters / 111_320;
+  const dLon = dLat / Math.cos(lat * RAD);
+  return [lon - dLon, lat - dLat, lon + dLon, lat + dLat];
+}
+
+export function bboxOf(points: LatLon[]): Bbox | null {
+  if (points.length === 0) return null;
+  let [west, south, east, north] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const { lat, lon } of points) {
+    west = Math.min(west, lon);
+    east = Math.max(east, lon);
+    south = Math.min(south, lat);
+    north = Math.max(north, lat);
+  }
+  return [west, south, east, north];
+}
+
+const GRID = 0.01;
+
+/**
+ * Widens an area to a grid of about 1 km. A box drawn around the user has the
+ * user at its centre: sent as it is, it would give away the exact position.
+ */
+export function coarseBbox([west, south, east, north]: Bbox): Bbox {
+  const snap = (value: number, round: (value: number) => number) => Number((round(Number((value / GRID).toFixed(6))) * GRID).toFixed(2));
+  return [snap(west, Math.floor), snap(south, Math.floor), snap(east, Math.ceil), snap(north, Math.ceil)];
+}
+
+export const formatBbox = (bbox: Bbox) => coarseBbox(bbox).join(',');
+
+/** Google encoded polyline, precision 5, to [lon, lat] pairs. */
+export function decodePolyline(encoded: string): [number, number][] {
+  const points: [number, number][] = [];
+  let index = 0;
+  let lat = 0;
+  let lon = 0;
+  const next = () => {
+    let result = 0;
+    let shift = 0;
+    let byte: number;
+    do {
+      if (index >= encoded.length) throw new Error('truncated polyline');
+      byte = encoded.charCodeAt(index++) - 63;
+      result |= (byte & 0x1f) << shift;
+      shift += 5;
+    } while (byte >= 0x20);
+    return result & 1 ? ~(result >> 1) : result >> 1;
+  };
+  while (index < encoded.length) {
+    lat += next();
+    lon += next();
+    points.push([lon / 1e5, lat / 1e5]);
+  }
+  return points;
+}
+
+/** Polyline with cumulative distances, used to slide a bus along its street. */
+export interface ShapePath {
+  points: [number, number][];
+  cumulative: Float64Array;
+}
+
+export function buildPath(points: [number, number][]): ShapePath {
+  const cumulative = new Float64Array(points.length);
+  for (let i = 1; i < points.length; i++) {
+    const [lon1, lat1] = points[i - 1];
+    const [lon2, lat2] = points[i];
+    cumulative[i] = cumulative[i - 1] + distanceMeters(lat1, lon1, lat2, lon2);
+  }
+  return { points, cumulative };
+}
+
+export interface Projection {
+  /** Distance along the path, metres. */
+  along: number;
+  /** Distance from the path, metres. */
+  offset: number;
+}
+
+export function projectOnPath(path: ShapePath, lat: number, lon: number): Projection {
+  const k = Math.cos(lat * RAD);
+  const metersPerDegree = RAD * EARTH_RADIUS_M;
+  let best: Projection = { along: 0, offset: Infinity };
+  for (let i = 1; i < path.points.length; i++) {
+    const [lonA, latA] = path.points[i - 1];
+    const [lonB, latB] = path.points[i];
+    const ax = (lonA - lon) * k;
+    const ay = latA - lat;
+    const dx = (lonB - lonA) * k;
+    const dy = latB - latA;
+    const lengthSq = dx * dx + dy * dy;
+    const ratio = lengthSq === 0 ? 0 : Math.max(0, Math.min(1, -(ax * dx + ay * dy) / lengthSq));
+    const offset = Math.hypot(ax + ratio * dx, ay + ratio * dy) * metersPerDegree;
+    if (offset < best.offset) {
+      best = {
+        along: path.cumulative[i - 1] + ratio * (path.cumulative[i] - path.cumulative[i - 1]),
+        offset,
+      };
+    }
+  }
+  return best;
+}
+
+export function pointAlongPath(path: ShapePath, along: number): LatLon {
+  const { points, cumulative } = path;
+  let low = 0;
+  let high = cumulative.length - 1;
+  while (high - low > 1) {
+    const middle = (low + high) >> 1;
+    if (cumulative[middle] <= along) low = middle;
+    else high = middle;
+  }
+  const span = cumulative[high] - cumulative[low];
+  const ratio = span === 0 ? 0 : Math.max(0, Math.min(1, (along - cumulative[low]) / span));
+  const [lon1, lat1] = points[low];
+  const [lon2, lat2] = points[high];
+  return { lat: lat1 + (lat2 - lat1) * ratio, lon: lon1 + (lon2 - lon1) * ratio };
+}

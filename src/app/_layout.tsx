@@ -1,0 +1,175 @@
+import { SofiaSans_400Regular } from '@expo-google-fonts/sofia-sans/400Regular';
+import { SofiaSans_600SemiBold } from '@expo-google-fonts/sofia-sans/600SemiBold';
+import { SofiaSans_700Bold } from '@expo-google-fonts/sofia-sans/700Bold';
+import { SofiaSansExtraCondensed_700Bold } from '@expo-google-fonts/sofia-sans-extra-condensed/700Bold';
+import { SofiaSansExtraCondensed_800ExtraBold } from '@expo-google-fonts/sofia-sans-extra-condensed/800ExtraBold';
+import { loadAsync } from 'expo-font';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import type { ErrorBoundaryProps } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import * as SystemUI from 'expo-system-ui';
+import { useEffect, useMemo } from 'react';
+import { Platform, StyleSheet } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { restoreSession, session } from '@/api/session';
+import { APP_NAME } from '@/config';
+import { loadConfig } from '@/features/config';
+import { syncFollows } from '@/features/follows';
+import { goBack } from '@/features/navigation';
+import { loadRoutes } from '@/features/network';
+import { listenToNotifications } from '@/features/push';
+import { strings } from '@/i18n';
+import { useStore } from '@/lib/store';
+import { mapCode } from '@/map/library';
+import { fonts, palettes, size } from '@/theme/tokens';
+import { useScheme } from '@/theme/useTheme';
+import { Button } from '@/ui/Button';
+import { Pressy } from '@/ui/Pressy';
+import { ChevronLeft } from '@/ui/icons';
+import { Screen } from '@/ui/Screen';
+import { Notice } from '@/ui/States';
+
+const FONTS = {
+  SofiaSans_400Regular,
+  SofiaSans_600SemiBold,
+  SofiaSans_700Bold,
+  SofiaSansExtraCondensed_700Bold,
+  SofiaSansExtraCondensed_800ExtraBold,
+};
+const FONT_PATIENCE_MS = 4_000;
+
+export const unstable_settings = { initialRouteName: '(tabs)' };
+
+/** Retries in the background: the app opens without waiting for any of this. */
+function keepTrying(task: () => Promise<unknown>): () => void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let stopped = false;
+  const run = (attempt: number) => {
+    task().catch(() => {
+      if (!stopped) timer = setTimeout(() => run(attempt + 1), Math.min(60_000, 2_000 * 2 ** attempt));
+    });
+  };
+  run(0);
+  return () => {
+    stopped = true;
+    clearTimeout(timer);
+  };
+}
+
+async function restoreAccount() {
+  // The user may have signed in by hand between two tries.
+  if (session.get().status === 'signedIn') return;
+  if (!(await restoreSession())) throw new Error('session not restored yet');
+}
+
+/** The web header has a small button named in English. Phones keep the system one. */
+function WebBackButton() {
+  const palette = palettes[useScheme()];
+  return (
+    <Pressy accessibilityRole="button" accessibilityLabel={strings.common.back} onPress={() => goBack('/')} style={styles.back}>
+      <ChevronLeft size={24} color={palette.ink} />
+    </Pressy>
+  );
+}
+
+export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+  return (
+    <Screen topInset>
+      <Notice text={strings.errors.crashed} tone="danger" />
+      <Button label={strings.common.retry} onPress={() => void retry()} />
+    </Screen>
+  );
+}
+
+export default function RootLayout() {
+  const scheme = useScheme();
+  const palette = palettes[scheme];
+  // Not awaited: system fonts are used until these are ready. On a slow network they leave the way to the map.
+  useEffect(() => {
+    const patience = new Promise((resolve) => setTimeout(resolve, FONT_PATIENCE_MS));
+    void Promise.race([mapCode, patience])
+      .then(() => loadAsync(FONTS))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const stops = [keepTrying(loadConfig), keepTrying(loadRoutes), keepTrying(restoreAccount), listenToNotifications()];
+    return () => stops.forEach((stop) => stop());
+  }, []);
+
+  const signedIn = useStore(session, (state) => state.status === 'signedIn');
+  useEffect(() => {
+    if (signedIn) void syncFollows();
+  }, [signedIn]);
+
+  useEffect(() => {
+    void SystemUI.setBackgroundColorAsync(palette.base);
+  }, [palette]);
+
+  const navigationTheme = useMemo(() => {
+    const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+    return {
+      ...base,
+      colors: {
+        ...base.colors,
+        primary: palette.accent,
+        background: palette.base,
+        card: palette.raised,
+        text: palette.ink,
+        border: palette.lineSubtle,
+      },
+    };
+  }, [scheme, palette]);
+
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <ThemeProvider value={navigationTheme}>
+        <StatusBar style="auto" />
+        <Stack
+          screenOptions={{
+            headerTitleStyle: { fontFamily: fonts.bold, fontSize: 19 },
+            headerBackButtonDisplayMode: 'minimal',
+            headerShadowVisible: false,
+            headerStyle: { backgroundColor: palette.base },
+            title: APP_NAME,
+            ...(Platform.OS === 'web' ? { headerLeft: () => <WebBackButton /> } : null),
+          }}
+        >
+          <Stack.Screen name="(tabs)" options={{ headerShown: false, title: APP_NAME }} />
+          <Stack.Screen name="search" options={{ title: strings.search.title }} />
+          <Stack.Screen name="list" options={{ title: strings.list.title }} />
+          <Stack.Screen name="alerts/index" options={{ title: strings.alerts.title }} />
+          <Stack.Screen name="alerts/[id]" options={{ title: strings.alerts.title }} />
+          <Stack.Screen name="follow/[kind]/[id]" options={{ title: strings.rule.title }} />
+          <Stack.Screen name="network/index" options={{ title: strings.network.title }} />
+          <Stack.Screen name="network/data" options={{ title: strings.data.title }} />
+          <Stack.Screen name="learn/index" options={{ title: strings.learn.title }} />
+          <Stack.Screen name="learn/[slug]" options={{ title: strings.learn.title }} />
+          <Stack.Screen name="learn/line/[routeId]" options={{ title: strings.line.learnCard }} />
+          <Stack.Screen name="tickets" options={{ title: strings.ticket.title }} />
+          <Stack.Screen name="profile" options={{ title: strings.profile.title }} />
+          <Stack.Screen name="progress" options={{ title: strings.progress.title }} />
+          <Stack.Screen name="account/sign-in" options={{ title: strings.account.signInTitle }} />
+          <Stack.Screen name="account/register" options={{ title: strings.account.registerTitle }} />
+          <Stack.Screen name="account/index" options={{ title: strings.account.manageTitle }} />
+          <Stack.Screen name="places" options={{ title: strings.places.settings }} />
+          <Stack.Screen name="board/index" options={{ title: strings.board.title }} />
+          <Stack.Screen name="board/add" options={{ title: strings.board.addTitle }} />
+          <Stack.Screen name="board/places" options={{ title: strings.board.places }} />
+          <Stack.Screen name="board/commute/[id]" options={{ title: strings.commute.editTitle }} />
+          <Stack.Screen name="photos/[routeId]" options={{ title: strings.photos.title }} />
+          <Stack.Screen name="photos/new" options={{ title: strings.photoNew.title }} />
+          <Stack.Screen name="photos/mine" options={{ title: strings.photos.mine }} />
+          <Stack.Screen name="photos/flag/[id]" options={{ title: strings.flag.title }} />
+          <Stack.Screen name="notice" options={{ title: strings.flag.follow }} />
+          <Stack.Screen name="legal/index" options={{ title: strings.legal.title }} />
+          <Stack.Screen name="legal/[page]" options={{ title: strings.legal.title }} />
+        </Stack>
+      </ThemeProvider>
+    </GestureHandlerRootView>
+  );
+}
+
+const styles = StyleSheet.create({
+  back: { width: size.touch, height: size.touch, alignItems: 'center', justifyContent: 'center' },
+});

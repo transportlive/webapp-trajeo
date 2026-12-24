@@ -1,0 +1,234 @@
+import { router } from 'expo-router';
+import { ArrowUpDown, Ticket } from '@/ui/icons';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { api } from '@/api/endpoints';
+import { patiently } from '@/api/retry';
+import type { Itinerary } from '@/api/types';
+import { locate } from '@/features/location';
+import { preferences } from '@/features/preferences';
+import { ItineraryRow, distinction } from '@/features/TripResults';
+import { brusselsTime, setTripPlace, trip } from '@/features/trip';
+import { strings } from '@/i18n';
+import { serviceNow, useServiceNow } from '@/lib/clock';
+import { useStore } from '@/lib/store';
+import { formatClock, formatDistance } from '@/lib/time';
+import { radius, size, space } from '@/theme/tokens';
+import { usePalette } from '@/theme/useTheme';
+import { Button, ButtonRow, IconButton, LinkButton } from '@/ui/Button';
+import { Field } from '@/ui/Field';
+import { Pressy } from '@/ui/Pressy';
+import { Divider, ListRow, SectionTitle } from '@/ui/Rows';
+import { Screen } from '@/ui/Screen';
+import { Segmented } from '@/ui/Segmented';
+import { ErrorNotice, Notice, Skeleton } from '@/ui/States';
+import { Txt } from '@/ui/Txt';
+
+const WALK_CHOICES = [500, 1000, 2000] as const;
+const LATER_SECONDS = 1800;
+
+function PlaceButton({ side }: { side: 'from' | 'to' }) {
+  const palette = usePalette();
+  const place = useStore(trip, (state) => state[side]);
+  const label = side === 'from' ? strings.trip.from : strings.trip.to;
+  return (
+    <Pressy
+      onPress={() => router.push({ pathname: '/search', params: { pick: side } })}
+      accessibilityLabel={`${side === 'from' ? strings.trip.pickFrom : strings.trip.pickTo} : ${place?.name ?? strings.trip.choose}`}
+      style={[styles.place, { borderColor: palette.lineControl, backgroundColor: palette.raised }]}
+    >
+      <Txt token="label" color="inkSecondary" style={styles.placeLabel}>
+        {label}
+      </Txt>
+      <Txt token={place ? 'bodyStrong' : 'body'} color={place ? 'ink' : 'inkSecondary'} style={styles.grow}>
+        {place?.name ?? strings.trip.choose}
+      </Txt>
+    </Pressy>
+  );
+}
+
+export default function TripScreen() {
+  const now = useServiceNow(15_000);
+  const { from, to, when, result } = useStore(trip, (state) => state);
+  const maxWalkMeters = useStore(preferences, (state) => state.maxWalkMeters);
+  const [busy, setBusy] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [notLocated, setNotLocated] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const [asked, setAsked] = useState<{ time: number; arriveBy: boolean } | null>(null);
+  const timeInvalid = when.mode !== 'now' && brusselsTime(now, when.time, 0) === null;
+
+  const plan = async (time: number, arriveBy: boolean) => {
+    if (!from || !to) return;
+    setBusy(true);
+    setError(null);
+    setAsked({ time, arriveBy });
+    try {
+      const planned = await patiently(() =>
+        api.plan({ from: { lat: from.lat, lon: from.lon }, to: { lat: to.lat, lon: to.lon }, time, arriveBy, maxWalkMeters }),
+      );
+      trip.set({ result: planned });
+    } catch (caught) {
+      setError(caught);
+      trip.set({ result: null });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const search = () => {
+    if (when.mode === 'now') return plan(serviceNow(), false);
+    const time = brusselsTime(serviceNow(), when.time, when.day === 'tomorrow' ? 1 : 0);
+    if (time !== null) return plan(time, when.mode === 'arrive');
+  };
+
+  const fromHere = async () => {
+    setLocating(true);
+    const position = await locate();
+    setLocating(false);
+    setNotLocated(!position);
+    if (position) setTripPlace('from', { ...position, name: strings.location.mine });
+  };
+
+  const open = (itinerary: Itinerary) => {
+    trip.set({ selected: itinerary });
+    router.navigate('/itinerary');
+  };
+  const itineraries = result?.itineraries;
+
+  return (
+    <Screen topInset>
+      <Txt token="title" heading style={styles.title}>
+        {strings.trip.title}
+      </Txt>
+      <View style={styles.places}>
+        <View style={[styles.grow, styles.stack]}>
+          <PlaceButton side="from" />
+          <PlaceButton side="to" />
+        </View>
+        <IconButton label={strings.trip.swap} icon={ArrowUpDown} onPress={() => trip.set({ from: to, to: from, result: null })} />
+      </View>
+      {from ? null : <LinkButton label={strings.location.mine} onPress={() => void fromHere()} />}
+      {locating ? <Txt color="inkSecondary">{strings.common.loading}</Txt> : null}
+      {notLocated && !from ? <Notice text={strings.location.denied} /> : null}
+
+      <View style={styles.block}>
+        <Segmented
+          label={strings.trip.leaveNow}
+          value={when.mode}
+          onChange={(mode) =>
+            trip.set({
+              when: mode === 'now' ? { mode } : { mode, time: when.mode === 'now' ? formatClock(now + 900) : when.time, day: when.mode === 'now' ? 'today' : when.day },
+            })
+          }
+          options={[
+            { value: 'now', label: strings.trip.leaveNow },
+            { value: 'leave', label: strings.trip.leaveAt },
+            { value: 'arrive', label: strings.trip.arriveAt },
+          ]}
+        />
+      </View>
+      {when.mode === 'now' ? null : (
+        <View style={styles.block}>
+          <Field
+            label={strings.trip.timeLabel}
+            value={when.time}
+            onChangeText={(time) => trip.set({ when: { ...when, time } })}
+            inputMode="numeric"
+            keyboardType="numbers-and-punctuation"
+            maxLength={5}
+            error={timeInvalid ? strings.trip.invalidTime : null}
+          />
+          <Segmented
+            label={strings.trip.today}
+            value={when.day}
+            onChange={(day) => trip.set({ when: { ...when, day } })}
+            options={[
+              { value: 'today', label: strings.trip.today },
+              { value: 'tomorrow', label: strings.trip.tomorrow },
+            ]}
+          />
+        </View>
+      )}
+      <View style={styles.block}>
+        <Txt token="label">{strings.trip.maxWalk}</Txt>
+        <Segmented
+          label={strings.trip.maxWalk}
+          value={maxWalkMeters}
+          onChange={(value) => preferences.set({ maxWalkMeters: value })}
+          options={WALK_CHOICES.map((value) => ({ value, label: formatDistance(value) }))}
+        />
+      </View>
+      <Button
+        label={strings.trip.search}
+        kind="primary"
+        busy={busy}
+        disabled={!from || !to || timeInvalid}
+        onPress={() => void search()}
+        style={styles.block}
+      />
+
+      {error ? <ErrorNotice error={error} onRetry={() => void search()} /> : null}
+      {busy && !itineraries ? <Skeleton lines={3} /> : null}
+      {itineraries?.length === 0 ? <Notice text={strings.trip.none} /> : null}
+      {itineraries?.length ? (
+        <View style={styles.block}>
+          {itineraries.slice(0, 3).map((itinerary, index) => (
+            <ItineraryRow
+              key={`${itinerary.departure}-${itinerary.arrival}-${index}`}
+              itinerary={itinerary}
+              note={distinction(itineraries.slice(0, 3), index)}
+              now={now}
+              onPress={open}
+            />
+          ))}
+          <ButtonRow>
+            <Button label={strings.trip.earlier} disabled={busy || !asked} onPress={() => asked && void plan(asked.time - LATER_SECONDS, asked.arriveBy)} />
+            <Button label={strings.trip.later} disabled={busy || !asked} onPress={() => asked && void plan(asked.time + LATER_SECONDS, asked.arriveBy)} />
+          </ButtonRow>
+          <Txt token="meta" color="inkSecondary" style={styles.block}>
+            {`${result?.ranking === 'latestDeparture' ? strings.trip.rankingLatest : strings.trip.ranking} ${strings.trip.walking}`}
+          </Txt>
+        </View>
+      ) : null}
+
+      <SectionTitle>{strings.trip.ticket}</SectionTitle>
+      <Divider />
+      <TicketRow />
+      <Txt token="meta" color="inkSecondary" style={styles.block}>
+        {`${strings.trip.scope} ${strings.trip.privacy}`}
+      </Txt>
+    </Screen>
+  );
+}
+
+function TicketRow() {
+  const palette = usePalette();
+  return (
+    <ListRow
+      lead={<Ticket size={size.icon} strokeWidth={1.75} color={palette.ink} />}
+      title={strings.ticket.openSite}
+      detail={strings.ticket.leaving}
+      onPress={() => router.push('/tickets')}
+    />
+  );
+}
+
+const styles = StyleSheet.create({
+  title: { marginBottom: space.x3 },
+  places: { flexDirection: 'row', alignItems: 'center', gap: space.x2 },
+  stack: { gap: space.x2 },
+  grow: { flex: 1 },
+  place: {
+    minHeight: size.touch + 4,
+    borderWidth: 1,
+    borderRadius: radius.control,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.x2,
+    paddingHorizontal: space.x3,
+    paddingVertical: space.x2,
+  },
+  placeLabel: { minWidth: 24 },
+  block: { marginTop: space.x4, gap: space.x1 },
+});
