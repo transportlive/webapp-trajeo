@@ -9,7 +9,7 @@ import { departureKey, openDeparture, placeText } from '@/features/stops/NearbyS
 import { strings } from '@/i18n';
 import { useServiceNow } from '@/lib/clock';
 import { groupLines } from '@/lib/lineGroups';
-import { formatStopName, kindsText, platformText } from '@/lib/network';
+import { kindsText, platformText } from '@/lib/network';
 import { useResource } from '@/api/resource';
 import { useStore } from '@/lib/store';
 import { space } from '@/theme/tokens';
@@ -59,7 +59,7 @@ export default function StopPage() {
       stops: stop
         ? collection([
             ...(detail.data?.platforms ?? []).map((item) => stopFeature({ ...item, name: '' })),
-            stopFeature({ ...stop, name: formatStopName(stop.name).stop }, 'selected'),
+            stopFeature(stop, 'selected'),
           ])
         : null,
     }),
@@ -74,7 +74,6 @@ export default function StopPage() {
 
   if (!stop) return <SheetPending title={strings.stop.title} resource={detail} />;
 
-  const { stop: name, locality } = formatStopName(stop.name);
   const platforms = detail.data!.platforms;
   const trains = stop.kinds?.length === 1 && stop.kinds[0] === 'train';
   const named = platforms
@@ -87,10 +86,8 @@ export default function StopPage() {
   return (
     <View>
       <PeekArea>
-        <SheetHeader title={name}>
-          <Meta>
-            {[locality, position && placeText(position, stop)].filter(Boolean).join(' · ')}
-          </Meta>
+        <SheetHeader title={stop.name}>
+          {position ? <Meta>{placeText(position, stop)}</Meta> : null}
           <View style={styles.tags}>
             <CarrierBadge carrierId={stop.carrierId} />
             <Meta>{kindsText(stop.kinds)}</Meta>
@@ -102,7 +99,7 @@ export default function StopPage() {
           <Button
             label={strings.stop.go}
             onPress={() => {
-              setTripPlace('to', { lat: stop.lat, lon: stop.lon, name: [name, locality].filter(Boolean).join(', ') });
+              setTripPlace('to', { lat: stop.lat, lon: stop.lon, name: stop.name });
               router.navigate('/trip');
             }}
           />

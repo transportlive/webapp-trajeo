@@ -30,6 +30,7 @@ export function saveItem(boards: Boards, resource: 'zones' | 'commutes', itemId:
   const name = String(item.name ?? '').trim();
   const valid = resource === 'zones' ? isPoint(item.center) && item.radiusMeters >= 100 && item.radiusMeters <= 5000 : item.fromStopId && item.toStopId && item.days?.length && item.between?.length === 2;
   if (!name || name.length > 60 || !valid) throw new Failure(400, 'bad_request');
+  if (resource === 'commutes' && item.routeIds?.length > 200) throw new Failure(400, 'bad_request');
   items.set(item.id, item);
   return item;
 }

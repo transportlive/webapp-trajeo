@@ -11,7 +11,7 @@ import { NetworkError } from '@/api/client';
 
 const route: Route = { index: 0, id: 'L0048', shortName: '48', longName: 'Jemeppe - Rocourt', color: 'FFCD00', textColor: '000000', type: 3 };
 const departure: Departure = {
-  routeId: 'L0048', tripId: 't', headsign: 'ROCOURT Arsenal', scheduled: 1000, expected: 1360, cancelled: false, live: true, vehicleHandle: 1, stopId: 's',
+  routeId: 'L0048', tripId: 't', headsign: 'Rocourt Arsenal', scheduled: 1000, expected: 1360, cancelled: false, live: true, vehicleHandle: 1, stopId: 's',
 };
 
 beforeAll(() => network.set({ byId: new Map([[route.id, route]]), items: [route] }));

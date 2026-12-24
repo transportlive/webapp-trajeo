@@ -58,7 +58,7 @@ export const general = {
       invalid_credentials: 'E-mail ou mot de passe incorrect.',
       forbidden: "Vous n’avez pas accès à cette fonction.",
       not_found: "Cet élément n’existe plus.",
-      conflict: 'Cette action a déjà été faite.',
+      conflict: 'Cette action n’est plus possible : la limite est atteinte, ou la décision est déjà prise.',
       too_many_pending: 'Vous avez déjà 20 photos en attente de validation. Attendez une décision avant d’en envoyer une autre.',
       email_taken: 'Un compte existe déjà avec cet e-mail. Connectez-vous.',
       underage: "Il n’est pas possible de créer un compte avec ces informations. L’app reste utilisable sans compte.",

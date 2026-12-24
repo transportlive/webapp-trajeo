@@ -1,6 +1,6 @@
 import { createStore } from '@/lib/store';
 
-export type PushResult = 'granted' | 'denied' | 'failed' | 'unsupported';
+export type PushResult = 'granted' | 'denied' | 'full' | 'failed' | 'unsupported';
 
 export const push = createStore({ token: null as string | null });
 export const pushSupported = false;

@@ -6,7 +6,6 @@ import { useRoute } from '@/features/network';
 import { learning, toggleDiscovered, toggleTaken } from '@/features/preferences';
 import { strings } from '@/i18n';
 import { buildPath, courseOf } from '@/lib/geo';
-import { formatHeadsign, formatStopName } from '@/lib/network';
 import { useResource } from '@/api/resource';
 import { useStore } from '@/lib/store';
 import { formatDistance } from '@/lib/time';
@@ -14,7 +13,7 @@ import { space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { RouteTags } from '@/features/transit/RouteTags';
 import { VehicleSign } from '@/features/transit/VehicleSign';
-import { CheckRow, SectionTitle } from '@/ui/Rows';
+import { CheckRow } from '@/ui/Rows';
 import { Screen } from '@/ui/Screen';
 import { Pending } from '@/ui/States';
 import { Meta, Txt } from '@/ui/Txt';
@@ -30,7 +29,6 @@ export default function LineCardScreen() {
   if (!route || !data) return <Screen><Pending resource={{ error, refresh }} /></Screen>;
 
   const main = data.directions[0];
-  const localities = [...new Set(main?.stops.flatMap((stop) => formatStopName(stop.name).locality ?? []))];
   const path = main ? buildPath(courseOf(main)) : null;
   return (
     <Screen>
@@ -45,14 +43,8 @@ export default function LineCardScreen() {
       </View>
       {main && path ? (
         <Txt style={styles.block}>
-          {`${strings.vehicle.towards(formatHeadsign(main.headsign ?? ''))} : ${strings.learn.lineStops(main.stops.length)}, ${strings.learn.lineLength(formatDistance(path.cumulative[path.cumulative.length - 1] ?? 0))}.`}
+          {`${strings.vehicle.towards(main.headsign ?? '')} : ${strings.learn.lineStops(main.stops.length)}, ${strings.learn.lineLength(formatDistance(path.cumulative[path.cumulative.length - 1] ?? 0))}.`}
         </Txt>
-      ) : null}
-      {localities.length ? (
-        <>
-          <SectionTitle>{strings.learn.lineLocalities}</SectionTitle>
-          <Txt>{localities.join(' · ')}</Txt>
-        </>
       ) : null}
       <View style={styles.block}>
         <Button

@@ -10,7 +10,6 @@ import { groupText } from '@/features/transit/LineFilter';
 import { strings } from '@/i18n';
 import { parseTime } from '@/lib/brussels';
 import { groupLines } from '@/lib/lineGroups';
-import { formatStopName } from '@/lib/network';
 import { useResourceFor } from '@/api/resource';
 import { useStore } from '@/lib/store';
 import { space } from '@/theme/tokens';
@@ -23,14 +22,9 @@ import { ErrorNotice, Notice, Skeleton } from '@/ui/States';
 import { Meta, Txt } from '@/ui/Txt';
 
 /** Limit of the server. One name may stand for a hundred routes of a railway. */
-const MAX_ROUTES = 20;
+const MAX_ROUTES = 200;
 
 const twoDigits = (time: string) => time.trim().replace(/[h.]/, ':').padStart(5, '0');
-const stationName = (name: string | undefined) => {
-  if (!name) return null;
-  const { stop, locality } = formatStopName(name);
-  return [stop, locality].filter(Boolean).join(', ');
-};
 
 const useStation = (id: string | null) => useResourceFor(id, (known) => `stop/${known}`, api.stop, { staleMs: 3_600_000 });
 
@@ -104,13 +98,13 @@ function CommuteForm({ known, onSave, onDelete }: {
       <Divider />
       <ListRow
         title={strings.commute.fromStop}
-        detail={answer.stop ? stationName(answer.stop.name) : (stationName(start.data?.stop.name) ?? (fromId ? strings.common.loading : strings.commute.choose))}
+        detail={answer.stop ? answer.stop.name : (start.data?.stop.name ?? (fromId ? strings.common.loading : strings.commute.choose))}
         onPress={() => router.push({ pathname: '/search', params: { pick: 'stop' } })}
       />
       <Divider />
       <ListRow
         title={strings.commute.toStop}
-        detail={answer.stopTo ? stationName(answer.stopTo.name) : (stationName(end.data?.stop.name) ?? (toId ? strings.common.loading : strings.commute.choose))}
+        detail={answer.stopTo ? answer.stopTo.name : (end.data?.stop.name ?? (toId ? strings.common.loading : strings.commute.choose))}
         onPress={() => router.push({ pathname: '/search', params: { pick: 'stopTo' } })}
       />
       <Divider />
@@ -150,7 +144,7 @@ function CommuteForm({ known, onSave, onDelete }: {
         {strings.commute.betweenNote}
       </Meta>
 
-      {error ? <ErrorNotice error={error} /> : null}
+      {error ? <ErrorNotice error={error} full={strings.commute.full} /> : null}
       <Button
         label={strings.common.save}
         kind="primary"

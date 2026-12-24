@@ -17,7 +17,6 @@ import { strings } from '@/i18n';
 import { useServiceNow } from '@/lib/clock';
 import type { Bbox } from '@/lib/geo';
 import { bboxAround, distanceMeters } from '@/lib/geo';
-import { formatHeadsign } from '@/lib/network';
 import { NO_FILTER, isFiltered } from '@/lib/networkFilter';
 import { useResource } from '@/api/resource';
 import { useStore } from '@/lib/store';
@@ -88,10 +87,10 @@ export default function ListScreen() {
       return (
         <ListRow
           lead={<VehicleSign route={route} />}
-          title={strings.vehicle.towards(formatHeadsign(item.headsign ?? route?.longName ?? ''))}
+          title={strings.vehicle.towards(item.headsign ?? route?.longName ?? '')}
           tags={carrier ? <CarrierBadge carrierId={carrier.id} /> : null}
           detail={detail}
-          label={[strings.common.line(route?.shortName ?? '?'), carrier && strings.carriers.spoken(carrier.name), strings.vehicle.towards(formatHeadsign(item.headsign ?? route?.longName ?? '')), detail].filter(Boolean).join(', ')}
+          label={[strings.common.line(route?.shortName ?? '?'), carrier && strings.carriers.spoken(carrier.name), strings.vehicle.towards(item.headsign ?? route?.longName ?? ''), detail].filter(Boolean).join(', ')}
           onPress={() => openVehicle(item.handle)}
         />
       );

@@ -9,7 +9,6 @@ import { CountedZone, RouteDelayRow, zoneCounts } from '@/features/ZoneResults';
 import { strings } from '@/i18n';
 import { niceMinutes, shareFloor } from '@/lib/chart';
 import { localDate } from '@/lib/brussels';
-import { formatStopName } from '@/lib/network';
 import { useResourceFor } from '@/api/resource';
 import { HOUR_TICKS, coverageText, delayText, enough, hourMarks, isSmall, percent, shareMarks } from '@/lib/stats';
 import { formatIsoDay, formatMonth, formatRadius } from '@/lib/time';
@@ -32,11 +31,7 @@ export function useWidgetSubject({ params }: Widget, counted?: ZoneArea): string
   const zones = useZones();
   const commutes = useCommutes();
   if (params.routeId) return route ? `${strings.common.line(route.shortName)}, ${route.longName}` : params.routeId;
-  if (params.stopId) {
-    if (!stop.data) return null;
-    const { stop: name, locality } = formatStopName(stop.data.stop.name);
-    return [name, locality].filter(Boolean).join(', ');
-  }
+  if (params.stopId) return stop.data?.stop.name ?? null;
   if (params.zoneId) {
     const zone = zones.items?.find((item) => item.id === params.zoneId);
     return zone ? `${zone.name}, ${formatRadius((counted ?? zone).radiusMeters)}` : null;

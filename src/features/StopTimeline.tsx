@@ -1,7 +1,6 @@
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { strings } from '@/i18n';
-import { formatStopName } from '@/lib/network';
 import { formatClock, formatDeparture } from '@/lib/time';
 import { size, space } from '@/theme/tokens';
 import { usePalette } from '@/theme/useTheme';
@@ -30,18 +29,16 @@ export const StopTimeline = memo(function StopTimeline({ stops, now, onPress }: 
   return (
     <View role="list">
       {stops.map((item, index) => {
-        const { stop, locality } = formatStopName(item.name);
         const at = item.expected ?? item.scheduled ?? null;
         const when = now !== null && at !== null ? formatDeparture(at, now) : null;
         const changed = item.expected && item.scheduled && Math.abs(item.expected - item.scheduled) >= 60;
         const time = item.skipped ? strings.vehicle.skipped : when;
-        const detail = [locality, item.note].filter(Boolean).join(' · ');
         return (
           <View key={item.key} role="listitem">
             <Pressy
               disabled={!onPress}
               onPress={() => onPress?.(item.key)}
-              accessibilityLabel={[stop, detail, time && strings.time.inMinutes(time), at && !item.expected && !item.skipped && strings.time.scheduled]
+              accessibilityLabel={[item.name, item.note, time && strings.time.inMinutes(time), at && !item.expected && !item.skipped && strings.time.scheduled]
                 .filter(Boolean)
                 .join(', ')}
               style={[styles.row, { opacity: 1 }]}
@@ -58,11 +55,11 @@ export const StopTimeline = memo(function StopTimeline({ stops, now, onPress }: 
               </View>
               <View style={styles.text}>
                 <Txt token="bodyStrong" style={item.skipped && styles.struck}>
-                  {stop}
+                  {item.name}
                 </Txt>
-                {detail ? (
+                {item.note ? (
                   <Txt token="meta" color={item.marked ? 'accent' : 'inkSecondary'}>
-                    {detail}
+                    {item.note}
                   </Txt>
                 ) : null}
               </View>

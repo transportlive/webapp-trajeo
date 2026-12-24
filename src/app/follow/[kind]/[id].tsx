@@ -8,7 +8,6 @@ import { goBack } from '@/features/navigation';
 import { useRoute } from '@/features/network';
 import { enablePush, push, pushSupported } from '@/features/push';
 import { strings } from '@/i18n';
-import { formatStopName } from '@/lib/network';
 import { useStore } from '@/lib/store';
 import { space } from '@/theme/tokens';
 import { Button, ButtonRow, LinkButton } from '@/ui/Button';
@@ -45,7 +44,6 @@ export default function FollowRuleScreen() {
   const end = normalizeTime(to.trim());
   const invalidTime = !allDay && !(TIME.test(start) && TIME.test(end));
   const label = existing?.name || name || route?.longName || id;
-  const shown = kind === 'stop' ? formatStopName(label) : null;
 
   const save = () => {
     saveFollow(kind, id, label, { alerts, delayMinutes: delay || null, days, from: allDay ? null : start, to: allDay ? null : end });
@@ -56,7 +54,7 @@ export default function FollowRuleScreen() {
     setAsking(true);
     const result = await enablePush();
     setAsking(false);
-    setPushNote(result === 'granted' ? null : result === 'denied' ? strings.rule.pushDenied : result === 'failed' ? strings.rule.pushFailed : strings.rule.pushWeb);
+    setPushNote(result === 'granted' ? null : result === 'denied' ? strings.rule.pushDenied : result === 'full' ? strings.rule.pushFull : result === 'failed' ? strings.rule.pushFailed : strings.rule.pushWeb);
   };
 
   return (
@@ -64,7 +62,7 @@ export default function FollowRuleScreen() {
       <View style={styles.header}>
         {route ? <LineSign route={route} /> : null}
         <View style={styles.grow}>
-          <Txt token="bodyStrong">{route?.longName ?? ([shown?.stop, shown?.locality].filter(Boolean).join(', ') || label)}</Txt>
+          <Txt token="bodyStrong">{route?.longName ?? label}</Txt>
           {route ? <RouteTags route={route} /> : null}
         </View>
       </View>

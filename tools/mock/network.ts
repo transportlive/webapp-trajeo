@@ -8,7 +8,7 @@ import { vehicleDetail, vehiclesAt } from './live.ts';
 import { plan } from './planner.ts';
 import { PHOTOS, TERMS, V11, feedTime, now } from './settings.ts';
 import { SILENT, carriers } from './carriers.ts';
-import { patterns, platformIdsOf, platforms, routeById, routes, stations, version } from './data.ts';
+import { patterns, platformIdsOf, platforms, routeById, routes, stations, stopById, version } from './data.ts';
 import { accepts, filterOf, readFilter } from './filter.ts';
 import { hasTrips, isEstimated, tripsBetween, vehicleOf } from './simulation.ts';
 
@@ -156,7 +156,7 @@ export async function networkRoutes(call: Call): Promise<Answer | undefined> {
   }
   if (resource === 'stops' && action === 'departures') return { json: { feedTime: feedTime(), items: departuresOf(id, Number(params.get('limit') ?? 20)) } };
   if (resource === 'stops' && request.method === 'GET') {
-    const stop = platforms.get(id) ?? stations.get(id);
+    const stop = stopById(id);
     if (!stop) throw new Failure(404, 'not_found');
     const ids = platformIdsOf(id);
     const serving = new Set(patterns.filter((pattern) => pattern.stops.some((item) => ids.includes(item.id))).map((pattern) => pattern.routeId));

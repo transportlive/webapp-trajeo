@@ -273,7 +273,7 @@ function SaveZone() {
       {open || known ? (
         <>
           <Field label={strings.zone.saveName} value={value} onChangeText={setName} maxLength={40} />
-          {state.error ? <ErrorNotice error={state.error} /> : null}
+          {state.error ? <ErrorNotice error={state.error} full={strings.zone.full} /> : null}
           <Button
             label={known ? strings.zone.update : strings.zone.save}
             busy={state.busy}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { ApiError, NetworkError } from '@/api/client';
+import { ApiError, NetworkError, isFull } from '@/api/client';
 import { strings } from '@/i18n';
 import { radius, space } from '@/theme/tokens';
 import type { Palette } from '@/theme/tokens';
@@ -8,8 +8,12 @@ import { usePalette } from '@/theme/useTheme';
 import { LinkButton } from './Button';
 import { Txt } from './Txt';
 
-/** User-facing text of an error. The server message is for developers only. */
-export function errorText(error: unknown): string {
+/**
+ * User-facing text of an error. The server message is for developers only.
+ * `full`: what to say when the list that was being added to has reached its limit.
+ */
+export function errorText(error: unknown, full?: string): string {
+  if (full && isFull(error)) return full;
   if (error instanceof NetworkError) return strings.errors.network;
   // Only read once the app has given up trying by itself.
   if (error instanceof ApiError && error.status === 503) return strings.errors.busy(error.retryAfter);
@@ -34,10 +38,10 @@ export function Notice({ text, tone = 'inkSecondary', action, onAction }: {
   );
 }
 
-export function ErrorNotice({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+export function ErrorNotice({ error, full, onRetry }: { error: unknown; full?: string; onRetry?: () => void }) {
   // Asking again cannot bring back what the server says does not exist.
   const useless = error instanceof ApiError && error.status === 404;
-  return <Notice text={errorText(error)} tone="danger" action={onRetry && !useless ? strings.common.retry : undefined} onAction={onRetry} />;
+  return <Notice text={errorText(error, full)} tone="danger" action={onRetry && !useless ? strings.common.retry : undefined} onAction={onRetry} />;
 }
 
 /** What stands in for the content of a resource until it has some. An older content stays: its page tells the age. */

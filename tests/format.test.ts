@@ -5,7 +5,7 @@ import { isLevelUp } from '@/features/preferences';
 import { frameAt } from '@/features/past';
 import { brusselsTime } from '@/features/trip';
 import { decodePolyline, distanceMeters } from '@/lib/geo';
-import { formatHeadsign, formatStopName, normalizeText } from '@/lib/network';
+import { normalizeText } from '@/lib/network';
 import { delayState, formatClock, formatDelay, formatDeparture, formatDistance, formatDuration, formatVehicleDelay, freshnessOf } from '@/lib/time';
 import type { LiveFrame } from '@/live/frame';
 import { contrastRatio, getSignColors } from '@/theme/signColors';
@@ -56,18 +56,8 @@ describe('brusselsTime', () => {
   });
 });
 
-describe('stop names', () => {
-  it('separates the locality from the stop', () => {
-    expect(formatStopName('POULSEUR Eglise')).toEqual({ stop: 'Eglise', locality: 'Poulseur' });
-    expect(formatStopName('MONTIGNIES-SUR-SAMBRE Sainte-Thérèse')).toEqual({ stop: 'Sainte-Thérèse', locality: 'Montignies-sur-Sambre' });
-    expect(formatStopName('JEMEPPE gare routière')).toEqual({ stop: 'Gare routière', locality: 'Jemeppe' });
-    expect(formatStopName('Liège, place St-Lambert')).toEqual({ stop: 'Place St-Lambert', locality: 'Liège' });
-    expect(formatStopName('Aéroport')).toEqual({ stop: 'Aéroport', locality: null });
-  });
-  it('formats and normalises', () => {
-    expect(formatHeadsign('LIEGE Opéra')).toBe('Liege Opéra');
-    expect(normalizeText('  Thier-à-Liège ')).toBe('thier a liege');
-  });
+it('compares names without accents nor signs', () => {
+  expect(normalizeText('  Thier-à-Liège ')).toBe('thier a liege');
 });
 
 describe('geometry', () => {

@@ -1,11 +1,14 @@
 import * as Notifications from 'expo-notifications';
 import { api } from '@/api';
-import { keepPushToken, push } from '@/features/push';
+import { ApiError } from '@/api/client';
+import { enablePush, keepPushToken, push } from '@/features/push';
 
 jest.mock('expo-notifications', () => ({
   setNotificationHandler: jest.fn(),
   addPushTokenListener: jest.fn(),
   getDevicePushTokenAsync: jest.fn(),
+  getPermissionsAsync: jest.fn(async () => ({ granted: true })),
+  requestPermissionsAsync: jest.fn(async () => ({ granted: true })),
 }));
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -62,4 +65,10 @@ describe('token of the notifications', () => {
     expect(addDevice).not.toHaveBeenCalled();
     expect(push.get().token).toBeNull();
   });
+});
+
+it('tells a full list of phones from another failure', async () => {
+  addDevice.mockRejectedValueOnce(new ApiError(409, 'conflict', '')).mockRejectedValueOnce(new Error('offline'));
+  expect(await enablePush()).toBe('full');
+  expect(await enablePush()).toBe('failed');
 });

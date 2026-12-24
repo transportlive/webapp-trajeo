@@ -127,7 +127,7 @@ export default function BoardScreen() {
         options={(['7d', '30d', '12m'] as const).map((value) => ({ value, label: strings.board.periods[value] }))}
       />
       {board.error && !widgets ? <ErrorNotice error={board.error} onRetry={board.refresh} /> : null}
-      {failure ? <ErrorNotice error={failure} /> : null}
+      {failure ? <ErrorNotice error={failure} full={strings.board.full} /> : null}
       {undo ? (
         <Notice
           text={strings.board.removed(undo.title)}

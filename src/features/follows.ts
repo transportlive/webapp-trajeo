@@ -1,5 +1,5 @@
 import { api } from '@/api';
-import { ApiError } from '@/api/client';
+import { ApiError, isFull } from '@/api/client';
 import { session } from '@/api/session';
 import type { FollowKind, Notify } from '@/models/favorite';
 import { createPersistedStore, createStore, useStore } from '@/lib/store';
@@ -25,7 +25,7 @@ export const followKey = (kind: FollowKind, id: string) => `${kind}/${id}`;
 /** Kept on the device. The account only holds a copy. */
 export const follows = createPersistedStore<{ items: Follow[]; removed: string[] }>('navibee.follows', { items: [], removed: [] });
 
-export const followSync = createStore<{ state: 'idle' | 'running' | 'done' | 'failed' }>({ state: 'idle' });
+export const followSync = createStore<{ state: 'idle' | 'running' | 'done' | 'full' | 'failed' }>({ state: 'idle' });
 
 export function useFollow(kind: FollowKind, id: string | undefined) {
   return useStore(follows, (state) => state.items.find((item) => item.kind === kind && item.id === id));
@@ -63,7 +63,7 @@ let again = false;
 /** "Not this one", as opposed to no network, an ended session or a busy server, which stop everything. */
 const refusesItem = (error: unknown) => error instanceof ApiError && error.status >= 400 && error.status < 500 && error.status !== 401 && error.status !== 429;
 
-type Outcome = 'done' | 'unknown' | 'refused';
+type Outcome = 'done' | 'unknown' | 'full' | 'refused';
 
 async function send(change: Promise<unknown>): Promise<Outcome> {
   try {
@@ -71,12 +71,13 @@ async function send(change: Promise<unknown>): Promise<Outcome> {
     return 'done';
   } catch (error) {
     if (!refusesItem(error)) throw error;
+    if (isFull(error)) return 'full';
     return (error as ApiError).status === 404 ? 'unknown' : 'refused';
   }
 }
 
 /** Refused changes stay marked, and are tried again at the next copy. */
-async function runSync() {
+async function runSync(): Promise<'done' | 'full'> {
   const { items, removed } = follows.get();
   const erased: string[] = [];
   for (const key of removed) {
@@ -91,7 +92,7 @@ async function runSync() {
   follows.set((state) => {
     const settled = (item: Follow): Follow => {
       const outcome = outcomes.get(item);
-      return outcome === undefined || outcome === 'refused' ? item : { ...item, dirty: false, unknown: outcome === 'unknown' };
+      return outcome === undefined || outcome === 'refused' || outcome === 'full' ? item : { ...item, dirty: false, unknown: outcome === 'unknown' };
     };
     const local = new Map(state.items.map((item) => [followKey(item.kind, item.id), settled(item)]));
     const stillRemoved = state.removed.filter((key) => !erased.includes(key));
@@ -108,7 +109,9 @@ async function runSync() {
       removed: stillRemoved,
     };
   });
-  if (erased.length < removed.length || [...outcomes.values()].includes('refused')) throw new Error('some follows were refused');
+  const results = new Set(outcomes.values());
+  if (erased.length < removed.length || results.has('refused')) throw new Error('some follows were refused');
+  return results.has('full') ? 'full' : 'done';
 }
 
 /** Copies follows to the account and back. Does nothing without an account. */
@@ -122,7 +125,7 @@ export function syncFollows(): Promise<void> {
   running = follows.ready
     .then(runSync)
     .then(
-      () => followSync.set({ state: 'done' }),
+      (state) => followSync.set({ state }),
       () => followSync.set({ state: 'failed' }),
     )
     .finally(() => {

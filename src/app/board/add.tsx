@@ -7,7 +7,6 @@ import { goBack } from '@/features/navigation';
 import { network } from '@/features/network';
 import { picked } from '@/features/picker';
 import { strings } from '@/i18n';
-import { formatStopName } from '@/lib/network';
 import { useStore } from '@/lib/store';
 import { formatRadius } from '@/lib/time';
 import { space } from '@/theme/tokens';
@@ -66,7 +65,7 @@ export default function AddWidgetScreen() {
   if (type === null) {
     return (
       <Screen>
-        {error ? <ErrorNotice error={error} /> : null}
+        {error ? <ErrorNotice error={error} full={strings.board.full} /> : null}
         {(Object.keys(NEEDS) as WidgetType[]).map((kind) => (
           <Divided key={kind}>
             <ListRow
@@ -89,7 +88,7 @@ export default function AddWidgetScreen() {
     <Screen>
       <SectionTitle action={<LinkButton label={strings.common.back} onPress={() => setType(null)} />}>{strings.board.types[type][0]}</SectionTitle>
       <Divider />
-      {error ? <ErrorNotice error={error} /> : null}
+      {error ? <ErrorNotice error={error} full={strings.board.full} /> : null}
       {need === 'route' ? (
         <>
           {routes.map((route) => (
@@ -102,14 +101,11 @@ export default function AddWidgetScreen() {
       ) : null}
       {need === 'stop' ? (
         <>
-          {stops.map((stop) => {
-            const { stop: name, locality } = formatStopName(stop.name);
-            return (
-              <Divided key={stop.id}>
-                <ListRow title={name} detail={locality} onPress={() => void add(type, { stopId: stop.id })} />
-              </Divided>
-            );
-          })}
+          {stops.map((stop) => (
+            <Divided key={stop.id}>
+              <ListRow title={stop.name} onPress={() => void add(type, { stopId: stop.id })} />
+            </Divided>
+          ))}
           <ListRow title={stops.length ? strings.board.otherStop : strings.board.needStop} onPress={() => router.push({ pathname: '/search', params: { pick: 'stop' } })} />
         </>
       ) : null}

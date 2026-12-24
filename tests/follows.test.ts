@@ -55,6 +55,13 @@ describe('copy of the follows to the account', () => {
     expect(follows.get().items.map(({ id, dirty }) => [id, dirty])).toEqual([['gone', true], ['valid', false], ['other', false]]);
   });
 
+  it('keeps on the device what the account has no room for, and says why', async () => {
+    refuse({ gone: new ApiError(409, 'conflict', '') });
+    await syncFollows();
+    expect(followSync.get().state).toBe('full');
+    expect(follows.get().items.map(({ id, dirty }) => [id, dirty])).toEqual([['gone', true], ['valid', false], ['other', false]]);
+  });
+
   it.each([new NetworkError('offline'), new ApiError(401, 'unauthorized', ''), new ApiError(429, 'too_many_requests', ''), new ApiError(503, 'unavailable', '')])(
     'stops at %p, which says nothing about the line',
     async (error) => {

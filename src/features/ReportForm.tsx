@@ -27,7 +27,7 @@ function explain(error: unknown): Outcome {
   if (error instanceof ApiError) {
     if (error.code === 'too_far') return { text: strings.report.tooFar, tone: 'danger', done: false };
     if (error.code === 'no_vehicle' || error.code === 'not_found') return { text: strings.report.gone, tone: 'danger', done: true };
-    if (error.code === 'rate_limited' || error.code === 'conflict') return { text: strings.report.limited, tone: 'danger', done: true };
+    if (error.code === 'rate_limited') return { text: strings.report.limited, tone: 'danger', done: true };
   }
   return { text: errorText(error), tone: 'danger', done: false };
 }

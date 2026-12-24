@@ -14,7 +14,6 @@ import type { TimelineStop } from '@/features/StopTimeline';
 import { strings } from '@/i18n';
 import type { ShapePath } from '@/lib/geo';
 import { bboxOf, buildPath, courseOf, decodePolyline, projectOnPath } from '@/lib/geo';
-import { formatHeadsign, formatStopName } from '@/lib/network';
 import { useResource } from '@/api/resource';
 import { useStore } from '@/lib/store';
 import { delayState, formatVehicleDelay } from '@/lib/time';
@@ -85,7 +84,7 @@ export default function LinePage() {
       ),
       stops: collection(
         (current?.stops ?? []).map((stop, index) =>
-          stopFeature({ ...stop, name: formatStopName(stop.name).stop }, index === 0 || index === last ? 'end' : 'plain'),
+          stopFeature(stop, index === 0 || index === last ? 'end' : 'plain'),
         ),
       ),
     };
@@ -156,7 +155,7 @@ export default function LinePage() {
             label={strings.line.direction}
             value={Math.min(direction, directions.length - 1)}
             onChange={setDirection}
-            options={directions.map((item, index) => ({ value: index, label: strings.vehicle.towards(formatHeadsign(item.headsign ?? '')) }))}
+            options={directions.map((item, index) => ({ value: index, label: strings.vehicle.towards(item.headsign ?? '') }))}
           />
         </View>
       ) : null}

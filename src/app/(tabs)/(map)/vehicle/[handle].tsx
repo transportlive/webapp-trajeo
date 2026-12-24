@@ -13,7 +13,7 @@ import { StopTimeline } from '@/features/StopTimeline';
 import { strings } from '@/i18n';
 import { useServiceNow } from '@/lib/clock';
 import { buildPath, decodePolyline, projectOnPath } from '@/lib/geo';
-import { formatHeadsign, formatStopName, kindName, kindNoun, kindOfRoute, parseHandle } from '@/lib/network';
+import { kindName, kindNoun, kindOfRoute, parseHandle } from '@/lib/network';
 import { useResourceFor } from '@/api/resource';
 import { useStore } from '@/lib/store';
 import { formatAge, formatClock, formatVehicleDelay, formatSpeed, freshnessOf } from '@/lib/time';
@@ -75,7 +75,7 @@ export default function VehiclePage() {
       stops: nextStops
         ? collection(
             nextStops.map((stop) =>
-              stopFeature({ id: stop.stopId, name: formatStopName(stop.name).stop, lat: stop.lat, lon: stop.lon }, stop.skipped ? 'closed' : 'plain'),
+              stopFeature({ id: stop.stopId, name: stop.name, lat: stop.lat, lon: stop.lon }, stop.skipped ? 'closed' : 'plain'),
             ),
           )
         : null,
@@ -108,7 +108,7 @@ export default function VehiclePage() {
 
   const age = now - data.positionTime;
   const lost = freshnessOf(age) === 'lost' || gone;
-  const headsign = formatHeadsign(data.headsign ?? route?.longName ?? '');
+  const headsign = data.headsign ?? route?.longName ?? '';
   const estimated = data.estimated ?? false;
   // Nobody measured the speed of an estimated position.
   const speed = !estimated && freshnessOf(age) === 'live' ? formatSpeed(data.speedKmh) : null;

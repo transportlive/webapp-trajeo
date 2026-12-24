@@ -2,10 +2,11 @@ import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import { Platform } from 'react-native';
 import { api } from '@/api';
+import { isFull } from '@/api/client';
 import { strings } from '@/i18n';
 import { createPersistedStore } from '@/lib/store';
 
-export type PushResult = 'granted' | 'denied' | 'failed' | 'unsupported';
+export type PushResult = 'granted' | 'denied' | 'full' | 'failed' | 'unsupported';
 
 export const push = createPersistedStore('navibee.push', { token: null as string | null });
 export const pushSupported = true;
@@ -31,8 +32,8 @@ export async function enablePush(): Promise<PushResult> {
     await api.addDevice(token, Platform.OS);
     push.set({ token });
     return 'granted';
-  } catch {
-    return 'failed';
+  } catch (error) {
+    return isFull(error) ? 'full' : 'failed';
   }
 }
 

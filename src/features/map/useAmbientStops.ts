@@ -6,7 +6,6 @@ import { follows } from '@/features/follows';
 import { collection, stopFeature } from '@/features/mapScene';
 import type { Bbox } from '@/lib/geo';
 import { bboxContains, padBbox } from '@/lib/geo';
-import { formatStopName } from '@/lib/network';
 import { useResourceFor } from '@/api/resource';
 import { useStore } from '@/lib/store';
 import type { MapView } from '@/map/types';
@@ -31,6 +30,6 @@ export function useAmbientStops(view: MapView | null, enabled: boolean): Feature
   return useMemo(() => {
     if (!wanted || !data) return EMPTY_COLLECTION;
     const shown = data.items.filter(({ kinds }) => picked.kinds.length === 0 || !kinds || kinds.some((kind) => picked.kinds.includes(kind)));
-    return collection(shown.map((stop) => stopFeature({ ...stop, name: formatStopName(stop.name).stop }, followed.has(stop.id) ? 'followed' : 'plain')));
+    return collection(shown.map((stop) => stopFeature(stop, followed.has(stop.id) ? 'followed' : 'plain')));
   }, [wanted, data, followed, picked.kinds]);
 }

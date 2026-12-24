@@ -2,10 +2,9 @@ import type { GeoPlace } from '../../src/models/place.ts';
 import { distanceMeters } from '../../src/lib/geo.ts';
 import type { Answer, Call } from './http.ts';
 import { Failure, fold, hash, jsonOf } from './http.ts';
-import { stations } from './data.ts';
+import { stations, towns } from './data.ts';
 
 const STREETS = ['Rue de Fer', 'Rue de la Station', 'Place d’Armes', 'Rue Neuve', 'Avenue Reine Astrid', 'Rue du Moulin', 'Chaussée de Louvain', 'Rue de l’Église'];
-const localityOf = (stopName: string) => /^((?:[\p{Lu}'’-]+\s)+)/u.exec(`${stopName} `)?.[1].trim();
 
 interface Street extends GeoPlace {
   search: string;
@@ -13,10 +12,9 @@ interface Street extends GeoPlace {
 const streets: Street[] = [];
 const places: Street[] = [];
 for (const stop of stations.values()) {
-  const upper = localityOf(stop.name);
-  if (!upper || places.some((place) => fold(place.municipality!) === fold(upper))) continue;
-  const municipality = upper.toLowerCase().replace(/(^|[\s'’-])(\p{L})/gu, (_, before: string, letter: string) => before + letter.toUpperCase());
-  const postalCode = String(1300 + (hash(upper) % 6500));
+  const municipality = towns.get(stop.id);
+  if (!municipality || places.some((place) => fold(place.municipality!) === fold(municipality))) continue;
+  const postalCode = String(1300 + (hash(municipality) % 6500));
   places.push({ kind: 'place', label: `${postalCode} ${municipality}`, municipality, postalCode, lat: stop.lat, lon: stop.lon, stopId: null, search: fold(`${municipality} ${postalCode}`) });
   STREETS.forEach((street, i) => {
     const angle = (i / STREETS.length) * 2 * Math.PI;

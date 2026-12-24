@@ -15,6 +15,9 @@ export class ApiError extends Error {
   }
 }
 
+/** The list that was being added to has reached the limit of the server. */
+export const isFull = (error: unknown) => error instanceof ApiError && error.code === 'conflict';
+
 /** The request never got an answer: no network, server down, or timeout. */
 export class NetworkError extends Error {
   constructor(message: string) {

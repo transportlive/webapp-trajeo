@@ -5,7 +5,7 @@ import { useCarrier } from '@/features/carriers';
 import { useRoute } from '@/features/network';
 import { LineSign } from '@/features/transit/LineSign';
 import { strings } from '@/i18n';
-import { formatHeadsign, kindOfRoute, platformText } from '@/lib/network';
+import { kindOfRoute, platformText } from '@/lib/network';
 import { delayState, formatClock, formatDelay, formatDeparture } from '@/lib/time';
 import { size, space } from '@/theme/tokens';
 import { useLayout } from '@/theme/useTheme';
@@ -26,7 +26,7 @@ export const DepartureRow = memo(function DepartureRow({ departure, now, delay, 
   const at = departure.expected ?? departure.scheduled;
   const when = formatDeparture(at, now);
   const gap = delay ?? (departure.expected === null ? null : departure.expected - departure.scheduled);
-  const headsign = formatHeadsign(departure.headsign ?? route?.longName ?? '');
+  const headsign = departure.headsign ?? route?.longName ?? '';
   const detail = departure.cancelled ? strings.delay.canceled : formatDelay(gap);
   const carrier = useCarrier(departure.carrierId);
   const kind = kindOfRoute(route);

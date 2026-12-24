@@ -7,6 +7,7 @@ import type { ShapePath } from '../../src/lib/geo.ts';
 import { buildPath, decodePolyline, distanceMeters, projectOnPath } from '../../src/lib/geo.ts';
 import { carriers } from './carriers.ts';
 import { hash } from './http.ts';
+import { readableName, splitPlatform, townOf } from './names.ts';
 import type { HandmadeLine } from './otherNetworks.ts';
 import { extraLine, otherLines } from './otherNetworks.ts';
 
@@ -58,18 +59,45 @@ export const platforms = new Map<string, Stop>();
 export const stations = new Map<string, Stop>();
 const platformsOfStation = new Map<string, string[]>();
 
-/** The reduced data has no stations: each stop gets one, as the search returns stations. */
-function addStop(stop: Omit<Stop, 'kind' | 'kinds'>, station: string) {
+/** Town of each station, for the addresses made up around them. */
+export const towns = new Map<string, string>();
+const placesByName = new Map<string, string[]>();
+/** Platforms of one name further apart than this are two places. */
+const PLACE_METERS = 300;
+
+/** Like the server: the platforms of a carrier with one name, near each other, are one station. */
+function placeOf({ id, carrierId, name, lat, lon }: Pick<Stop, 'id' | 'carrierId' | 'name' | 'lat' | 'lon'>): string {
+  const key = `${carrierId}/${name}`;
+  const known = placesByName.get(key) ?? [];
+  const near = known.find((place) => platformIdsOf(place).some((member) => {
+    const other = platforms.get(member)!;
+    return distanceMeters(lat, lon, other.lat, other.lon) <= PLACE_METERS;
+  }));
+  if (near) return near;
+  const [carrier, own] = id.split(/:(.*)/s);
+  const place = `${carrier}:place-${own}`;
+  placesByName.set(key, [...known, place]);
+  return place;
+}
+
+/** `station`: when the operator publishes one. */
+function addStop(stop: Omit<Stop, 'kind' | 'kinds'>, station = platforms.get(stop.id)?.parentId ?? placeOf(stop)) {
   if (!platforms.has(stop.id)) {
     platforms.set(stop.id, { ...stop, kind: 'stop', parentId: station, kinds: [] });
     platformsOfStation.set(station, [...(platformsOfStation.get(station) ?? []), stop.id]);
   }
   if (!stations.has(station)) stations.set(station, { ...stop, id: station, kind: 'station', parentId: null, platform: null, kinds: [] });
 }
-export const platformIdsOf = (id: string) => (platforms.has(id) ? [id] : (platformsOfStation.get(id) ?? []));
+/** Stations had one platform before: "tec:s-1" now leads to the place where platform "tec:1" is. */
+const currentId = (id: string) => (/:s-/.test(id) ? (platforms.get(id.replace(':s-', ':'))?.parentId ?? id) : id);
+export const stopById = (id: string) => platforms.get(id) ?? stations.get(currentId(id));
+export const platformIdsOf = (id: string) => (platforms.has(id) ? [id] : (platformsOfStation.get(currentId(id)) ?? []));
 
-for (const [id, [name, lat, lon, wheelchair]] of Object.entries(fixture.stops)) {
-  addStop({ id: `tec:${id}`, carrierId: 'tec', name, lat, lon, wheelchair, platform: null }, `tec:s-${id}`);
+for (const [key, [raw, lat, lon, wheelchair]] of Object.entries(fixture.stops)) {
+  const id = `tec:${key}`;
+  addStop({ id, carrierId: 'tec', ...splitPlatform(readableName(raw)), lat, lon, wheelchair });
+  const town = townOf(raw);
+  if (town) towns.set(platforms.get(id)!.parentId!, town);
 }
 
 export const patterns: Pattern[] = fixture.patterns.map((pattern, index) => {
@@ -82,7 +110,7 @@ export const patterns: Pattern[] = fixture.patterns.map((pattern, index) => {
   });
   const routeId = `tec:${pattern.route}`;
   const kind = routes.find((route) => route.id === routeId)!.kind!;
-  return { index, routeId, carrierId: 'tec', kind, dir: pattern.dir, headsign: pattern.headsign, shape: pattern.shape, path, stops, duration: stops[stops.length - 1].offset, headway: HEADWAY };
+  return { index, routeId, carrierId: 'tec', kind, dir: pattern.dir, headsign: readableName(pattern.headsign), shape: pattern.shape, path, stops, duration: stops[stops.length - 1].offset, headway: HEADWAY };
 });
 
 function addLine(line: HandmadeLine) {
@@ -103,7 +131,7 @@ function addLine(line: HandmadeLine) {
       const track = kind === 'train' ? String(1 + (hash(`${routeId} ${dir} ${key}`) % 8)) : null;
       const id = track ? `${carrier}:${key}_${track}` : `${carrier}:${key}-${line.id}${dir ? 'b' : 'a'}`;
       const side = track ? 0 : dir * 0.00012;
-      addStop({ id, carrierId: carrier, name: stop.name, lat: stop.lat + side, lon: stop.lon + side, wheelchair: kind === 'bus' ? 0 : 1, platform: track }, `${carrier}:S${key}`);
+      addStop({ id, carrierId: carrier, name: stop.name, lat: stop.lat + side, lon: stop.lon + side, wheelchair: kind === 'bus' ? 0 : 1, platform: track }, track ? `${carrier}:S${key}` : undefined);
       return { id, offset: time, along: path.cumulative[i] };
     });
     patterns.push({

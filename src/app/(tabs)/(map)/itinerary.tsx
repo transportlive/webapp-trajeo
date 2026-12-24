@@ -11,7 +11,7 @@ import { trip } from '@/features/trip';
 import { TIGHT_TRANSFER_SECONDS } from '@/features/TripResults';
 import { strings } from '@/i18n';
 import { bboxOf, courseOf } from '@/lib/geo';
-import { formatHeadsign, formatStopName, platformText } from '@/lib/network';
+import { platformText } from '@/lib/network';
 import { useStore } from '@/lib/store';
 import { formatClock, formatDuration } from '@/lib/time';
 import { walkInstruction } from '@/lib/transfer';
@@ -52,7 +52,7 @@ export default function ItineraryPage() {
         rides.flatMap((leg) =>
           leg.stops.map((stop, index) =>
             stopFeature(
-              { id: stop.stopId, name: formatStopName(stop.name).stop, lat: stop.lat, lon: stop.lon },
+              { id: stop.stopId, name: stop.name, lat: stop.lat, lon: stop.lon },
               index === 0 || index === leg.stops.length - 1 ? 'end' : 'plain',
             ),
           ),
@@ -123,15 +123,15 @@ export default function ItineraryPage() {
               </View>
               <View style={styles.grow}>
                 <Txt token="bodyStrong">
-                  {`${formatClock(leg.departure)} · ${formatStopName(leg.from.name ?? first?.name ?? '').stop}`}
+                  {`${formatClock(leg.departure)} · ${leg.from.name ?? first?.name ?? ''}`}
                 </Txt>
                 {boarding ? <Txt token="label">{boarding}</Txt> : null}
-                <Txt>{strings.vehicle.towards(formatHeadsign(leg.headsign ?? route?.longName ?? ''))}</Txt>
+                <Txt>{strings.vehicle.towards(leg.headsign ?? route?.longName ?? '')}</Txt>
                 <DelayText delay={leg.delay} />
                 <Meta>
-                  {strings.trip.ride(Math.max(1, leg.stops.length - 1), formatStopName(leg.to.name ?? last?.name ?? '').stop)}
+                  {strings.trip.ride(Math.max(1, leg.stops.length - 1), leg.to.name ?? last?.name ?? '')}
                 </Meta>
-                <Txt token="bodyStrong">{`${formatClock(leg.arrival)} · ${formatStopName(leg.to.name ?? last?.name ?? '').stop}`}</Txt>
+                <Txt token="bodyStrong">{`${formatClock(leg.arrival)} · ${leg.to.name ?? last?.name ?? ''}`}</Txt>
                 {alighting ? <Txt token="label">{alighting}</Txt> : null}
               </View>
             </View>

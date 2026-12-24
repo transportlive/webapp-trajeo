@@ -275,7 +275,6 @@ export const insights = {
     taken: "Je l’ai prise",
     lineLength: (km: string) => `${km} de parcours`,
     lineStops: (count: number) => plural(count, 'arrêt', 'arrêts'),
-    lineLocalities: 'Localités traversées',
     clear: 'Effacer la liste',
   },
 };

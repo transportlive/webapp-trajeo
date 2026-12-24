@@ -1,6 +1,7 @@
 import { api } from '@/api';
-import { NetworkError, connectivity, request } from '@/api/client';
+import { ApiError, NetworkError, connectivity, request } from '@/api/client';
 import { loadRoutes, network } from '@/features/network';
+import { strings } from '@/i18n';
 import { errorText } from '@/ui/States';
 
 describe('older or empty server', () => {
@@ -67,4 +68,11 @@ describe('connection of the phone', () => {
     await result;
     expect(connectivity.get().offline).toBe(true);
   });
+});
+
+it('says which list is full, and stays general when it is not known', () => {
+  const full = new ApiError(409, 'conflict', '');
+  expect(errorText(full, strings.zone.full)).toBe(strings.zone.full);
+  expect(errorText(full)).toBe(strings.errors.byCode.conflict);
+  expect(errorText(new ApiError(404, 'not_found', ''), strings.zone.full)).toBe(strings.errors.byCode.not_found);
 });

@@ -21,7 +21,6 @@ import type { Pick } from '@/features/picker';
 import { looksLikeAddress, lacksNumber, placeLines, places, rememberPlace, useAddressAttribution, useAddresses, withoutNumbers } from '@/features/places';
 import type { TripPlace } from '@/features/trip';
 import { strings } from '@/i18n';
-import { formatStopName } from '@/lib/network';
 import { useResource } from '@/api/resource';
 import { useStore } from '@/lib/store';
 import { radius, size, space, type as typeTokens } from '@/theme/tokens';
@@ -146,8 +145,7 @@ export default function SearchScreen() {
       }
       if (pick !== 'home' && pick !== 'work') rememberSearch({ kind: 'stop', id: stop.id, name: stop.name });
       if (!pick) return openStop(stop.id);
-      const { stop: name, locality } = formatStopName(stop.name);
-      applyPlace(pick, { lat: stop.lat, lon: stop.lon, name: [name, locality].filter(Boolean).join(', ') }, false);
+      applyPlace(pick, { lat: stop.lat, lon: stop.lon, name: stop.name }, false);
     },
     [pick],
   );

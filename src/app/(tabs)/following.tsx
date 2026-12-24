@@ -12,7 +12,6 @@ import { network, useSharedNumber } from '@/features/network';
 import { openDeparture } from '@/features/stops/NearbyStops';
 import { strings } from '@/i18n';
 import { useServiceNow } from '@/lib/clock';
-import { formatStopName } from '@/lib/network';
 import { useResource } from '@/api/resource';
 import { useStore } from '@/lib/store';
 import { delayState } from '@/lib/time';
@@ -68,19 +67,18 @@ function FollowedLine({ follow, vehicles, onRemove }: { follow: Follow; vehicles
 
 function FollowedStop({ follow, now }: { follow: Follow; now: number }) {
   const departures = useResource(`departures/${follow.id}/3`, (signal) => api.departures(follow.id, 3, signal), { staleMs: 15_000, pollMs: 30_000 });
-  const { stop, locality } = formatStopName(follow.name);
   return (
     <View>
       <View style={styles.item}>
         <View style={styles.grow}>
           <ListRow
-            title={stop || follow.id}
-            detail={[locality, windowText(follow)].filter(Boolean).join(' · ')}
+            title={follow.name || follow.id}
+            detail={windowText(follow)}
             onPress={() => openStop(follow.id)}
             chevron={false}
           />
         </View>
-        <IconButton label={`${strings.following.edit} : ${stop}`} icon={SlidersHorizontal} onPress={() => edit(follow)} />
+        <IconButton label={`${strings.following.edit} : ${follow.name}`} icon={SlidersHorizontal} onPress={() => edit(follow)} />
       </View>
       {departures.data?.items.map((departure) => (
         <DepartureRow key={`${departure.tripId}/${departure.stopId}`} departure={departure} now={now} onPress={openDeparture} />
@@ -175,8 +173,8 @@ export default function FollowingScreen() {
       ) : null}
       <ListRow title={strings.following.allAlerts} onPress={() => router.push({ pathname: '/alerts', params: { scope: 'all' } })} />
       <Divider />
-      <Txt token="meta" color={sync === 'failed' ? 'danger' : 'inkSecondary'} style={{ marginTop: space.x4 }}>
-        {!signedIn ? strings.following.onDevice : sync === 'failed' ? strings.following.syncFailed : strings.following.synced}
+      <Txt token="meta" color={sync === 'failed' || sync === 'full' ? 'danger' : 'inkSecondary'} style={{ marginTop: space.x4 }}>
+        {!signedIn ? strings.following.onDevice : sync === 'full' ? strings.following.syncFull : sync === 'failed' ? strings.following.syncFailed : strings.following.synced}
       </Txt>
       {signedIn ? null : <LinkButton label={strings.rule.createAccount} onPress={() => router.push('/account/sign-in')} />}
     </Screen>

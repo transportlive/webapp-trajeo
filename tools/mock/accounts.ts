@@ -15,9 +15,13 @@ interface Account {
   salt: Buffer;
   password: Buffer;
   favorites: Map<string, Favorite>;
+  /** Tokens of the notifications. */
+  devices: Set<string>;
   points: number;
   boards: Boards;
 }
+const MAX_FAVORITES = 100;
+const MAX_DEVICES = 10;
 const accounts = new Map<string, Account>();
 const accessTokens = new Map<string, { account: Account; until: number }>();
 const refreshTokens = new Map<string, Account>();
@@ -65,7 +69,7 @@ export async function accountRoutes(call: Call): Promise<Answer | undefined> {
       if (accounts.has(body.email)) throw new Failure(409, 'email_taken');
       const salt = randomBytes(16);
       const user: User = { id: randomUUID(), email: body.email, displayName: body.displayName, role: 'user', createdAt: now(), termsVersion: body.termsVersion, gamification: true };
-      const account: Account = { user, salt, password: hashPassword(body.password, salt), favorites: new Map(), points: 0, boards: emptyBoards() };
+      const account: Account = { user, salt, password: hashPassword(body.password, salt), favorites: new Map(), devices: new Set(), points: 0, boards: emptyBoards() };
       accounts.set(body.email, account);
       return { status: 201, json: openSession(account) };
     }
@@ -124,9 +128,15 @@ export async function accountRoutes(call: Call): Promise<Answer | undefined> {
     }
     case 'GET /v1/me/favorites':
       return { json: { items: [...requireAccount(request).favorites.values()] } };
-    case 'POST /v1/me/devices':
+    case 'POST /v1/me/devices': {
+      const { devices } = requireAccount(request);
+      const { token } = await jsonOf(request);
+      if (!devices.has(token) && devices.size >= MAX_DEVICES) throw new Failure(409, 'conflict');
+      devices.add(token);
+      return { status: 204 };
+    }
     case 'DELETE /v1/me/devices':
-      requireAccount(request);
+      requireAccount(request).devices.delete((await jsonOf(request)).token);
       return { status: 204 };
   }
   if (resource === 'me' && id === 'favorites' && action) {
@@ -138,6 +148,7 @@ export async function accountRoutes(call: Call): Promise<Answer | undefined> {
     if (request.method === 'PUT') {
       const { notify } = await jsonOf(request);
       const item: Favorite = { kind: action as Favorite['kind'], id: itemId, notify, createdAt: now() };
+      if (!favorites.has(`${action}/${itemId}`) && favorites.size >= MAX_FAVORITES) throw new Failure(409, 'conflict');
       favorites.set(`${action}/${itemId}`, item);
       return { json: item };
     }
