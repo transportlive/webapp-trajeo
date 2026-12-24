@@ -1,0 +1,113 @@
+import type { ExpoConfig } from 'expo/config';
+import identity from './identity.json';
+
+// Without this check a release would aim at localhost. `expo export` reads this file before it sets NODE_ENV.
+const release = process.env.NODE_ENV === 'production' || process.argv.includes('export');
+if (release && !/^https?:\/\/./.test(process.env.EXPO_PUBLIC_API_URL ?? '')) {
+  throw new Error('EXPO_PUBLIC_API_URL is missing: set it to the address of the API, for example https://api.example.org, then build again.');
+}
+
+/** The name and the store identifiers come from identity.json. */
+const config: ExpoConfig = {
+  name: identity.name,
+  slug: identity.slug,
+  version: '0.1.0',
+  orientation: 'default',
+  scheme: identity.slug,
+  icon: './assets/icon.png',
+  userInterfaceStyle: 'automatic',
+  backgroundColor: '#F3F5F6',
+  ios: {
+    bundleIdentifier: identity.iosBundleIdentifier,
+    supportsTablet: true,
+    infoPlist: {
+      ITSAppUsesNonExemptEncryption: false,
+      CFBundleDevelopmentRegion: 'fr',
+      // Encrypted traffic only; the local network stays open for development builds.
+      NSAppTransportSecurity: { NSAllowsArbitraryLoads: false, NSAllowsLocalNetworking: true }
+    }
+  },
+  android: {
+    package: identity.androidPackage,
+    allowBackup: false,
+    adaptiveIcon: {
+      foregroundImage: './assets/icon-foreground.png',
+      backgroundImage: './assets/icon-background.png',
+      monochromeImage: './assets/icon-monochrome.png',
+      backgroundColor: '#D3E5F6'
+    },
+    blockedPermissions: [
+      'android.permission.ACCESS_BACKGROUND_LOCATION',
+      'android.permission.RECORD_AUDIO',
+      'android.permission.SYSTEM_ALERT_WINDOW',
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.WRITE_EXTERNAL_STORAGE'
+    ]
+  },
+  web: {
+    output: 'single',
+    bundler: 'metro',
+    favicon: './assets/favicon.png',
+    lang: 'fr'
+  },
+  plugins: [
+    // No list of routes in the shipped app.
+    ['expo-router', { sitemap: false }],
+    '@maplibre/maplibre-react-native',
+    'expo-font',
+    'expo-image',
+    'expo-sharing',
+    'expo-status-bar',
+    [
+      'expo-secure-store',
+      {
+        faceIDPermission: false,
+        configureAndroidBackup: false
+      }
+    ],
+    [
+      'expo-splash-screen',
+      {
+        backgroundColor: '#F3F5F6',
+        image: './assets/splash.png',
+        imageWidth: 180,
+        dark: {
+          backgroundColor: '#111618',
+          image: './assets/splash-dark.png'
+        }
+      }
+    ],
+    [
+      'expo-location',
+      {
+        locationWhenInUsePermission: `${identity.name} utilise votre position pour montrer les arrêts et les bus proches, et pour vérifier un signalement au moment où vous l'envoyez.`,
+        locationAlwaysPermission: false,
+        locationAlwaysAndWhenInUsePermission: false,
+        motionUsagePermission: false,
+        isIosBackgroundLocationEnabled: false,
+        isAndroidBackgroundLocationEnabled: false
+      }
+    ],
+    [
+      'expo-image-picker',
+      {
+        cameraPermission: `${identity.name} utilise l'appareil photo pour ajouter une photo de bus.`,
+        photosPermission: `${identity.name} ouvre la photo de bus que vous choisissez.`,
+        microphonePermission: false
+      }
+    ],
+    [
+      'expo-notifications',
+      {
+        icon: './assets/notification.png',
+        color: '#2A4490'
+      }
+    ]
+  ],
+  experiments: {
+    typedRoutes: true,
+    reactCompiler: true
+  }
+};
+
+export default config;
