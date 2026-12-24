@@ -20,10 +20,7 @@ import type { LiveFrame, VehicleRecord } from '@/live/frame';
 import { VehicleTracks, slideOf } from '@/live/tracks';
 import { ErrorNotice } from '@/ui/States';
 
-jest.mock('@/lib/secureToken', () => {
-  let token: string | null = null;
-  return { secureToken: { read: async () => token, write: async (value: string) => void (token = value), clear: async () => void (token = null) } };
-});
+jest.mock('@/lib/secureToken', () => jest.requireActual('@/lib/secureToken.web'));
 
 const vehicle = (handle: number, lat: number, lon: number, positionTime = 1000): VehicleRecord => ({
   handle, lat, lon, positionTime, routeIndex: 0, bearing: null, speedKmh: null, delay: 0, crowding: 0, atStop: false, stale: false, estimated: false, body: 'unknown',

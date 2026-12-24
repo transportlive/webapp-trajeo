@@ -1,11 +1,12 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api } from '@/api';
+import { sendEndedSessions } from '@/api/endedSessions';
 import { changePassword, forgetSession, restoreSession, session, signIn, signOut } from '@/api/session';
-import { secureToken } from '@/lib/secureToken';
+import { endedTokens, secureToken } from '@/lib/secureToken';
 
-jest.mock('@/lib/secureToken', () => {
-  let token: string | null = null;
-  return { secureToken: { read: async () => token, write: async (value: string) => void (token = value), clear: async () => void (token = null) } };
-});
+jest.mock('@/lib/secureToken', () => jest.requireActual('@/lib/secureToken.web'));
+
+beforeEach(() => AsyncStorage.setItem('navibee.installed', '1'));
 
 const user = { id: 'u', email: 'a@example.test', displayName: 'A', role: 'user', createdAt: 0, termsVersion: 'x', gamification: true };
 const newSession = (name: string) => ({ accessToken: `access-${name}`, refreshToken: `refresh-${name}`, expiresIn: 900, user });
@@ -33,6 +34,7 @@ describe('the end of a session', () => {
     await new Promise((resolve) => setTimeout(resolve, 5));
     answer();
     await Promise.all([refresh, out]);
+    await sendEndedSessions();
     expect(session.get()).toEqual({ status: 'signedOut', user: null });
     expect(await secureToken.read()).toBeNull();
     expect(sent.at(-1)).toEqual({ path: '/v1/auth/logout', body: { refreshToken: 'refresh-late' } });
@@ -62,7 +64,72 @@ describe('account', () => {
       return new Response(status === 204 ? null : JSON.stringify(json), { status });
     }) as unknown as typeof fetch;
   });
-  afterEach(() => signOut());
+  afterEach(async () => {
+    answer = () => ({ status: 204 });
+    await signOut();
+    await sendEndedSessions();
+  });
+  const logouts = () => calls.filter(({ path }) => path === '/v1/auth/logout').map(({ body }) => (body as { refreshToken: string }).refreshToken);
+  const offline = () => {
+    throw new Error('offline');
+  };
+
+  it('ends here at once without a network, and on the server when it answers again', async () => {
+    answer = () => ({ json: newSession('left') });
+    await signIn('a@example.test', 'not-a-real-password');
+    answer = offline;
+    await signOut();
+    expect(session.get().status).toBe('signedOut');
+    expect(await secureToken.read()).toBeNull();
+    await expect(sendEndedSessions()).rejects.toThrow('offline');
+    expect(await endedTokens.read()).toContain('refresh-left');
+
+    // Any request that works tells that the network is back: nothing else is needed.
+    calls = [];
+    answer = () => ({ json: {} });
+    await api.config();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(logouts()).toEqual(['refresh-left']);
+    expect(await endedTokens.read()).toBeNull();
+  });
+
+  it('keeps an ended session while the server is busy, and drops it once refused', async () => {
+    answer = () => ({ json: newSession('left') });
+    await signIn('a@example.test', 'not-a-real-password');
+    answer = () => refused(503, 'unavailable');
+    await signOut();
+    await expect(sendEndedSessions()).rejects.toMatchObject({ status: 503 });
+    answer = () => refused(401, 'unauthorized');
+    await sendEndedSessions();
+    expect(await endedTokens.read()).toBeNull();
+  });
+
+  it('ends the session that could not be restored when another account signs in', async () => {
+    await secureToken.write('refresh-before');
+    answer = offline;
+    expect(await restoreSession()).toBe(false);
+    answer = () => ({ json: newSession('other') });
+    await signIn('b@example.test', 'not-a-real-password');
+    await sendEndedSessions();
+    expect(logouts()).toEqual(['refresh-before']);
+    expect(await secureToken.read()).toBe('refresh-other');
+  });
+
+  it('does not come back with an app that was removed and installed again', async () => {
+    await AsyncStorage.removeItem('navibee.installed');
+    await secureToken.write('refresh-before');
+    answer = () => ({ status: 204 });
+    expect(await restoreSession()).toBe(true);
+    expect(session.get().status).toBe('signedOut');
+    await sendEndedSessions();
+    expect(calls.map(({ path }) => path)).toEqual(['/v1/auth/logout']);
+    // Only the first launch.
+    await secureToken.write('refresh-new');
+    answer = () => ({ json: newSession('kept') });
+    await restoreSession();
+    expect(session.get().status).toBe('signedIn');
+  });
+
   const refused = (status: number, code: string) => ({ status, json: { error: { code, message: '' } } });
 
   it('keeps the session given with a new password, without signing in again', async () => {

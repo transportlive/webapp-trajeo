@@ -1,3 +1,4 @@
+import { isSafeApiAddress } from '@/lib/apiAddress';
 import identity from '../identity.json';
 
 /**
@@ -18,9 +19,9 @@ const trimSlash = (value: string) => value.replace(/\/+$/, '');
 
 /** Only a development build may guess its server. app.config.ts stops the others before they are made. */
 function apiUrl(): string {
-  if (process.env.EXPO_PUBLIC_API_URL) return process.env.EXPO_PUBLIC_API_URL;
-  if (__DEV__) return 'http://localhost:8080';
-  throw new Error('EXPO_PUBLIC_API_URL was not set when this app was built.');
+  const address = process.env.EXPO_PUBLIC_API_URL || (__DEV__ ? 'http://localhost:8080' : '');
+  if (isSafeApiAddress(address, __DEV__ || process.env.EXPO_PUBLIC_LOCAL_BUILD === '1')) return address;
+  throw new Error('EXPO_PUBLIC_API_URL was missing or not https when this app was built.');
 }
 
 export const API_BASE_URL = trimSlash(apiUrl());

@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ApiError } from '@/api/client';
 import { api } from '@/api';
-import { changePassword, forgetSession, session } from '@/api/session';
-import { signOutEverywhere } from '@/features/account';
+import { session } from '@/api/session';
+import { forgetAccount, renewPassword, signOutHere } from '@/features/account';
 import { push } from '@/features/push';
 import { strings } from '@/i18n';
 import { saveTextFile } from '@/lib/saveFile';
@@ -125,7 +125,7 @@ export default function AccountScreen() {
         disabled={!currentPassword || newPassword.length < 10}
         onPress={() =>
           void run('password', async () => {
-            await changePassword(currentPassword, newPassword);
+            await renewPassword(currentPassword, newPassword);
             setCurrentPassword('');
             setNewPassword('');
             return strings.account.passwordSaved;
@@ -151,7 +151,7 @@ export default function AccountScreen() {
 
       <View style={styles.signOut}>
         <Button label={strings.account.signOut} busy={busy === 'signOut'} onPress={() => void run('signOut', async () => {
-          await signOutEverywhere();
+          await signOutHere();
           router.dismissTo('/following');
         })} />
       </View>
@@ -173,7 +173,7 @@ export default function AccountScreen() {
                   await api.deleteMe(deletePassword);
                   // The server forgot this device with the account.
                   push.set({ token: null });
-                  await forgetSession();
+                  await forgetAccount();
                   router.dismissTo('/following');
                 })
               }

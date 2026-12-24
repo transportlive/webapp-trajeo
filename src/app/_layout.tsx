@@ -11,6 +11,8 @@ import * as SystemUI from 'expo-system-ui';
 import { useEffect, useMemo } from 'react';
 import { Platform, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { sendEndedSessions } from '@/api/endedSessions';
+import { keepTrying } from '@/api/keepTrying';
 import { restoreSession, session } from '@/api/session';
 import { APP_NAME } from '@/config';
 import { loadCarriers } from '@/features/carriers';
@@ -18,7 +20,7 @@ import { loadConfig } from '@/features/config';
 import { syncFollows } from '@/features/follows';
 import { goBack } from '@/features/navigation';
 import { loadRoutes } from '@/features/network';
-import { keepPushToken, listenToNotifications } from '@/features/push';
+import { finishLeaving, keepPushToken, listenToNotifications } from '@/features/push';
 import { strings } from '@/i18n';
 import { useStore } from '@/lib/store';
 import { mapCode } from '@/map/library';
@@ -40,22 +42,6 @@ const FONTS = {
 const FONT_PATIENCE_MS = 4_000;
 
 export const unstable_settings = { initialRouteName: '(tabs)' };
-
-/** Retries in the background: the app opens without waiting for any of this. */
-function keepTrying(task: () => Promise<unknown>): () => void {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let stopped = false;
-  const run = (attempt: number) => {
-    task().catch(() => {
-      if (!stopped) timer = setTimeout(() => run(attempt + 1), Math.min(60_000, 2_000 * 2 ** attempt));
-    });
-  };
-  run(0);
-  return () => {
-    stopped = true;
-    clearTimeout(timer);
-  };
-}
 
 async function restoreAccount() {
   // The user may have signed in by hand between two tries.
@@ -94,7 +80,8 @@ export default function RootLayout() {
   }, []);
 
   useEffect(() => {
-    const stops = [keepTrying(loadConfig), keepTrying(loadCarriers), keepTrying(loadRoutes), keepTrying(restoreAccount), listenToNotifications()];
+    const tasks = [loadConfig, loadCarriers, loadRoutes, restoreAccount, sendEndedSessions, finishLeaving];
+    const stops = [...tasks.map(keepTrying), listenToNotifications()];
     return () => stops.forEach((stop) => stop());
   }, []);
 

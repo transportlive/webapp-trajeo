@@ -100,7 +100,7 @@ before(async () => {
   // --clear: Metro would otherwise reuse the API address of an earlier build.
   execFileSync('npx', ['expo', 'export', '--clear', '--platform', 'web', '--output-dir', dist], {
     cwd: root,
-    env: { ...process.env, EXPO_PUBLIC_API_URL: API, CI: '1' },
+    env: { ...process.env, EXPO_PUBLIC_API_URL: API, EXPO_PUBLIC_LOCAL_BUILD: '1', CI: '1' },
     stdio: 'ignore',
   });
   mock = spawn('node', ['tools/mock/server.ts'], { cwd: root, env: { ...process.env, PORT: String(MOCK_PORT) }, stdio: 'ignore' });

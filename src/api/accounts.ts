@@ -13,6 +13,4 @@ export const accountsApi = {
   progress: (signal?: Signal) => request<Progress>('/v1/me/progress', { auth: true, signal }),
   addDevice: (pushToken: string, platform: string) =>
     request<void>('/v1/me/devices', { method: 'POST', body: { pushToken, platform }, auth: true }),
-  removeDevice: (pushToken: string, platform: string) =>
-    request<void>('/v1/me/devices', { method: 'DELETE', body: { pushToken, platform }, auth: true }),
 };

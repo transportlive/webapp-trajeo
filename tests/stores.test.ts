@@ -10,10 +10,7 @@ import { distinction, tightestTransfer } from '@/features/TripResults';
 import { secureToken } from '@/lib/secureToken';
 import { createPersistedStore, createStore } from '@/lib/store';
 
-jest.mock('@/lib/secureToken', () => {
-  let token: string | null = null;
-  return { secureToken: { read: async () => token, write: async (value: string) => void (token = value), clear: async () => void (token = null) } };
-});
+jest.mock('@/lib/secureToken', () => jest.requireActual('@/lib/secureToken.web'));
 
 interface Call {
   method: string;
@@ -72,6 +69,7 @@ describe('session', () => {
   });
 
   it('survives a network failure but not a refusal', async () => {
+    await AsyncStorage.setItem('navibee.installed', '1');
     await secureToken.write('kept');
     answer = () => {
       throw new Error('offline');

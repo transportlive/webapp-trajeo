@@ -27,6 +27,10 @@ jobs:
           E2E_BROWSER: /usr/bin/google-chrome
       # Must fail: a release without the address of its server would aim at localhost.
       - run: "! npm run export:web"
+      # Must fail too: passwords would travel in the clear.
+      - run: "! npm run export:web"
+        env:
+          EXPO_PUBLIC_API_URL: http://api.example.org
       - run: npm run export:web
         env:
           EXPO_PUBLIC_API_URL: https://api.example.org

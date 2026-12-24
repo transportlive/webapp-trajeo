@@ -1,10 +1,13 @@
 import type { ExpoConfig } from 'expo/config';
 import identity from './identity.json';
+import { isSafeApiAddress } from './src/lib/apiAddress.ts';
 
 // Without this check a release would aim at localhost. `expo export` reads this file before it sets NODE_ENV.
-const release = process.env.NODE_ENV === 'production' || process.argv.includes('export');
-if (release && !/^https?:\/\/./.test(process.env.EXPO_PUBLIC_API_URL ?? '')) {
-  throw new Error('EXPO_PUBLIC_API_URL is missing: set it to the address of the API, for example https://api.example.org, then build again.');
+const release = process.env.NODE_ENV === 'production' || process.argv.some((argument) => /^export(:|$)/.test(argument));
+// For the end-to-end checks only: a build that talks to a server of this machine, never to publish.
+const localBuild = process.env.EXPO_PUBLIC_LOCAL_BUILD === '1';
+if (release && !isSafeApiAddress(process.env.EXPO_PUBLIC_API_URL ?? '', localBuild)) {
+  throw new Error('EXPO_PUBLIC_API_URL is missing or not https: set it to the address of the API, for example https://api.example.org, then build again.');
 }
 
 /** The name and the store identifiers come from identity.json. */

@@ -1,6 +1,6 @@
-import { session, signOut } from '@/api/session';
-import { disablePush } from '@/features/push';
-import { markAllForSync } from '@/features/follows';
+import { changePassword, forgetSession, signOut } from '@/api/session';
+import { leavePush, push, registerAgain } from '@/features/push';
+import { markAllForSync, releaseFollows } from '@/features/follows';
 import { goBack } from '@/features/navigation';
 import { preferences } from '@/features/preferences';
 
@@ -8,13 +8,27 @@ import { preferences } from '@/features/preferences';
 export function afterSignIn() {
   markAllForSync();
   preferences.set({ seenLevel: null });
+  void registerAgain();
   goBack('/profile');
 }
 
-/** The push token goes first: it needs the session. */
-export async function signOutEverywhere() {
-  if (session.get().status === 'signedIn') await disablePush();
+/** Never waits for the network: what the server must know is sent when it answers. */
+export async function signOutHere() {
+  await leavePush();
   await signOut();
+}
+
+export async function renewPassword(current: string, next: string) {
+  await changePassword(current, next);
+  void registerAgain();
+}
+
+/** After the account itself was deleted on the server. */
+export async function forgetAccount() {
+  await leavePush();
+  push.set({ account: null });
+  releaseFollows();
+  await forgetSession();
 }
 
 /** "24/05/1998" to "1998-05-24", null when the date does not exist. */

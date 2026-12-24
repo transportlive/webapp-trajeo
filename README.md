@@ -29,7 +29,7 @@ Tout passe par `.env` (voir `.env.example`). Les valeurs `EXPO_PUBLIC_*` sont li
 
 | Variable | Rôle |
 |---|---|
-| `EXPO_PUBLIC_API_URL` | Adresse du serveur. En HTTPS en production. Un build de production s'arrête si elle manque. |
+| `EXPO_PUBLIC_API_URL` | Adresse du serveur. Un build de production s'arrête si elle manque ou n'est pas en HTTPS ; une adresse locale en `http://` ne vaut qu'en développement. |
 | `EXPO_PUBLIC_UPDATE_3D_MS` | Délai entre deux mises à jour des véhicules en 3D, 100 ms par défaut. |
 | `EXPO_PUBLIC_MAP_STYLE_LIGHT`, `_DARK` | Styles MapLibre. OpenFreeMap par défaut. |
 | `EXPO_PUBLIC_PUBLISHER_*`, `EXPO_PUBLIC_MODERATION_CONTACT` | Identité de l'éditeur, affichée dans les pages légales. |

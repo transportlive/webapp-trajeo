@@ -1,12 +1,16 @@
 /** On the web a stored token could be read by any injected script: memory only. */
-let token: string | null = null;
+function slot() {
+  let kept: string | null = null;
+  return {
+    read: async () => kept,
+    write: async (value: string) => {
+      kept = value;
+    },
+    clear: async () => {
+      kept = null;
+    },
+  };
+}
 
-export const secureToken = {
-  read: async () => token,
-  write: async (value: string) => {
-    token = value;
-  },
-  clear: async () => {
-    token = null;
-  },
-};
+export const secureToken = slot();
+export const endedTokens = slot();

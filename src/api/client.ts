@@ -26,6 +26,9 @@ export class NetworkError extends Error {
   }
 }
 
+/** Worth another try later, as opposed to a refusal. */
+export const isTemporary = (error: unknown) => !(error instanceof ApiError) || error.status === 429 || error.status >= 500;
+
 export const connectivity = createStore({ offline: false, lastSuccessAt: 0 });
 
 /** Set by the session module, so that this file does not depend on it. */

@@ -1,8 +1,10 @@
 import { clearResources } from '@/api/resource';
 import { getDeviceId } from '@/lib/device';
+import { isFirstLaunch } from '@/lib/firstLaunch';
 import { secureToken } from '@/lib/secureToken';
 import { createStore } from '@/lib/store';
 import { ApiError, request, setTokenProvider } from './client';
+import { rememberEnded } from './endedSessions';
 import type { AuthResult, User } from '@/models/user';
 
 export type SessionStatus = 'unknown' | 'signedOut' | 'signedIn';
@@ -63,8 +65,19 @@ setTokenProvider({
   renew: async (rejected) => (access && access.token !== rejected ? access.token : refresh()),
 });
 
+/** Ends the kept session, if any: here at once, and on the server as soon as it answers. */
+async function leaveSession() {
+  const refreshToken = await secureToken.read();
+  if (!refreshToken) return;
+  // A full or blocked storage must not keep the user signed in.
+  await rememberEnded(refreshToken).catch(() => {});
+  await secureToken.clear();
+}
+
 /** Called at launch. Never blocks the map. False when the server could not answer: worth another try. */
 export async function restoreSession(): Promise<boolean> {
+  // A removed app must not come back signed in.
+  if (await isFirstLaunch()) await leaveSession();
   if (!(await secureToken.read())) {
     session.set({ status: 'signedOut' });
     return true;
@@ -79,11 +92,17 @@ export async function restoreSession(): Promise<boolean> {
   );
 }
 
+/** An account that could not be restored without a network may still be kept: it leaves its place. */
+async function start(result: AuthResult) {
+  await leaveSession();
+  await accept(result);
+}
+
 /** The server slows down password guessing, but not on a device that already signed in. */
 const deviceHeaders = async () => ({ 'X-Device-Id': await getDeviceId() });
 
 export async function signIn(email: string, password: string) {
-  await accept(await request<AuthResult>('/v1/auth/login', { method: 'POST', body: { email, password }, headers: await deviceHeaders() }));
+  await start(await request<AuthResult>('/v1/auth/login', { method: 'POST', body: { email, password }, headers: await deviceHeaders() }));
 }
 
 export async function register(body: {
@@ -93,7 +112,7 @@ export async function register(body: {
   birthDate: string;
   termsVersion: string;
 }) {
-  await accept(await request<AuthResult>('/v1/auth/register', { method: 'POST', body, headers: await deviceHeaders() }));
+  await start(await request<AuthResult>('/v1/auth/register', { method: 'POST', body, headers: await deviceHeaders() }));
 }
 
 /** Ends every session of the account, on all devices. The answer holds a new one for this device. */
@@ -109,14 +128,8 @@ export async function changePassword(currentPassword: string, newPassword: strin
 export async function signOut() {
   // Its answer replaces the token: the server must be told about the last one.
   await refreshing?.catch(() => {});
-  const refreshToken = await secureToken.read();
-  if (refreshToken) {
-    await request('/v1/auth/logout', { method: 'POST', body: { refreshToken } }).catch(() => {
-      // The local session ends even when the server cannot be reached.
-    });
-  }
+  await leaveSession();
   await endSession();
 }
 
-/** After the account itself was deleted on the server. */
 export const forgetSession = endSession;

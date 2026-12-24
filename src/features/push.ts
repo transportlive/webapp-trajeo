@@ -2,18 +2,35 @@ import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import { Platform } from 'react-native';
 import { api } from '@/api';
-import { isFull } from '@/api/client';
+import { isFull, isTemporary } from '@/api/client';
+import { keepTrying } from '@/api/keepTrying';
+import { session } from '@/api/session';
 import { strings } from '@/i18n';
 import { createPersistedStore } from '@/lib/store';
 
 export type PushResult = 'granted' | 'denied' | 'full' | 'failed' | 'unsupported';
 
-export const push = createPersistedStore('navibee.push', { token: null as string | null });
+interface PushState {
+  /** Known to the server for the current session. */
+  token: string | null;
+  /** The account that asked for notifications on this device, kept after a sign-out. */
+  account: string | null;
+  /** The system must still be told to stop receiving for the account that left. */
+  leaving: boolean;
+}
+export const push = createPersistedStore<PushState>('navibee.push', { token: null, account: null, leaving: false });
 export const pushSupported = true;
 
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
+  handleNotification: async () => {
+    await push.ready;
+    // One that was on its way when the account left is not shown.
+    const wanted = push.get().token !== null;
+    return { shouldShowBanner: wanted, shouldShowList: wanted, shouldPlaySound: false, shouldSetBadge: false };
+  },
 });
+
+const accountId = () => session.get().user?.id ?? null;
 
 /** Asked after the user chose what to be told about, never at launch. */
 export async function enablePush(): Promise<PushResult> {
@@ -27,20 +44,65 @@ export async function enablePush(): Promise<PushResult> {
     }
     const { granted } = await Notifications.requestPermissionsAsync();
     if (!granted) return 'denied';
+    await finishLeaving();
     const { data } = await Notifications.getDevicePushTokenAsync();
     const token = String(data);
     await api.addDevice(token, Platform.OS);
-    push.set({ token });
+    push.set({ token, account: accountId() });
     return 'granted';
   } catch (error) {
     return isFull(error) ? 'full' : 'failed';
   }
 }
 
-export async function disablePush() {
-  const { token } = push.get();
+let unregistering: Promise<void> | null = null;
+
+/** Works without a network on iOS. Android needs one, so a failure is tried again. */
+export function finishLeaving(): Promise<void> {
+  unregistering ??= push.ready
+    .then(async () => {
+      if (!push.get().leaving) return;
+      await Notifications.unregisterForNotificationsAsync();
+      push.set({ leaving: false });
+    })
+    .finally(() => {
+      unregistering = null;
+    });
+  return unregistering;
+}
+
+/** At a sign-out. The server forgets this phone with its session; here nothing more is shown, even without a network. */
+export async function leavePush() {
+  await push.ready;
+  if (!push.get().account) return;
+  push.set({ token: null, leaving: true });
+  await Notifications.dismissAllNotificationsAsync().catch(() => {});
+  keepTrying(finishLeaving);
+}
+
+/** Tells the server about this phone, when its account asked for notifications here and the token is new. */
+async function register(data?: unknown) {
+  await push.ready;
+  const account = accountId();
+  if (!account || push.get().account !== account) return;
+  await finishLeaving();
+  const token = String(data ?? (await Notifications.getDevicePushTokenAsync()).data);
+  if (token === push.get().token) return;
+  try {
+    await api.addDevice(token, Platform.OS);
+  } catch (error) {
+    if (isTemporary(error)) throw error;
+    // Refused, for example too many phones: the next launch asks again.
+    return;
+  }
+  if (accountId() === account) push.set({ token });
+}
+
+/** A new session, after a sign-in or a password change: the server removed this phone with the old one. */
+export async function registerAgain() {
+  await push.ready;
   push.set({ token: null });
-  if (token) await api.removeDevice(token, Platform.OS).catch(() => {});
+  keepTrying(() => register());
 }
 
 /**
@@ -48,22 +110,15 @@ export async function disablePush() {
  * it cannot deliver. Call it once signed in; the returned function stops it.
  */
 export function keepPushToken(): () => void {
-  const renew = async (data: unknown) => {
-    await push.ready;
-    const { token } = push.get();
-    const next = String(data);
-    // Without a token, the user never asked for notifications or turned them off.
-    if (!token || next === token) return;
-    await api.addDevice(next, Platform.OS);
-    push.set({ token: next });
+  let stop = keepTrying(() => register());
+  const subscription = Notifications.addPushTokenListener(({ data }) => {
+    stop();
+    stop = keepTrying(() => register(data));
+  });
+  return () => {
+    stop();
+    subscription.remove();
   };
-  // A failure keeps the old token here: the next launch tries again.
-  const quietly = (task: Promise<void>) => void task.catch(() => {});
-  const subscription = Notifications.addPushTokenListener(({ data }) => quietly(renew(data)));
-  quietly(push.ready.then(async () => {
-    if (push.get().token) await renew((await Notifications.getDevicePushTokenAsync()).data);
-  }));
-  return () => subscription.remove();
 }
 
 /** Opens the line or the stop named by a tapped notification. */

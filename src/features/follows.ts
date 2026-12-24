@@ -16,6 +16,8 @@ export interface Follow {
   dirty: boolean;
   /** The server does not know this line or stop any more: it stays on this device, without notifications. */
   unknown?: boolean;
+  /** The account it was copied to, or changed for. */
+  owner?: string;
 }
 
 export const DEFAULT_NOTIFY: Notify = { alerts: true, delayMinutes: 10, days: [1, 2, 3, 4, 5], from: null, to: null };
@@ -23,7 +25,14 @@ export const DEFAULT_NOTIFY: Notify = { alerts: true, delayMinutes: 10, days: [1
 export const followKey = (kind: FollowKind, id: string) => `${kind}/${id}`;
 
 /** Kept on the device. The account only holds a copy. */
-export const follows = createPersistedStore<{ items: Follow[]; removed: string[] }>('navibee.follows', { items: [], removed: [] });
+export const follows = createPersistedStore<{
+  items: Follow[];
+  removed: string[];
+  /** The last account they were copied to. */
+  account: string | null;
+}>('navibee.follows', { items: [], removed: [], account: null });
+
+const accountId = () => session.get().user?.id;
 
 export const followSync = createStore<{ state: 'idle' | 'running' | 'done' | 'full' | 'failed' }>({ state: 'idle' });
 
@@ -39,7 +48,7 @@ export function saveFollow(kind: FollowKind, id: string, name: string, notify: N
   const key = followKey(kind, id);
   follows.set(({ items, removed }) => {
     const existing = items.find((item) => item.kind === kind && item.id === id);
-    const next: Follow = { kind, id, name, notify, createdAt: existing?.createdAt ?? Math.floor(Date.now() / 1000), dirty: true };
+    const next: Follow = { kind, id, name, notify, createdAt: existing?.createdAt ?? Math.floor(Date.now() / 1000), dirty: true, owner: accountId() ?? existing?.owner };
     return {
       items: existing ? items.map((item) => (item === existing ? next : item)) : [...items, next],
       removed: removed.filter((entry) => entry !== key),
@@ -78,21 +87,37 @@ async function send(change: Promise<unknown>): Promise<Outcome> {
 
 /** Refused changes stay marked, and are tried again at the next copy. */
 async function runSync(): Promise<'done' | 'full'> {
+  const owner = accountId();
+  if (owner && follows.get().account !== owner) {
+    follows.set((state) => ({
+      items: state.items.filter((item) => !item.owner || item.owner === owner),
+      removed: state.account ? [] : state.removed,
+      account: owner,
+    }));
+  }
+  // Each request is made for the account signed in at that moment: it must still be this one.
+  const checkOwner = () => {
+    if (accountId() !== owner) throw new Error('the account changed');
+  };
   const { items, removed } = follows.get();
   const erased: string[] = [];
   for (const key of removed) {
+    checkOwner();
     const [kind, ...rest] = key.split('/');
     if ((await send(api.deleteFavorite(kind as FollowKind, rest.join('/')))) !== 'refused') erased.push(key);
   }
   const outcomes = new Map<Follow, Outcome>();
   for (const item of items) {
+    checkOwner();
     if (item.dirty) outcomes.set(item, await send(api.putFavorite(item.kind, item.id, item.notify)));
   }
+  checkOwner();
   const remote = await api.favorites();
+  checkOwner();
   follows.set((state) => {
     const settled = (item: Follow): Follow => {
       const outcome = outcomes.get(item);
-      return outcome === undefined || outcome === 'refused' || outcome === 'full' ? item : { ...item, dirty: false, unknown: outcome === 'unknown' };
+      return outcome === undefined || outcome === 'refused' || outcome === 'full' ? item : { ...item, dirty: false, unknown: outcome === 'unknown', owner };
     };
     const local = new Map(state.items.map((item) => [followKey(item.kind, item.id), settled(item)]));
     const stillRemoved = state.removed.filter((key) => !erased.includes(key));
@@ -100,7 +125,7 @@ async function runSync(): Promise<'done' | 'full'> {
       const key = followKey(favorite.kind, favorite.id);
       const known = local.get(key);
       if (stillRemoved.includes(key) || known?.dirty) continue;
-      local.set(key, { ...favorite, name: known?.name ?? '', dirty: false });
+      local.set(key, { ...favorite, name: known?.name ?? '', dirty: false, owner });
     }
     // Clean items missing from the account were removed on another device.
     const remoteKeys = new Set(remote.items.map((favorite) => followKey(favorite.kind, favorite.id)));
@@ -136,6 +161,11 @@ export function syncFollows(): Promise<void> {
       }
     });
   return running;
+}
+
+/** After the account was deleted, they belong to nobody but this device. */
+export function releaseFollows() {
+  follows.set(({ items }) => ({ items: items.map((item) => ({ ...item, owner: undefined })), account: null }));
 }
 
 /** After a new sign-in everything on the device is offered to the account. */

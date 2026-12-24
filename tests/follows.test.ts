@@ -1,8 +1,9 @@
 import { api } from '@/api';
 import { ApiError, NetworkError } from '@/api/client';
 import { session } from '@/api/session';
+import type { User } from '@/models/user';
 import type { Follow } from '@/features/follows';
-import { DEFAULT_NOTIFY, followSync, follows, markAllForSync, syncFollows } from '@/features/follows';
+import { DEFAULT_NOTIFY, followSync, follows, markAllForSync, releaseFollows, removeFollow, syncFollows } from '@/features/follows';
 
 const follow = (id: string): Follow => ({ kind: 'route', id, name: id, notify: DEFAULT_NOTIFY, createdAt: 1, dirty: true });
 const favorite = (id: string) => ({ kind: 'route' as const, id, notify: DEFAULT_NOTIFY, createdAt: 1 });
@@ -21,10 +22,12 @@ beforeEach(async () => {
   held = ['other'];
   put = jest.spyOn(api, 'putFavorite');
   jest.spyOn(api, 'favorites').mockImplementation(async () => ({ items: held.map(favorite) }));
-  session.set({ status: 'signedIn' });
-  follows.set({ items: [follow('gone'), follow('valid')], removed: [] });
+  session.set({ status: 'signedIn', user: null });
+  follows.set({ items: [follow('gone'), follow('valid')], removed: [], account: null });
 });
 afterEach(() => jest.restoreAllMocks());
+
+const signedInAs = (id: string) => session.set({ status: 'signedIn', user: { id } as User });
 
 const ids = () => follows.get().items.map(({ id }) => id);
 
@@ -53,6 +56,50 @@ describe('copy of the follows to the account', () => {
     expect(followSync.get().state).toBe('failed');
     expect(held).toContain('valid');
     expect(follows.get().items.map(({ id, dirty }) => [id, dirty])).toEqual([['gone', true], ['valid', false], ['other', false]]);
+  });
+
+  it('does not hand the follows of one account to the next one on this device', async () => {
+    refuse({});
+    signedInAs('a');
+    await syncFollows();
+    expect(ids()).toEqual(['gone', 'valid', 'other']);
+
+    session.set({ status: 'signedOut', user: null });
+    removeFollow('route', 'other');
+    follows.set(({ items }) => ({ items: [...items, follow('mine')] }));
+    held = [];
+    put.mockClear();
+    const erase = jest.spyOn(api, 'deleteFavorite').mockResolvedValue(undefined);
+    signedInAs('b');
+    markAllForSync();
+    await syncFollows();
+    expect(put.mock.calls.map(([, id]) => id)).toEqual(['mine']);
+    expect(erase).not.toHaveBeenCalled();
+    expect(ids()).toEqual(['mine']);
+  });
+
+  it('stops a copy when the account changes meanwhile', async () => {
+    signedInAs('a');
+    put.mockImplementation(async (_kind, id: string) => {
+      signedInAs('b');
+      return favorite(id);
+    });
+    const list = jest.mocked(api.favorites);
+    await syncFollows();
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(list).not.toHaveBeenCalled();
+    expect(followSync.get().state).toBe('failed');
+  });
+
+  it('gives them back to the device when the account is deleted', async () => {
+    refuse({});
+    signedInAs('a');
+    await syncFollows();
+    releaseFollows();
+    signedInAs('b');
+    markAllForSync();
+    await syncFollows();
+    expect(ids()).toEqual(['gone', 'valid', 'other']);
   });
 
   it('keeps on the device what the account has no room for, and says why', async () => {
