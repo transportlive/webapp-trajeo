@@ -15,6 +15,7 @@ import { Button, ButtonRow, LinkButton } from '@/ui/Button';
 import { DayPicker } from '@/ui/DayPicker';
 import { Field } from '@/ui/Field';
 import { LineSign } from '@/features/transit/LineSign';
+import { RouteTags } from '@/features/transit/RouteTags';
 import { SectionTitle, SwitchRow } from '@/ui/Rows';
 import { Screen } from '@/ui/Screen';
 import { Segmented } from '@/ui/Segmented';
@@ -62,9 +63,10 @@ export default function FollowRuleScreen() {
     <Screen>
       <View style={styles.header}>
         {route ? <LineSign route={route} /> : null}
-        <Txt token="bodyStrong" style={styles.grow}>
-          {route?.longName ?? ([shown?.stop, shown?.locality].filter(Boolean).join(', ') || label)}
-        </Txt>
+        <View style={styles.grow}>
+          <Txt token="bodyStrong">{route?.longName ?? ([shown?.stop, shown?.locality].filter(Boolean).join(', ') || label)}</Txt>
+          {route ? <RouteTags route={route} /> : null}
+        </View>
       </View>
 
       <SectionTitle>{strings.rule.when}</SectionTitle>

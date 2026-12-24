@@ -8,6 +8,7 @@ import { strings } from '@/i18n';
 import { kindName } from '@/lib/network';
 import { useStore } from '@/lib/store';
 import { formatClock, formatDelay, formatDuration } from '@/lib/time';
+import { walkSummary } from '@/lib/transfer';
 import { space } from '@/theme/tokens';
 import { Divider } from '@/ui/Rows';
 import { Pressy } from '@/ui/Pressy';
@@ -55,7 +56,7 @@ export const ItineraryRow = memo(function ItineraryRow({ itinerary, note, now, o
   const span = `${formatClock(itinerary.departure)} – ${formatClock(itinerary.arrival)}`;
   const duration = formatDuration(itinerary.arrival - itinerary.departure);
   const spoken = itinerary.legs
-    .map((leg) => (leg.mode === 'walk' ? strings.trip.walk(formatDuration(leg.arrival - leg.departure)) : [kindName(leg.mode), leg.carrierId && carrierNames([leg.carrierId]), strings.common.line(routes.get(leg.routeId ?? '')?.shortName ?? '?')].filter(Boolean).join(' ')))
+    .map((leg, index, legs) => (leg.mode === 'walk' ? walkSummary(legs, index) : [kindName(leg.mode), leg.carrierId && carrierNames([leg.carrierId]), strings.common.line(routes.get(leg.routeId ?? '')?.shortName ?? '?')].filter(Boolean).join(' ')))
     .join(', ');
   return (
     <View>

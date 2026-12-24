@@ -99,7 +99,7 @@ npm run export:web
 
 ## Plusieurs transporteurs (24 décembre 2026)
 
-Contrat 1.2, avec l'API de développement : le vrai serveur à quatre transporteurs n'a pas encore été essayé avec l'app.
+Contrat 1.2, avec l'API de développement. Le vrai serveur à quatre transporteurs a été essayé ensuite (voir la dernière section).
 
 - 214 tests unitaires et 35 parcours de bout en bout. Nouveaux : filtre, positions estimées, trains et voies, trajet sur deux réseaux, cinquième transporteur inconnu, transporteur muet, bloc sans retards, reprise des anciens identifiants.
 - Charge : 4 900 véhicules, pays entier à l'écran, au repos pendant 30 s : image médiane 16,7 ms, 2,7 % du fil principal, mémoire stable à 19 Mo. Processeur ralenti 4 fois : 4,5 %. Voir la section suivante pour les déplacements de la carte.
@@ -108,5 +108,13 @@ Contrat 1.2, avec l'API de développement : le vrai serveur à quatre transporte
 ## Revue de qualité (24 décembre 2026)
 
 - 247 tests unitaires et 35 parcours de bout en bout. Nouveaux : fin de session pendant un renouvellement, suivi d'une ligne retirée des horaires, copie locale abîmée, passé quitté avant sa réponse, bloc suivant du film en échec, graphique dont la période change, jeton de notification remplacé, trajet dont les lieux changent, flux d'un véhicule hors filtre, rues de la vue 3D.
-- Déplacement de la carte, 4 900 véhicules, processeur ralenti 4 fois : chaque affichage de l'écran rebranchait la carte et renvoyait tous les véhicules. Déplacement continu pendant 8 s dès l'ouverture : image médiane de 117 à 17 ms, 95e centile de 133 à 17 ms. Il reste environ une image de 100 ms par seconde, quand la liste entière est envoyée à la carte.
+- Déplacement de la carte, 4 900 véhicules, processeur ralenti 4 fois : chaque affichage de l'écran rebranchait la carte et renvoyait tous les véhicules. Déplacement continu pendant 8 s dès l'ouverture : image médiane de 117 à 17 ms, 95e centile de 133 à 17 ms. Il restait environ une image de 100 ms par seconde, quand la liste entière est envoyée à la carte : voir la section suivante.
+- Mesuré sur ce Mac, dans Brave sans interface. Aucun téléphone n'a été essayé.
+
+## Essai avec le vrai serveur (24 décembre 2026)
+
+- 281 tests unitaires et 41 parcours de bout en bout. Nouveaux : lien vers un véhicule ou un arrêt avec une carte lente, réponse du direct coupée en morceaux, changement de quai, échelle des parts à l'heure, zone demandée au serveur, lignes d'un arrêt regroupées par nom.
+- Un lien pouvait laisser la carte au niveau du pays dans deux cas : carte chargée après les véhicules, ou zone du serveur reçue après la page. Les deux ont été reproduits, puis corrigés.
+- Le serveur envoie au plus 128 véhicules par message. L'app attend la fin de la rafale (100 ms sans message, 1,5 s au plus) : la carte ne passe plus par 128 véhicules avant de revenir à 4 900.
+- Glissements à la souris pendant 9 s, pays entier, 4 900 véhicules, processeur ralenti 4 fois, médiane de trois essais avant et après : images de plus de 50 ms de 12 à 2, envois de la liste entière de 19 à 1. Une vue large demande maintenant tout le pays en une fois.
 - Mesuré sur ce Mac, dans Brave sans interface. Aucun téléphone n'a été essayé.

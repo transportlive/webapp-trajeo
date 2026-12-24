@@ -14,6 +14,7 @@ import { bboxOf, courseOf } from '@/lib/geo';
 import { formatHeadsign, formatStopName, platformText } from '@/lib/network';
 import { useStore } from '@/lib/store';
 import { formatClock, formatDuration } from '@/lib/time';
+import { walkInstruction } from '@/lib/transfer';
 import { getSignColors } from '@/theme/signColors';
 import { space } from '@/theme/tokens';
 import { usePalette, useScheme } from '@/theme/useTheme';
@@ -94,12 +95,11 @@ export default function ItineraryPage() {
       {itinerary.legs.map((leg, index) => {
         const next = itinerary.legs[index + 1];
         if (leg.mode === 'walk') {
-          const place = leg.to.name ? formatStopName(leg.to.name).stop : strings.trip.destination;
           return (
             <Fragment key={index}>
               <ListRow
                 lead={<Footprints size={24} strokeWidth={1.75} color={palette.accent} />}
-                title={strings.trip.walkTo(formatDuration(leg.arrival - leg.departure), place)}
+                title={walkInstruction(itinerary.legs, index)}
                 detail={formatClock(leg.departure)}
               />
               <Divider />

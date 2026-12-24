@@ -14,7 +14,13 @@ export function niceMax(max: number, steps: readonly number[] = [1, 2, 5, 10]): 
   return (steps.find((step) => step * power >= max) ?? 10) * power;
 }
 
-/** Same for a delay in seconds: a whole number of minutes. */
+/**
+ * Bottom of a line of shares: the ten percent below the lowest one, so that its changes can be seen.
+ * At least a fifth of the scale is kept, else a point more or less would look like a fall.
+ */
+export const shareFloor = (min: number) => Math.min(8, Math.max(0, Math.floor(min * 10 + 1e-9))) / 10;
+
+/** Like `niceMax` for a delay in seconds: a whole number of minutes. */
 export const niceMinutes = (seconds: number) => 60 * Math.max(1, niceMax(Math.ceil(seconds / 60), [1, 2, 3, 5, 10]));
 
 /** Bar with a square foot on the zero line and a rounded end, growing up or down. */

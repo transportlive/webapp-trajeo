@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { strings } from '@/i18n';
 import type { ChartMark } from '@/lib/chart';
-import { niceMax, niceMinutes } from '@/lib/chart';
+import { niceMax, niceMinutes, shareFloor } from '@/lib/chart';
 import { formatCount, formatShare, partsOf, periodShortName, valuesOf } from '@/lib/statistics';
 import type { Measure } from '@/lib/statistics';
 import { HOUR_TICKS, delayText } from '@/lib/stats';
@@ -17,8 +17,8 @@ import { Meta } from '@/ui/Txt';
 const MEASURES: Measure[] = ['onTime', 'delay', 'cancelled', 'trips'];
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 
-const looks: Record<Measure, { format: (value: number) => string; axis?: (value: number) => string; scale?: (max: number) => number }> = {
-  onTime: { format: formatShare, scale: () => 1 },
+const looks: Record<Measure, { format: (value: number) => string; axis?: (value: number) => string; scale?: (max: number) => number; floor?: (min: number) => number }> = {
+  onTime: { format: formatShare, scale: () => 1, floor: shareFloor },
   delay: { format: delayText, scale: niceMinutes },
   cancelled: { format: formatShare },
   trips: { format: formatCount, axis: (value) => value.toLocaleString('fr-BE'), scale: (max) => niceMax(max) },

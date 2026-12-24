@@ -9,6 +9,11 @@ import { motion } from '@/theme/tokens';
 /** Below this zoom there is nothing to see in 3D: go to the nearest vehicle. */
 const NEAR_ZOOM = 15;
 const TILT_MS = 700;
+/** Streets and tracks can be read from here. */
+const READABLE_ZOOM = 13.5;
+const VEHICLE_ZOOM = 14.5;
+/** Pause before another try when the map is not there yet, for those who asked for no animation. */
+const MIN_RETRY_MS = 200;
 
 interface CameraInputs {
   map: RefObject<LiveMapHandle | null>;
@@ -24,7 +29,7 @@ interface CameraInputs {
 /** Moves the camera: where a page asks, into and out of the 3D view, and along with the selected vehicle. */
 export function useMapCamera({ map, ready, selected, three, padding, reduced }: CameraInputs) {
   const cameraMs = reduced ? 0 : motion.camera;
-  const [following, setFollowing] = useState(false);
+  const [following, setFollowing] = useState(selected !== null);
   const [lastSelected, setLastSelected] = useState(selected);
   if (lastSelected !== selected) {
     setLastSelected(selected);
@@ -66,19 +71,23 @@ export function useMapCamera({ map, ready, selected, three, padding, reduced }: 
       const durationMs = reduced ? 0 : motionNow.remainingMs;
       map.current?.moveTo({ ...motionNow.target, padding, durationMs, linear: true });
     };
+    // An approach may be lost: the map was still loading, or another move came after it.
+    let arrived = false;
     let phase: 'waiting' | 'approaching' | 'sliding' = 'waiting';
     let timer: ReturnType<typeof setTimeout> | undefined;
     const approach = () => {
       const from = mapDriver.motionOf(selected);
+      phase = from ? 'approaching' : 'waiting';
       if (!from) return;
-      phase = 'approaching';
-      const zoom = mapDriver.zoom < 13.5 ? 14.5 : Math.min(mapDriver.zoom, MAX_ZOOM);
+      const zoom = mapDriver.zoom < READABLE_ZOOM ? VEHICLE_ZOOM : Math.min(mapDriver.zoom, MAX_ZOOM);
       // Flat again when the 3D view has just been left.
       map.current?.moveTo({ lat: from.lat, lon: from.lon, zoom, pitch: 0, bearing: 0, padding, durationMs: cameraMs });
       timer = setTimeout(() => {
+        arrived ||= mapDriver.zoom >= READABLE_ZOOM;
+        if (!arrived) return approach();
         phase = 'sliding';
         slide();
-      }, cameraMs + 50);
+      }, Math.max(cameraMs, MIN_RETRY_MS) + 50);
     };
     approach();
     // A page opened from a link comes before the first frame. A frame during the approach would cut its zoom short.

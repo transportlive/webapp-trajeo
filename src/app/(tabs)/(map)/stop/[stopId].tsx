@@ -8,6 +8,7 @@ import { setTripPlace } from '@/features/trip';
 import { departureKey, openDeparture, placeText } from '@/features/stops/NearbyStops';
 import { strings } from '@/i18n';
 import { useServiceNow } from '@/lib/clock';
+import { groupLines } from '@/lib/lineGroups';
 import { formatStopName, kindsText, platformText } from '@/lib/network';
 import { useResource } from '@/api/resource';
 import { useStore } from '@/lib/store';
@@ -15,9 +16,8 @@ import { space } from '@/theme/tokens';
 import { AlertList } from '@/features/transit/AlertRow';
 import { Button, ButtonRow, LinkButton } from '@/ui/Button';
 import { CarrierBadge } from '@/features/transit/CarrierBadge';
-import { Chip, chipRow } from '@/ui/Chip';
 import { FollowButton } from '@/features/transit/FollowButton';
-import { LineSign } from '@/features/transit/LineSign';
+import { LineFilter } from '@/features/transit/LineFilter';
 import { Divided, SectionTitle } from '@/ui/Rows';
 import { DepartureRow } from '@/features/transit/DepartureRow';
 import { Segmented } from '@/ui/Segmented';
@@ -28,6 +28,10 @@ import { Notice, Pending } from '@/ui/States';
 import { Meta, Txt } from '@/ui/Txt';
 
 const PAGE = 12;
+/** Passages looked through for one line: it may be far behind the others. */
+const MAX_PASSAGES = PAGE * 4;
+/** With so few lines the list is read at a glance. */
+const MAX_UNFILTERED_LINES = 4;
 /** Beyond this many platforms the choice would not fit on a phone. */
 const MAX_PLATFORM_TABS = 4;
 
@@ -35,16 +39,19 @@ export default function StopPage() {
   const { stopId } = useLocalSearchParams<{ stopId: string }>();
   const now = useServiceNow();
   const [platform, setPlatform] = useState('');
-  const [routeFilter, setRouteFilter] = useState<string | null>(null);
+  const [lineFilter, setLineFilter] = useState<string | null>(null);
   const [limit, setLimit] = useState(PAGE);
   const detail = useResource(`stop/${stopId}`, (signal) => api.stop(stopId, signal), { staleMs: 300_000 });
   const board = platform || stopId;
-  const departures = useResource(`departures/${board}/${limit}`, (signal) => api.departures(board, limit, signal), {
+  const asked = lineFilter ? MAX_PASSAGES : limit;
+  const departures = useResource(`departures/${board}/${asked}`, (signal) => api.departures(board, asked, signal), {
     staleMs: 10_000,
     pollMs: 20_000,
   });
   const position = useStore(userLocation, (state) => state.position);
   const stop = detail.data?.stop;
+
+  const groups = useMemo(() => groupLines(detail.data?.routes ?? []), [detail.data?.routes]);
 
   const scene = useMemo(
     () => ({
@@ -74,8 +81,8 @@ export default function StopPage() {
     .filter((item) => item.platform)
     .sort((a, b) => a.platform!.localeCompare(b.platform!, 'fr', { numeric: true }));
   const wheelchair = platform ? (platforms.find((item) => item.id === platform)?.wheelchair ?? 0) : stop.wheelchair;
-  const routes = detail.data!.routes;
-  const items = departures.data?.items.filter((item) => !routeFilter || item.routeId === routeFilter);
+  const wanted = groups.find((group) => group.key === lineFilter)?.ids;
+  const items = departures.data?.items.filter((item) => !wanted || wanted.includes(item.routeId));
 
   return (
     <View>
@@ -116,26 +123,15 @@ export default function StopPage() {
           ]}
         />
       ) : null}
-      {routes.length > 4 ? (
-        <View accessibilityLabel={strings.stop.filter} style={chipRow}>
-          {routes.map((route) => {
-            const active = routeFilter === route.id;
-            return (
-              <Chip key={route.id} label={`${strings.stop.filter} ${route.shortName}, ${route.longName}`} selected={active} onPress={() => setRouteFilter(active ? null : route.id)}>
-                <LineSign route={route} />
-              </Chip>
-            );
-          })}
-        </View>
-      ) : null}
+      {groups.length > MAX_UNFILTERED_LINES ? <LineFilter groups={groups} value={lineFilter} onChange={setLineFilter} /> : null}
       <Pending resource={departures} lines={5} />
-      {items?.length === 0 ? <Notice text={strings.stop.none} /> : null}
+      {items?.length === 0 ? <Notice text={wanted ? strings.stop.noneOfLine : strings.stop.none} /> : null}
       {items?.map((departure) => (
         <Divided key={departureKey(departure)}>
           <DepartureRow showSource departure={departure} now={now} onPress={openDeparture} />
         </Divided>
       ))}
-      {departures.data && departures.data.items.length >= limit && limit < PAGE * 4 ? (
+      {departures.data && departures.data.items.length >= asked && asked < MAX_PASSAGES ? (
         <LinkButton label={strings.common.more} onPress={() => setLimit(limit + PAGE)} />
       ) : null}
       <Meta style={styles.note}>

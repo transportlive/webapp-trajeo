@@ -7,7 +7,7 @@ import { carrierNames, useCarrier } from '@/features/carriers';
 import { useRoute } from '@/features/network';
 import { CountedZone, RouteDelayRow, zoneCounts } from '@/features/ZoneResults';
 import { strings } from '@/i18n';
-import { niceMinutes } from '@/lib/chart';
+import { niceMinutes, shareFloor } from '@/lib/chart';
 import { localDate } from '@/lib/brussels';
 import { formatStopName } from '@/lib/network';
 import { useResourceFor } from '@/api/resource';
@@ -96,6 +96,7 @@ function Body({ result, complete }: { result: WidgetResult; complete: boolean })
             head={days.weekly ? strings.stats.week : strings.stats.day}
             ticks={days.ticks.map(days.weekly ? formatMonth : formatIsoDay)}
             scale={wholeShare}
+            floor={shareFloor}
           />
         </>
       );

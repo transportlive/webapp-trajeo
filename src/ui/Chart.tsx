@@ -24,7 +24,7 @@ export interface ChartSeries {
  * Bars for counts, lines for measures. One axis and one ink; a second series is a dashed line that
  * serves as a reference. Every value can be read by touch, pointer, arrows, or in the table.
  */
-export function Chart({ title, kind, marks, series, format, axis = format, few, head, ticks, scale = niceMax }: {
+export function Chart({ title, kind, marks, series, format, axis = format, few, head, ticks, scale = niceMax, floor }: {
   title: string;
   kind: 'bars' | 'lines';
   marks: ChartMark[];
@@ -39,6 +39,8 @@ export function Chart({ title, kind, marks, series, format, axis = format, few, 
   /** Under the first, middle and last mark. */
   ticks: string[];
   scale?: (max: number) => number;
+  /** Bottom of the scale from the lowest value, for lines only: a bar is read from zero. */
+  floor?: (min: number) => number;
 }) {
   const palette = usePalette();
   const [width, setWidth] = useState(0);
@@ -49,9 +51,11 @@ export function Chart({ title, kind, marks, series, format, axis = format, few, 
 
   const known = series.flatMap(({ values }) => values.filter((value): value is number => value !== null));
   const top = scale(Math.max(0, ...known));
-  const bottom = Math.min(0, ...known);
   /** Only points for "too few": there is no scale to draw. */
   const scaled = known.some((value) => value !== 0);
+  const lifted = kind === 'lines' && floor !== undefined && scaled;
+  const bottom = lifted ? floor(Math.min(...known)) : Math.min(0, ...known);
+  const base = Math.max(0, bottom);
   const slot = width / Math.max(1, marks.length);
   const center = (index: number) => (index + 0.5) * slot;
   const y = (value: number) => 1 + ((top - value) / (top - bottom)) * (HEIGHT - 2);
@@ -136,7 +140,7 @@ export function Chart({ title, kind, marks, series, format, axis = format, few, 
                 <Path key={index} d={hatchPath(index * slot, slot, HEIGHT)} stroke={palette.lineControl} strokeWidth={1} fill="none" />
               ) : null,
             )}
-            {(scaled ? [top, (top + Math.max(0, bottom)) / 2] : []).map((value) => (
+            {(scaled ? [top, (top + base) / 2] : []).map((value) => (
               <Line key={value} x1={0} x2={width} y1={y(value)} y2={y(value)} stroke={palette.lineSubtle} strokeWidth={1} />
             ))}
             {picked === null ? null : <Line x1={center(picked)} x2={center(picked)} y1={0} y2={HEIGHT} stroke={palette.lineControl} strokeWidth={1} />}
@@ -204,10 +208,15 @@ export function Chart({ title, kind, marks, series, format, axis = format, few, 
                   ),
                 )
               : null}
-            <Line x1={0} x2={width} y1={y(0)} y2={y(0)} stroke={palette.lineControl} strokeWidth={1} />
+            <Line x1={0} x2={width} y1={y(base)} y2={y(base)} stroke={palette.lineControl} strokeWidth={1} />
           </Svg>
         </View>
       </View>
+      {lifted ? (
+        <Txt token="label" color="inkSecondary">
+          {axis(bottom)}
+        </Txt>
+      ) : null}
       <View style={styles.ticks}>
         {ticks.map((tick, index) => (
           <Txt key={index} token="label" color="inkSecondary">

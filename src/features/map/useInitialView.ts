@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { mapBounds, serverConfig } from '@/features/config';
 import { mapDriver } from '@/features/mapDriver';
-import { focusMap } from '@/features/mapScene';
+import { focusMap, pageOwnsCamera } from '@/features/mapScene';
 import { preferences } from '@/features/preferences';
 import type { Bbox, LatLon } from '@/lib/geo';
 import { bboxOfView } from '@/lib/visibleArea';
@@ -26,11 +26,12 @@ export function useInitialView(area: { width: number; height: number }): Initial
     else mapDriver.setView(bboxOfView(initialView.center, initialView.zoom, area.width, area.height), initialView.zoom);
   }, [initialView, ready, area]);
 
-  // The server may cover another area than the one this app was built with. A map that was moved is left alone.
+  // The server may cover another area than the one this app was built with. A map that was moved, by hand or by a page opened from a link, is left alone.
   const shown = initialView && 'bbox' in initialView ? initialView.bbox : null;
   useEffect(() => {
     if (!shown || preferences.get().lastView) return;
     return serverConfig.subscribe(() => {
+      if (pageOwnsCamera()) return;
       const wanted = mapBounds();
       if (wanted.join() !== shown.join() && mapDriver.zoom < COUNTRY_ZOOM + 1.5) focusMap({ bbox: wanted });
     });

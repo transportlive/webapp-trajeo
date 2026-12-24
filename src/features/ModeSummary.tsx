@@ -1,10 +1,9 @@
 import { StyleSheet, View } from 'react-native';
 import type { PlanLeg } from '@/models/itinerary';
 import { network } from '@/features/network';
-import { strings } from '@/i18n';
 import { kindOfRoute } from '@/lib/network';
 import { useStore } from '@/lib/store';
-import { formatDuration } from '@/lib/time';
+import { walkSummary } from '@/lib/transfer';
 import { space } from '@/theme/tokens';
 import { CarrierBadge } from '@/features/transit/CarrierBadge';
 import { LineSign } from '@/features/transit/LineSign';
@@ -24,7 +23,7 @@ export function ModeSummary({ legs }: { legs: PlanLeg[] }) {
           <View key={index} style={styles.leg}>
             {index > 0 ? <Txt color="inkSecondary">›</Txt> : null}
             {leg.mode === 'walk' ? (
-              <Txt token="meta">{strings.trip.walk(formatDuration(leg.arrival - leg.departure))}</Txt>
+              <Txt token="meta">{walkSummary(legs, index)}</Txt>
             ) : (
               <>
                 {before && before.carrierId === leg.carrierId ? null : <CarrierBadge carrierId={leg.carrierId} />}

@@ -94,6 +94,30 @@ const changed = (path, change) => (target) =>
     await route.fulfill({ status: 200, headers: CORS, json: change(await response.json()) });
   });
 
+test('a station has one filter per name of line, whatever the number of routes behind it', async () => {
+  const { page, close } = await open('/stop/sncb:Snamur', async (target) => {
+    await inBrussels(target);
+    await changed('/v1/stops/sncb%3ASnamur', (detail) => {
+      const [route] = detail.routes.filter(({ shortName }) => shortName === 'IC');
+      const more = ['IC', 'IC', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'L'].map((shortName, index) => ({ ...route, id: `sncb:x${index}`, shortName, longName: `A -- ${index}` }));
+      return { ...detail, routes: [...detail.routes, ...more] };
+    })(target);
+  });
+  const chips = page.getByRole('button', { name: /^Filtrer par ligne/ });
+  await chips.first().waitFor();
+  assert.equal(await chips.count(), 6);
+  await page.getByRole('button', { name: /^Voir toutes les lignes/ }).click();
+  assert.ok((await chips.count()) >= 8);
+  const intercity = page.getByRole('button', { name: /^Filtrer par ligne : Ligne IC/ });
+  assert.equal(await intercity.count(), 1);
+  await intercity.click();
+  await page.getByRole('button', { name: /^Ligne IC, vers/ }).first().waitFor();
+  assert.equal(await page.getByRole('button', { name: /^Ligne (?!IC)[^,]+, vers/ }).count(), 0);
+  await page.getByRole('button', { name: /^Filtrer par ligne : Ligne S6/ }).click();
+  await page.getByText(/pas dans les prochains passages/).waitFor();
+  await close();
+});
+
 test('a fifth carrier appears without a change of the app', async () => {
   const fifth = {
     id: 'valbus', name: 'Val Bus', shortName: 'VAL', color: null, textColor: null, region: 'Hautes Fagnes', kinds: ['bus'], website: 'https://example.org', languages: ['fr'],

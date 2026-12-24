@@ -37,6 +37,16 @@ export function bboxContains(outer: Bbox, inner: Bbox): boolean {
   return outer[0] <= inner[0] && outer[1] <= inner[1] && outer[2] >= inner[2] && outer[3] >= inner[3];
 }
 
+/** The part of `box` inside `limits`. Without a common part, its sides are reversed and its area is zero. */
+export const clipBbox = (box: Bbox, limits: Bbox): Bbox => [
+  Math.max(box[0], limits[0]),
+  Math.max(box[1], limits[1]),
+  Math.min(box[2], limits[2]),
+  Math.min(box[3], limits[3]),
+];
+
+export const joinBbox = (a: Bbox, b: Bbox): Bbox => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
+
 export function bboxArea([west, south, east, north]: Bbox): number {
   return Math.max(0, east - west) * Math.max(0, north - south);
 }

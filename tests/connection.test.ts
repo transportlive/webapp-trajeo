@@ -60,6 +60,29 @@ describe('LiveConnection', () => {
     expect(FakeSocket.all[0].sent).toHaveLength(1);
   });
 
+  it('takes the whole area at once for a view of the country, and nothing more while it moves', () => {
+    FakeSocket.all = [];
+    const createSocket = () => new FakeSocket() as unknown as WebSocket;
+    const connection = new LiveConnection({ url: 'ws://x', bounds: () => [2, 49, 6, 52], onFrame: jest.fn(), onState: jest.fn(), createSocket });
+    connection.start();
+    const [socket] = FakeSocket.all;
+    socket.open();
+    const look = (bbox: Bbox) => {
+      connection.setView(bbox);
+      jest.advanceTimersByTime(400);
+      return socket.sent.length;
+    };
+    expect(look([3, 49, 5, 52])).toBe(1);
+    const [west, south, east, north] = (JSON.parse(socket.sent[0]) as { bbox: Bbox }).bbox;
+    expect(west <= 2 && south <= 49 && east >= 6 && north >= 52).toBe(true);
+    // Far over the border, where nothing runs.
+    expect(look([5, 50, 9, 54])).toBe(1);
+    expect(look([0, 47, 3, 50])).toBe(1);
+    // A town is asked for alone.
+    expect(look([4.3, 50.8, 4.4, 50.9])).toBe(2);
+    expect((JSON.parse(socket.sent[1]) as { bbox: Bbox }).bbox[0]).toBeGreaterThan(4);
+  });
+
   it('reconnects with a delay and subscribes again', () => {
     const { connection, onState } = setup();
     connection.start();

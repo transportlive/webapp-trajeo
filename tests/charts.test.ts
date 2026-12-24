@@ -1,4 +1,4 @@
-import { barPath, hatchPath, niceMax, niceMinutes, segments } from '@/lib/chart';
+import { barPath, hatchPath, niceMax, niceMinutes, segments, shareFloor } from '@/lib/chart';
 import { coverageText, dayMarks, hourMarks, shareMarks } from '@/lib/stats';
 import type { DayCount } from '@/models/history';
 
@@ -54,6 +54,9 @@ describe('charts', () => {
   it('never rounds a partial recording up to a whole one', () => {
     expect(coverageText({ from: 0, to: 1, observedShare: 0.994 })).toMatch(/^99/);
     expect(coverageText({ from: 0, to: 1, observedShare: 0 })).toMatch(/Rien n’a été enregistré/);
+  });
+  it('starts a line of shares just below its lowest point', () => {
+    expect([0.97, 0.72, 0.7, 0.58, 0.04].map(shareFloor)).toEqual([0.8, 0.7, 0.7, 0.5, 0]);
   });
   it('has round axes, holes in lines, and no bar for zero', () => {
     expect([niceMax(0), niceMax(3), niceMax(41), niceMinutes(400)]).toEqual([1, 5, 50, 600]);

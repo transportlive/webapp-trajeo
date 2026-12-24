@@ -186,6 +186,9 @@ export const map = {
     go: 'Aller à cet arrêt',
     lines: 'Lignes à cet arrêt',
     filter: 'Filtrer par ligne',
+    courses: (count: number) => `${count} parcours`,
+    allLines: (count: number) => `Voir toutes les lignes (${count})`,
+    noneOfLine: 'Cette ligne n’est pas dans les prochains passages.',
     accessible: {
       0: 'Accessibilité non renseignée',
       1: 'Quai accessible',

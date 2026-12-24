@@ -27,6 +27,8 @@ export const trips = {
     transfers: (count: number) => plural(count, 'changement', 'changements'),
     walk: (duration: string) => `marche ${duration}`,
     walkTo: (duration: string, place: string) => `Marcher ${duration} jusqu’à ${place}`,
+    changePlatform: (platform: string | null) => (platform ? `Changer de quai : ${platform}` : 'Changer de quai'),
+    changePlatformShort: (platform: string | null) => (platform ? `changer de quai (${platform})` : 'changer de quai'),
     destination: 'la destination',
     ride: (count: number, stop: string) => `${plural(count, 'arrêt', 'arrêts')} · descendre à ${stop}`,
     arrival: 'Arrivée',

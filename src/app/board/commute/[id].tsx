@@ -6,9 +6,10 @@ import type { Commute } from '@/models/commute';
 import { useCommutes } from '@/features/board';
 import { goBack } from '@/features/navigation';
 import { picked } from '@/features/picker';
-import { network } from '@/features/network';
+import { groupText } from '@/features/transit/LineFilter';
 import { strings } from '@/i18n';
 import { parseTime } from '@/lib/brussels';
+import { groupLines } from '@/lib/lineGroups';
 import { formatStopName } from '@/lib/network';
 import { useResourceFor } from '@/api/resource';
 import { useStore } from '@/lib/store';
@@ -20,6 +21,9 @@ import { CheckRow, Divider, ListRow, SectionTitle } from '@/ui/Rows';
 import { Screen } from '@/ui/Screen';
 import { ErrorNotice, Notice, Skeleton } from '@/ui/States';
 import { Meta, Txt } from '@/ui/Txt';
+
+/** Limit of the server. One name may stand for a hundred routes of a railway. */
+const MAX_ROUTES = 20;
 
 const twoDigits = (time: string) => time.trim().replace(/[h.]/, ':').padStart(5, '0');
 const stationName = (name: string | undefined) => {
@@ -47,7 +51,6 @@ function CommuteForm({ known, onSave, onDelete }: {
 }) {
   useEffect(() => picked.set({ route: null, stop: null, stopTo: null }), []);
   const answer = useStore(picked, (state) => state);
-  const byId = useStore(network, (state) => state.byId);
   const fromId = answer.stop?.id ?? known?.fromStopId ?? null;
   const toId = answer.stopTo?.id ?? known?.toStopId ?? null;
   const start = useStation(fromId);
@@ -64,6 +67,9 @@ function CommuteForm({ known, onSave, onDelete }: {
   const timeError = opens === null || closes === null ? strings.rule.invalidTime : closes <= opens ? strings.commute.invalidOrder : null;
   const same = fromId !== null && fromId === toId;
   const shared = (start.data?.routes ?? []).filter((route) => end.data?.routes.some((other) => other.id === route.id));
+
+  const chosen = shared.length ? routeIds.filter((routeId) => shared.some((route) => route.id === routeId)) : routeIds;
+  const tooMany = chosen.length > MAX_ROUTES;
 
   const run = async (action: () => Promise<unknown>) => {
     setBusy(true);
@@ -84,7 +90,7 @@ function CommuteForm({ known, onSave, onDelete }: {
         fromStopId: fromId,
         toStopId: toId,
         // Lines that do not link the two stops any more are dropped.
-        routeIds: shared.length ? routeIds.filter((routeId) => shared.some((route) => route.id === routeId)) : routeIds,
+        routeIds: chosen,
         days,
         between: [twoDigits(between[0]), twoDigits(between[1])],
       }),
@@ -114,14 +120,18 @@ function CommuteForm({ known, onSave, onDelete }: {
         <>
           <SectionTitle>{strings.commute.lines}</SectionTitle>
           <CheckRow label={strings.commute.linesAll} checked={routeIds.length === 0} onChange={() => setRouteIds([])} />
-          {shared.map((route) => (
+          {groupLines(shared).map((group) => (
             <CheckRow
-              key={route.id}
-              label={`${strings.common.line(route.shortName)}, ${byId.get(route.id)?.longName ?? route.longName}`}
-              checked={routeIds.includes(route.id)}
-              onChange={(checked) => setRouteIds(checked ? [...routeIds, route.id] : routeIds.filter((item) => item !== route.id))}
+              key={group.key}
+              label={groupText(group)}
+              checked={group.ids.some((routeId) => routeIds.includes(routeId))}
+              onChange={(checked) => {
+                const others = routeIds.filter((routeId) => !group.ids.includes(routeId));
+                setRouteIds(checked ? [...others, ...group.ids] : others);
+              }}
             />
           ))}
+          {tooMany ? <Txt color="danger">{strings.commute.tooManyLines}</Txt> : null}
         </>
       ) : null}
 
@@ -145,7 +155,7 @@ function CommuteForm({ known, onSave, onDelete }: {
         label={strings.common.save}
         kind="primary"
         busy={busy}
-        disabled={!name.trim() || !fromId || !toId || same || days.length === 0 || timeError !== null}
+        disabled={!name.trim() || !fromId || !toId || same || days.length === 0 || tooMany || timeError !== null}
         onPress={() => void submit()}
       />
       {onDelete && known ? (

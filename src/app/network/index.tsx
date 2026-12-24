@@ -63,8 +63,9 @@ export default function NetworkScreen() {
             </Txt>
             <Txt token="heading">
               {strings.network.running(data.vehicles).replace(/^[\d\s.,\u202f\u00a0]+/, '')}
-              {percent === null ? '' : `, ${strings.network.onTime(percent, formatClock(data.feedTime))}`}
+              {` ${strings.network.at(formatClock(data.feedTime))}`}
             </Txt>
+            {percent === null ? null : <Txt>{strings.network.onTime(percent)}</Txt>}
           </View>
           <View style={styles.table}>
             {states.map(({ label, value }) => (

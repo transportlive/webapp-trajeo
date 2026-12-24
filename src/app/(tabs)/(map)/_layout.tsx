@@ -31,6 +31,10 @@ import { signScaleFor, useLayout, usePalette, useReducedMotion, useScheme } from
 import { Sheet, SheetContext, SheetScroll, sheetHeights } from '@/ui/Sheet';
 import type { SheetLevel } from '@/ui/Sheet';
 
+/** Pages that go with the map leave it most of the screen. */
+const openingLevel = (pathname: string): SheetLevel =>
+  pathname === '/' || pathname.startsWith('/vehicle') || pathname === '/past' || pathname === '/film' ? 'peek' : 'half';
+
 export default function MapLayout() {
   const palette = usePalette();
   const scheme = useScheme();
@@ -49,7 +53,7 @@ export default function MapLayout() {
 
   const [area, setArea] = useState({ width: 0, height: 0 });
   const [peek, setPeek] = useState(180);
-  const [level, setLevel] = useState<SheetLevel>('peek');
+  const [level, setLevel] = useState<SheetLevel>(() => openingLevel(pathname));
   const [view, setView] = useState<MapView | null>(null);
   const [choice, setChoice] = useState<Choice | null>(null);
   const choosePoint = useCallback((point: LatLon & { name?: string }) => {
@@ -89,7 +93,7 @@ export default function MapLayout() {
     setLastPath(pathname);
     const opened = pathname === '/' ? wanted : null;
     setChoice(opened && { kind: 'point', point: opened });
-    setLevel(opened ? 'half' : pathname === '/' || pathname.startsWith('/vehicle') || pathname === '/past' || pathname === '/film' ? 'peek' : 'half');
+    setLevel(opened ? 'half' : openingLevel(pathname));
   }
 
   // The greeting goes away with the first thing opened.

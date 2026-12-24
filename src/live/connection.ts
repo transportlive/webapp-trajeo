@@ -1,4 +1,4 @@
-import { bboxArea, bboxContains, coarseBbox, padBbox } from '@/lib/geo';
+import { bboxArea, bboxContains, clipBbox, coarseBbox, joinBbox, padBbox } from '@/lib/geo';
 import type { Bbox } from '@/lib/geo';
 import type { NetworkFilter } from '@/lib/networkFilter';
 import { NO_FILTER, sameFilter } from '@/lib/networkFilter';
@@ -9,6 +9,8 @@ export type LiveState = 'idle' | 'connecting' | 'open' | 'waiting';
 
 export interface LiveConnectionOptions {
   url: string;
+  /** Where the vehicles are. Nothing is asked for a view that only leaves this area. */
+  bounds?: () => Bbox;
   onFrame: (frame: LiveFrame) => void;
   onState: (state: LiveState) => void;
   createSocket?: (url: string) => WebSocket;
@@ -24,6 +26,10 @@ const SUBSCRIBE_DEBOUNCE_MS = 300;
 /** The upstream refreshes every 15 to 30 s: this long without a frame means a dead socket. */
 const SILENCE_MS = 100_000;
 const VIEW_PADDING = 0.3;
+/** Lines cross the border. */
+const BORDER_PADDING = 0.1;
+/** A view that needs this share of the whole takes it all: moving the map then costs nothing more. */
+const WHOLE_SHARE = 0.4;
 
 /** Exponential backoff with full jitter, so that clients do not return all at once. */
 export function reconnectDelay(attempt: number, random: () => number): number {
@@ -66,9 +72,13 @@ export class LiveConnection {
    */
   setView(view: Bbox, routes: string[] | null = null, filter: NetworkFilter = NO_FILTER) {
     const same = (routes ?? []).join() === (this.routes ?? []).join() && sameFilter(filter, this.filter);
-    const covered = this.area && bboxContains(this.area, view) && bboxArea(this.area) < bboxArea(view) * 12;
+    const whole = this.options.bounds ? padBbox(this.options.bounds(), BORDER_PADDING) : null;
+    const seen = whole ? clipBbox(view, whole) : view;
+    const covered = this.area && bboxContains(this.area, seen) && bboxArea(this.area) < bboxArea(view) * 12;
     if (same && covered) return;
-    this.area = padBbox(view, VIEW_PADDING);
+    const padded = padBbox(view, VIEW_PADDING);
+    const wide = whole && bboxArea(clipBbox(padded, whole)) >= bboxArea(whole) * WHOLE_SHARE;
+    this.area = wide ? joinBbox(padded, whole) : padded;
     this.routes = routes;
     this.filter = filter;
     if (this.subscribeTimer) clearTimeout(this.subscribeTimer);

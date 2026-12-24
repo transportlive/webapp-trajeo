@@ -8,7 +8,7 @@ import type { Vehicle } from '@/models/vehicle';
 import { describeDays, follows, followSync, removeFollow, saveFollow } from '@/features/follows';
 import type { Follow } from '@/features/follows';
 import { openLine, openStop } from '@/features/navigation';
-import { network } from '@/features/network';
+import { network, useSharedNumber } from '@/features/network';
 import { openDeparture } from '@/features/stops/NearbyStops';
 import { strings } from '@/i18n';
 import { useServiceNow } from '@/lib/clock';
@@ -43,6 +43,7 @@ const windowText = ({ notify, unknown }: Follow) =>
 
 function FollowedLine({ follow, vehicles, onRemove }: { follow: Follow; vehicles: Vehicle[] | undefined; onRemove: () => void }) {
   const route = useStore(network, (state) => state.byId.get(follow.id));
+  const area = useSharedNumber(route) > 1 ? route?.area : null;
   const own = vehicles?.filter((vehicle) => vehicle.routeId === follow.id);
   return (
     <View style={styles.item}>
@@ -50,7 +51,7 @@ function FollowedLine({ follow, vehicles, onRemove }: { follow: Follow; vehicles
         <ListRow
           lead={<LineSign route={route ?? { shortName: follow.name.split(' · ')[0] || '?', color: null }} />}
           title={route?.longName ?? follow.name}
-          detail={`${lineState(own)}\n${windowText(follow)}`}
+          detail={[area, lineState(own), windowText(follow)].filter(Boolean).join('\n')}
           onPress={() => openLine(follow.id)}
           chevron={false}
           actions={[

@@ -209,6 +209,7 @@ export const insights = {
     choose: 'Choisir un arrêt',
     lines: 'Lignes',
     linesAll: 'Toutes les lignes entre ces deux arrêts',
+    tooManyLines: 'Ce choix compte trop de parcours. Prenez moins de lignes, ou toutes.',
     days: 'Jours',
     between: 'Entre',
     and: 'et',
@@ -221,9 +222,10 @@ export const insights = {
   network: {
     title: 'État des réseaux',
     running: (count: number) => plural(count, 'véhicule roule', 'véhicules roulent'),
-    onTime: (percent: number, time: string) => `dont ${percent} % à l’heure, à ${time}`,
+    at: (time: string) => `à ${time}`,
+    onTime: (percent: number) => `Parmi les courses dont le retard est connu, ${percent} % sont à l’heure.`,
     measured: (count: number, seconds: number) =>
-      `« À l’heure » : moins de ${Math.round(seconds / 60)} min de retard et moins de 1 min d’avance. Mesuré sur ${plural(count, 'course', 'courses')} dont le retard est connu.`,
+      `« À l’heure » : moins de ${Math.round(seconds / 60)} min de retard et moins de 1 min d’avance. Retard connu pour ${plural(count, 'course', 'courses')}.`,
     table: { state: 'État', count: 'Courses', onTime: "À l’heure", late: 'En retard', early: 'En avance', cancelled: 'Supprimées', routes: 'Lignes actives' },
     understand: 'Comprendre',
     steps: ['Le véhicule envoie sa position', 'Son transporteur la publie', `${APP_NAME} la compare à l’horaire`, 'Votre carte se met à jour'] as const,

@@ -167,3 +167,28 @@ test('an unknown bus is named so, and a rider can tell its type', async () => {
   assert.equal(body.value, 'articulated');
   await close();
 });
+
+test('a link brings the map close to its vehicle or stop, even when the map is slow to load', async () => {
+  const { handle } = await anyVehicle();
+  const stop = (await fetch(`${API}/v1/search?q=namur`).then((response) => response.json())).stops[0];
+  for (const [path, zoom] of [[`/vehicle/${handle}`, 14], [`/stop/${encodeURIComponent(stop.id)}`, 15.5]]) {
+    const { page, close } = await open(path, async (target) => {
+      // The library arrives after the vehicles, and the area of the server last.
+      await target.route(/maplibre[^/]*\.js/, async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 1_500));
+        await route.continue();
+      });
+      await target.route(`${API}/v1/config`, async (route) => {
+        const response = await route.fetch();
+        const json = await response.json();
+        await new Promise((resolve) => setTimeout(resolve, 2_500));
+        await route.fulfill({ response, json: { ...json, map: { ...json.map, bounds: [2, 49, 7, 52] } } });
+      });
+    });
+    const shown = () => page.evaluate(() => JSON.parse(localStorage.getItem('navibee.preferences') ?? '{}').lastView?.zoom ?? 0);
+    await until(async () => (await shown()) >= zoom, `${path} stays far away`);
+    await page.waitForTimeout(2_000);
+    assert.ok((await shown()) >= zoom, `${path} went back to the country`);
+    await close();
+  }
+});

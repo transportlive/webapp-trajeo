@@ -41,12 +41,17 @@ export type CameraTarget = { bbox: Bbox } | ({ zoom?: number } & LatLon);
 
 let execute: ((target: CameraTarget) => void) | null = null;
 let waiting: CameraTarget | null = null;
+let moved = false;
 
 /** Moves the map, leaving room for the sheet. Kept until the map is ready. */
 export function focusMap(target: CameraTarget) {
+  moved = true;
   if (execute) execute(target);
   else waiting = target;
 }
+
+/** True once a page chose what the map shows: nothing else may choose for it. */
+export const pageOwnsCamera = () => moved || scene.get().selectedVehicle !== null;
 
 export function registerCamera(run: ((target: CameraTarget) => void) | null) {
   execute = run;

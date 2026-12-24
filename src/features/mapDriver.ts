@@ -1,7 +1,7 @@
 import type { FeatureCollection } from 'geojson';
 import { api } from '@/api';
 import { LIVE_URL, UPDATE_3D_MS } from '@/config';
-import { loadConfig } from '@/features/config';
+import { loadConfig, mapBounds } from '@/features/config';
 import { loadRoutes, network } from '@/features/network';
 import { view3d } from '@/features/view3d';
 import { inBackground, onAppState } from '@/lib/appActive';
@@ -15,6 +15,7 @@ import type { Rect } from '@/lib/visibleArea';
 import { sightTest, tiltedSightTest } from '@/lib/visibleArea';
 import { createStore } from '@/lib/store';
 import { delayState, freshnessOf } from '@/lib/time';
+import { FrameBatch } from '@/live/batch';
 import type { LiveState } from '@/live/connection';
 import { LiveConnection } from '@/live/connection';
 import type { FeatureContext } from '@/live/features';
@@ -112,10 +113,13 @@ class MapDriver {
     onlyRoutes: null,
     filter: NO_FILTER,
   };
+  private readonly batch = new FrameBatch((frame) => this.receive(frame));
   private readonly connection = new LiveConnection({
     url: LIVE_URL,
-    onFrame: (frame) => this.receive(frame),
+    bounds: mapBounds,
+    onFrame: (frame) => this.batch.add(frame),
     onState: (state) => {
+      if (state !== 'open') this.batch.drop();
       liveStatus.set({ state });
       if (state === 'open') connectivity.set({ offline: false });
       // Route indexes belong to one version of the network: check it on each connection.

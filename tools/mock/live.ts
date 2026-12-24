@@ -25,6 +25,8 @@ export function vehiclesAt(time: number, bbox: Bbox | null, wanted: Set<string> 
 
 const toRecord = (vehicle: ReturnType<typeof vehiclesAt>[number]): VehicleRecord => (V11 ? vehicle : { ...vehicle, body: 'unknown' });
 
+const MAX_VEHICLES = 128;
+
 interface Client {
   bbox: Bbox;
   routes: Set<string> | null;
@@ -44,7 +46,11 @@ function sendFrame(socket: WebSocket, client: Client, kind: LiveFrame['kind']) {
   });
   const removed = kind === 'delta' ? [...client.sent.keys()].filter((handle) => !present.has(handle)) : [];
   for (const handle of [...client.sent.keys()]) if (!present.has(handle)) client.sent.delete(handle);
-  socket.send(encodeFrame({ kind, feedTime: feedTime(), vehicles: changed, removed }));
+  // Like the server: what does not fit in one message follows at once in deltas.
+  for (let at = 0; at === 0 || at < changed.length; at += MAX_VEHICLES) {
+    const vehicles = changed.slice(at, at + MAX_VEHICLES);
+    socket.send(encodeFrame({ kind: at ? 'delta' : kind, feedTime: feedTime(), vehicles, removed: at ? [] : removed }));
+  }
 }
 
 export function vehicleDetail(handle: number) {
