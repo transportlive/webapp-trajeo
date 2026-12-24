@@ -30,7 +30,7 @@ export const follows = createPersistedStore<{
   removed: string[];
   /** The last account they were copied to. */
   account: string | null;
-}>('navibee.follows', { items: [], removed: [], account: null });
+}>('trajeo.follows', { items: [], removed: [], account: null });
 
 const accountId = () => session.get().user?.id;
 

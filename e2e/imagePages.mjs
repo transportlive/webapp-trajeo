@@ -1,0 +1,80 @@
+/** What a search engine gets from the web image, with a small server in the place of the API. Called by image.mjs. */
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { until } from './browser.mjs';
+
+const SITE = 'https://site.example.org';
+const POLICY = "default-src 'none'; style-src 'sha256-test'";
+
+export const REFUSED = [
+  'SITE_URL=http://site.example.org',
+  'SITE_URL=https://site.example.org/',
+  'SITE_URL=https://user@site.example.org',
+  'SITE_URL=https://site.example.org"><script>',
+  'PAGES_URL=http://backend:8080/pages',
+  "PAGES_URL=http://backend:8080; return 200 'x'",
+].map((setting) => ['API_URL=https://api.example.org', setting]).concat([['API_URL=https://site.example.org/api', `SITE_URL=${SITE}`]]);
+
+/** Without SITE_URL. */
+export async function checkClosed(base) {
+  const robots = async (path) => (await fetch(base + path)).headers.get('x-robots-tag');
+  for (const path of ['/', '/stop/any', '/account', '/fr/']) assert.equal(await robots(path), 'noindex', path);
+  assert.match(await (await fetch(`${base}/robots.txt`)).text(), /^User-agent: \*\nDisallow: \/$/m);
+  assert.doesNotMatch(await (await fetch(base)).text(), /canonical|og:url/);
+}
+
+export async function checkPublic(image, docker, hardened) {
+  const asked = [];
+  const server = createServer((request, response) => {
+    asked.push(request);
+    const isFound = request.url !== '/pages/fr/none';
+    response.writeHead(isFound ? 200 : 404, { 'content-type': 'text/html', 'cache-control': 'max-age=60', 'content-security-policy': POLICY, 'x-frame-options': 'DENY', ...(!isFound && { 'x-robots-tag': 'noindex' }) });
+    response.end(`page of ${request.url}`);
+  });
+  await new Promise((resolve) => server.listen(0, '0.0.0.0', resolve));
+  const settings = ['API_URL=https://site.example.org/api', `SITE_URL=${SITE}`, `PAGES_URL=http://host.docker.internal:${server.address().port}`];
+  let container;
+  try {
+    container = docker('run', '-d', ...hardened, '--add-host', 'host.docker.internal:host-gateway', ...settings.flatMap((setting) => ['-e', setting]), '-p', '127.0.0.1::8080', image);
+    const base = `http://localhost:${docker('port', container, '8080/tcp').split(':').pop()}`;
+    await until(() => fetch(`${base}/healthz`).then((response) => response.ok, () => false), 'the public site');
+    const get = async (path) => {
+      const response = await fetch(base + path, { headers: { cookie: 'private=1', authorization: 'Bearer none' } });
+      return { status: response.status, headers: response.headers, robots: response.headers.get('x-robots-tag'), text: await response.text() };
+    };
+
+    const home = await get('/');
+    assert.equal(home.robots, null);
+    assert.equal(home.text.match(/<title>/g).length, 1);
+    assert.equal(home.text.match(/<h1>/g).length, 1);
+    assert.ok(home.text.includes(`<link rel="canonical" href="${SITE}/" />`) && !home.text.includes('@SITE@') && !home.text.includes('@APP@'));
+    assert.match(home.headers.get('content-security-policy'), /connect-src 'self' https:\/\/site\.example\.org\/api\/ wss:\/\/site\.example\.org\/api\/ /);
+    for (const path of ['/stop/any', '/account', '/photos/mine', '/search?q=x', '/legal/mentions']) {
+      const screen = await get(path);
+      assert.deepEqual([screen.status, screen.robots], [200, 'noindex'], path);
+      assert.doesNotMatch(screen.text, /canonical|id="intro"/);
+    }
+    for (const path of ['/unknown', '/FR/', '/pages/fr/', '/api/v1/me', '/home.html', '/wp-login.php']) assert.equal((await get(path)).status, 404, path);
+    for (const path of ['/share.jpg', '/logo-64.png', '/favicon.ico']) assert.deepEqual([(await get(path)).status, (await get(path)).robots], [200, null], path);
+
+    asked.length = 0;
+    const page = await get('/fr/ville/namur?utm=1');
+    assert.deepEqual([page.status, page.text, page.robots], [200, 'page of /pages/fr/ville/namur', null]);
+    assert.equal(page.headers.get('content-security-policy'), POLICY, 'one policy: that of the page');
+    assert.equal(page.headers.get('x-frame-options'), 'DENY', 'once');
+    await get('/fr/ville/namur?utm=2');
+    assert.equal(asked.length, 1, 'kept, whatever the query');
+    assert.ok(!('cookie' in asked[0].headers) && !('authorization' in asked[0].headers) && !('x-forwarded-for' in asked[0].headers));
+    const missing = await get('/fr/none');
+    assert.deepEqual([missing.status, missing.robots], [404, 'noindex']);
+    for (const path of ['/robots.txt', '/sitemap.xml', '/sitemaps/general.xml', '/llms.txt', '/nl/', '/en']) assert.equal((await get(path)).text, `page of /pages${path}`);
+
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+    assert.equal((await get('/nl/stad/gent')).status, 503);
+    assert.equal((await get('/fr/ville/namur')).status, 200, 'what was read stays');
+  } finally {
+    server.close();
+    if (container) docker('rm', '-f', container);
+  }
+}

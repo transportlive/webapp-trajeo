@@ -6,7 +6,7 @@ import { endedTokens, secureToken } from '@/lib/secureToken';
 
 jest.mock('@/lib/secureToken', () => jest.requireActual('@/lib/secureToken.web'));
 
-beforeEach(() => AsyncStorage.setItem('navibee.installed', '1'));
+beforeEach(() => AsyncStorage.setItem('trajeo.installed', '1'));
 
 const user = { id: 'u', email: 'a@example.test', displayName: 'A', role: 'user', createdAt: 0, termsVersion: 'x', gamification: true };
 const newSession = (name: string) => ({ accessToken: `access-${name}`, refreshToken: `refresh-${name}`, expiresIn: 900, user });
@@ -116,7 +116,7 @@ describe('account', () => {
   });
 
   it('does not come back with an app that was removed and installed again', async () => {
-    await AsyncStorage.removeItem('navibee.installed');
+    await AsyncStorage.removeItem('trajeo.installed');
     await secureToken.write('refresh-before');
     answer = () => ({ status: 204 });
     expect(await restoreSession()).toBe(true);

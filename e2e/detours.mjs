@@ -37,7 +37,7 @@ test('the page of a line marks the stops, and tells when all is normal again', a
 test('the map asks for detours only while they are wanted', async () => {
   const asked = (requests) => requests.filter((url) => /\/v1\/detours\?.*bbox=/.test(url)).length;
   const view = { center: { lat: 50.4669, lon: 4.8675 }, zoom: 13 };
-  const start = (showDetours) => (target) => target.addInitScript((value) => localStorage.setItem('navibee.preferences', value), JSON.stringify({ welcomed: true, lastView: view, showDetours }));
+  const start = (showDetours) => (target) => target.addInitScript((value) => localStorage.setItem('trajeo.preferences', value), JSON.stringify({ welcomed: true, lastView: view, showDetours }));
   const on = await open('/', start(true));
   await until(async () => asked(on.requests) > 0, 'a request for the detours around');
   await on.close();

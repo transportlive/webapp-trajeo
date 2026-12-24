@@ -1,6 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 
-const KEY = 'navibee.deviceId';
+const KEY = 'trajeo.deviceId';
 
 /** Kept in the secure storage of the phone: with it, a known device is not slowed down at sign-in. */
 export const deviceIdStore = {

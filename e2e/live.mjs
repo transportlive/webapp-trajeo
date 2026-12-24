@@ -71,7 +71,7 @@ test('a link made to block the decoding opens like another', async () => {
 test('a link to a stop brings the map there', async () => {
   const { stops } = await fetch(`${API}/v1/search?q=gare`).then((response) => response.json());
   const { page, close } = await open(`/stop/${stops[0].id}`);
-  const zoom = () => page.evaluate(() => JSON.parse(localStorage.getItem('navibee.preferences') ?? '{}').lastView?.zoom ?? 0);
+  const zoom = () => page.evaluate(() => JSON.parse(localStorage.getItem('trajeo.preferences') ?? '{}').lastView?.zoom ?? 0);
   await until(async () => (await zoom()) > 14, 'the map stays far away');
   await close();
 });
@@ -195,7 +195,7 @@ test('a link brings the map close to its vehicle or stop, even when the map is s
         await route.fulfill({ response, json: { ...json, map: { ...json.map, bounds: [2, 49, 7, 52] } } });
       });
     });
-    const shown = () => page.evaluate(() => JSON.parse(localStorage.getItem('navibee.preferences') ?? '{}').lastView?.zoom ?? 0);
+    const shown = () => page.evaluate(() => JSON.parse(localStorage.getItem('trajeo.preferences') ?? '{}').lastView?.zoom ?? 0);
     await until(async () => (await shown()) >= zoom, `${path} stays far away`);
     await page.waitForTimeout(2_000);
     assert.ok((await shown()) >= zoom, `${path} went back to the country`);

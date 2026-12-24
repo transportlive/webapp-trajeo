@@ -29,19 +29,19 @@ test('a token is made, copied, shown once and revoked', async () => {
   await page.getByText('Mot de passe actuel incorrect.').waitFor();
   await field.fill(password);
   await create.click();
-  const secret = page.getByText(/^nvb_[\w-]{43}$/);
+  const secret = page.getByText(/^trj_[\w-]{43}$/);
   const token = await secret.innerText();
   await page.getByRole('button', { name: 'Copier le jeton' }).click();
   await page.getByText('Copié.').waitFor();
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), token);
   const kept = await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }, document.cookie, location.href, history.state]));
-  assert.ok(!kept.includes('nvb_'));
-  assert.ok(!requests.some((url) => url.includes('nvb_')));
+  assert.ok(!kept.includes('trj_'));
+  assert.ok(!requests.some((url) => url.includes('trj_')));
   // Leaving the screen is enough to forget it.
   await page.getByRole('button', { name: 'Retour' }).last().click();
   await secret.waitFor({ state: 'detached' });
   await page.getByRole('button', { name: 'Gérer mes jetons' }).click();
-  await page.getByText(/^Commence par nvb_/).waitFor();
+  await page.getByText(/^Commence par trj_/).waitFor();
   assert.equal(await secret.count(), 0);
   await page.getByRole('button', { name: 'Révoquer « Essai »' }).click();
   await page.getByRole('button', { name: 'Révoquer', exact: true }).click();

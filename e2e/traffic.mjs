@@ -23,7 +23,7 @@ test('the traffic layer is off, is asked for once switched on, and is remembered
   const { page, errors, requests, close } = await open('/', (target) =>
     target.addInitScript(() => {
       const view = { center: { lat: 50.4669, lon: 4.8675 }, zoom: 14 };
-      if (!localStorage.getItem('navibee.preferences')) localStorage.setItem('navibee.preferences', JSON.stringify({ welcomed: true, lastView: view }));
+      if (!localStorage.getItem('trajeo.preferences')) localStorage.setItem('trajeo.preferences', JSON.stringify({ welcomed: true, lastView: view }));
     }),
   );
   await page.getByRole('button', { name: 'Calques' }).waitFor();
@@ -68,7 +68,7 @@ test('the switch, the legend and the sheet work over the detours, with the panel
     const { page, errors, requests, close } = await open('/', async (target) => {
       await target.addInitScript(() => {
         const view = { center: { lat: 50.4669, lon: 4.8675 }, zoom: 14 };
-        localStorage.setItem('navibee.preferences', JSON.stringify({ welcomed: true, lastView: view, showDetours: true, panelHidden: true }));
+        localStorage.setItem('trajeo.preferences', JSON.stringify({ welcomed: true, lastView: view, showDetours: true, panelHidden: true }));
       });
       await oneLongStreet(target);
     }, { viewport });
@@ -98,7 +98,7 @@ test('a server that does not offer the layer leaves no trace of it, even to who 
       const { page, errors, requests, text, close } = await open(path, async (target) => {
         await target.addInitScript(() => {
           const view = { center: { lat: 50.4669, lon: 4.8675 }, zoom: 14 };
-          localStorage.setItem('navibee.preferences', JSON.stringify({ welcomed: true, lastView: view, showTraffic: true }));
+          localStorage.setItem('trajeo.preferences', JSON.stringify({ welcomed: true, lastView: view, showTraffic: true }));
         });
         await target.route(`${API}/v1/config`, async (route) => {
           const response = await route.fetch();

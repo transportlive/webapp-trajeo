@@ -1,8 +1,11 @@
 {
-  "name": "Navibee",
-  "short_name": "Navibee",
+  "name": "Trajeo",
+  "short_name": "Trajeo",
+  "description": "Les bus, trams, métros et trains de Belgique en direct sur une carte.",
   "lang": "fr",
   "start_url": "/",
+  "id": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#F3F5F6",
   "theme_color": "#F3F5F6",
@@ -17,5 +20,9 @@
       "sizes": "512x512",
       "type": "image/png"
     }
+  ],
+  "categories": [
+    "travel",
+    "navigation"
   ]
 }

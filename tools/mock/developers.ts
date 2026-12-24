@@ -37,7 +37,7 @@ export async function developerRoutes({ request, key, path }: Call): Promise<Ans
     checkPassword(account, body);
     if (!OFFER.tokenDays.includes(body.days) || !String(body.name ?? '').trim()) throw new Failure(400, 'bad_request');
     if (apiTokens.length >= OFFER.tokensPerAccount) throw new Failure(409, 'conflict');
-    const token = `nvb_${randomBytes(32).toString('base64url')}`;
+    const token = `trj_${randomBytes(32).toString('base64url')}`;
     const view: ApiToken = { id: randomUUID(), name: body.name, prefix: token.slice(0, 10), createdAt: now(), expiresAt: now() + body.days * DAY, expired: false, lastUsedDate: null };
     apiTokens.push(view);
     return { status: 201, json: { ...view, token } };

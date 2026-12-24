@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const KEY = 'navibee.deviceId';
+const KEY = 'trajeo.deviceId';
 
 /** A browser has no secure storage. This id opens nothing by itself. */
 export const deviceIdStore = {

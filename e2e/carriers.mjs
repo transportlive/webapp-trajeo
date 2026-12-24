@@ -4,7 +4,7 @@ import { API, CORS, open, until } from './support.mjs';
 
 const at = (lat, lon, zoom) => (page) =>
   page.addInitScript((view) => {
-    if (!localStorage.getItem('navibee.preferences')) localStorage.setItem('navibee.preferences', JSON.stringify({ welcomed: true, lastView: view }));
+    if (!localStorage.getItem('trajeo.preferences')) localStorage.setItem('trajeo.preferences', JSON.stringify({ welcomed: true, lastView: view }));
   }, { center: { lat, lon }, zoom });
 const inBrussels = at(50.8455, 4.3571, 13);
 const vehiclesOf = async (query) => (await fetch(`${API}/v1/vehicles?${query}`).then((response) => response.json())).items;

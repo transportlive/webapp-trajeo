@@ -1,6 +1,7 @@
 import { Slot, router, useIsFocused, usePathname, useSegments } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
+import type { ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RequestsPaused } from '@/api/resource';
@@ -331,7 +332,8 @@ export default function MapLayout() {
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1, overflow: 'hidden' },
+  // A browser scrolls what is only hidden, to reach a focused button of the sheet that is below the screen.
+  fill: { flex: 1, overflow: Platform.OS === 'web' ? ('clip' as ViewStyle['overflow']) : 'hidden' },
   hidden: { display: 'none' },
   besidePanel: { marginLeft: size.panel },
   panel: { position: 'absolute', zIndex: 1, top: 0, bottom: 0, left: 0, width: size.panel, borderRightWidth: StyleSheet.hairlineWidth },

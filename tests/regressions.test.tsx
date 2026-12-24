@@ -158,9 +158,9 @@ describe('following a bus', () => {
     tracks.apply(frame(1020, [vehicle(1, 50.002, 5, 1020)]), 20_000, true);
     tracks.sample(25_000);
     const slide = slideOf(tracks.tracks.get(1)!, 25_000);
-    expect(slide.remainingMs).toBe(15_000);
+    expect(slide.remainingMs).toBe(17_000);
     expect(slide.target.lat).toBe(50.002);
-    expect(slide.lat).toBeCloseTo(50.0005, 5);
+    expect(slide.lat).toBeCloseTo(50 + (0.002 * 5) / 22, 6);
   });
 });
 

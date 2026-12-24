@@ -32,7 +32,7 @@ function accept(list: RouteList) {
   network.set({ version: list.version, items: list.items, byId, at: (index) => byIndex[index], numbers });
 }
 
-export const loadRoutes = cachedList('navibee.routes', (etag) => api.routes(etag), accept);
+export const loadRoutes = cachedList('trajeo.routes', (etag) => api.routes(etag), accept);
 
 export const useRoute = (routeId: string | null | undefined) =>
   useStore(network, (state) => (routeId ? state.byId.get(routeId) : undefined));

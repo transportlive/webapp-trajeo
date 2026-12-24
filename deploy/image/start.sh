@@ -1,6 +1,9 @@
 #!/bin/sh
 # Start of the web image. API_URL is the address of the API, for example https://api.example.org or https://example.org/api.
 # PUBLISHER_* and MODERATION_CONTACT are printed in the legal pages, see README.
+# SITE_URL is the origin of this site, for example https://example.org: without it, no search engine is let in.
+# PAGES_URL is the origin where the pages for search engines are read, API_URL if empty; needed when
+# that has a path. Inside a private network it can be http://name:port.
 # LOCAL_API=1 also accepts http:// on this machine or a private network, to try the image.
 set -eu
 
@@ -26,8 +29,20 @@ if ! echo "$api" | grep -Eq "^https://$name$port$path$"; then
   local=1
 fi
 
-site=/etc/nginx/navibee
-out=/tmp/navibee
+public=${SITE_URL:-}
+case $public in *[!a-z0-9.:/-]*) refuse 'SITE_URL must be an origin in lower case, without spaces, path or password' ;; esac
+[ -z "$public" ] || echo "$public" | grep -Eq "^https://$name$port$" ||
+  refuse 'SITE_URL must look like https://example.org: https, and nothing after the name but a port'
+pages=${PAGES_URL:-$api}
+case $pages in *[!a-z0-9.:/_-]*) refuse 'PAGES_URL must be an origin in lower case, without spaces, path or password' ;; esac
+# Behind a path, the proxy in front may keep the pages to itself: a public site says where they are.
+[ -z "$public" ] || [ -n "${PAGES_URL:-}" ] || ! echo "$api" | grep -Eq '://[^/]+/' ||
+  refuse 'PAGES_URL is missing: with a path in API_URL, set it to the address of the API on the private network, for example http://backend:8080'
+[ -z "${PAGES_URL:-}" ] || echo "$pages" | grep -Eq "^https?://$name$port$" ||
+  refuse 'PAGES_URL must look like http://backend:8080: nothing after the name but a port'
+
+site=/etc/nginx/trajeo
+out=/tmp/trajeo
 mkdir -p "$out"
 
 missing=
@@ -44,7 +59,7 @@ setting() {
   fi
   [ -z "${4:-}" ] || echo "$value" | grep -Eq "$4" || refuse "$1 is malformed"
   name=$(echo "$1" | tr 'A-Z_' 'a-z-')
-  printf '<meta name="navibee-%s" content="%s" />\n' "$name" "$(
+  printf '<meta name="trajeo-%s" content="%s" />\n' "$name" "$(
     printf %s "$value" | sed "s/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g; s/\"/\&quot;/g; s/'/\&#39;/g"
   )" >>"$out/publisher.html"
 }
@@ -60,8 +75,8 @@ if [ -n "$missing" ]; then
   echo "WARNING: the legal pages are incomplete. Before opening this site to the public, set:$missing" >&2
 fi
 
-sed -e "s|name=\"navibee-api\" content=\"\"|name=\"navibee-api\" content=\"$api\" data-local=\"$local\"|" \
-  -e "/name=\"navibee-api\"/r $out/publisher.html" "$site/index.html" >"$out/index.html"
+sed -e "s|name=\"trajeo-api\" content=\"\"|name=\"trajeo-api\" content=\"$api\" data-local=\"$local\"|" \
+  -e "/name=\"trajeo-api\"/r $out/publisher.html" "$site/index.html" >"$out/index.html"
 grep -q "content=\"$api\"" "$out/index.html"
 
 # In a policy, a path covers what is below it only when it ends with a slash.
@@ -71,5 +86,44 @@ echo "$api" | grep -Eq '^https?://[^/]+$' || allowed=$api/
 sed -n '/^\/\*$/,/^$/s/^  \([A-Za-z-]*\): \(.*\)$/add_header \1 "\2" always;/p' "$site/_headers" |
   sed "s|https://api.example.org|$allowed|g; s|wss://api.example.org|ws${allowed#http}|g" >"$out/headers.conf"
 grep -q "Content-Security-Policy .* ws${allowed#http} " "$out/headers.conf"
+# The pages of the API come with their own policy, stricter, and their own word for the robots.
+grep -v '^add_header Content-Security-Policy ' "$out/headers.conf" >"$out/page-headers.conf"
+# An empty value sends no header.
+echo 'add_header X-Robots-Tag $robots always;' | tee -a "$out/headers.conf" >>"$out/page-headers.conf"
+
+# The build wrote it from identity.json.
+app=$(sed -n 's|.*<title>\(.*\)</title>.*|\1|p' "$out/index.html")
+[ -n "$app" ]
+for part in head body; do
+  sed "s|@APP@|$app|g" "$site/home-$part.html" >"$out/home-$part.html"
+done
+# The first page says what the app is while it loads, and to those who do not run it.
+if [ -n "$public" ]; then
+  robots=
+  sed "s|@SITE@|$public|g; s|@APP@|$app|g" "$site/home-public.html" >"$out/home-public.html"
+else
+  robots=noindex
+  : >"$out/home-public.html"
+  echo 'SITE_URL is not set: this site asks search engines not to index it.' >&2
+fi
+sed -e "/<meta name=\"description\"/{
+r $out/home-head.html
+r $out/home-public.html
+d
+}" -e '/<title>/d' -e "/<div id=\"root\">/{
+s|<div id=\"root\">|&<!-- intro -->|
+}" "$out/index.html" | awk -v intro="$out/home-body.html" '
+  { at = index($0, "<!-- intro -->") }
+  at { printf "%s", substr($0, 1, at - 1); while ((getline line < intro) > 0) printf "%s", line; print substr($0, at + 14); next }
+  { print }' >"$out/home.html"
+[ "$(grep -c '<title>' "$out/home.html")" = 1 ] && grep -q '<h1>' "$out/home.html" && grep -q 'name="description"' "$out/home.html"
+
+# Name servers of this machine: the address of the API is looked up while running. An IPv6 one needs brackets.
+servers=$(awk '$1 == "nameserver" { sub(/%.*/, "", $2); print index($2, ":") ? "[" $2 "]" : $2 }' /etc/resolv.conf | tr '\n' ' ')
+cat >"$out/site.conf" <<END
+resolver ${servers:-127.0.0.11} valid=60s;
+map \$host \$pages_origin { default $pages; }
+map \$host \$site_robots { default "$robots"; }
+END
 
 exec nginx -c "$site/nginx.conf" -g 'daemon off;'

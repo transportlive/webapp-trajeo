@@ -7,6 +7,6 @@ const slot = (key: string) => ({
 });
 
 /** Refresh token of the session. */
-export const secureToken = slot('navibee.refreshToken');
+export const secureToken = slot('trajeo.refreshToken');
 /** Refresh tokens of the sessions that ended here, and that the server must still be told about. */
-export const endedTokens = slot('navibee.endedTokens');
+export const endedTokens = slot('trajeo.endedTokens');

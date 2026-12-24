@@ -20,7 +20,7 @@ test('the past opens on the first recorded moment', async () => {
 
 test('a zone is set with the keyboard, shows its coverage and plays its film', async () => {
   const { page, requests, errors, close } = await open('/zone', (target) =>
-    target.addInitScript(() => localStorage.setItem('navibee.preferences', JSON.stringify({ welcomed: true, lastView: { center: { lat: 50.4669, lon: 4.8675 }, zoom: 14 } }))),
+    target.addInitScript(() => localStorage.setItem('trajeo.preferences', JSON.stringify({ welcomed: true, lastView: { center: { lat: 50.4669, lon: 4.8675 }, zoom: 14 } }))),
   );
   const radius = page.getByRole('slider', { name: 'Rayon' });
   await radius.focus();

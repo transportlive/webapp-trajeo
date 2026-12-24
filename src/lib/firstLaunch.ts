@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const KEY = 'navibee.installed';
+const KEY = 'trajeo.installed';
 
 /**
  * True once per installation. iOS keeps its keychain when an app is removed, but not this storage.

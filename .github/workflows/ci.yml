@@ -80,16 +80,16 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: docker build -t navibee-web .
+      - run: docker build -t trajeo-web .
       - uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:
-          image: navibee-web
+          image: trajeo-web
           severity-cutoff: high
           only-fixed: true
           output-format: table
       - run: npm ci
       # Refuses unsafe addresses, then runs read-only in front of a browser.
-      - run: npm run e2e:image -- navibee-web
+      - run: npm run e2e:image -- trajeo-web
         env:
           E2E_BROWSER: /usr/bin/google-chrome
 

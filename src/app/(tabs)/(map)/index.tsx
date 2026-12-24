@@ -21,6 +21,11 @@ import { Meta, Txt } from '@/ui/Txt';
 
 const SHORT_SCREEN = 700;
 
+let storeAnswered = false;
+void preferences.ready.then(() => {
+  storeAnswered = true;
+});
+
 export default function HomeSheet() {
   const palette = usePalette();
   const { setLevel, choosePoint } = useSheet();
@@ -30,8 +35,8 @@ export default function HomeSheet() {
   const { position, status, busy } = useStore(userLocation, (state) => state);
   const lastView = useStore(preferences, (state) => state.lastView);
   const welcomed = useStore(preferences, (state) => state.welcomed);
-  // Nothing is said before the device store has answered: a regular must not see the greeting flash.
-  const [loaded, setLoaded] = useState(false);
+  // Nothing is shown before the device store has answered: the greeting would flash, or push the rest away.
+  const [loaded, setLoaded] = useState(storeAnswered);
   useEffect(() => {
     void preferences.ready.then(() => setLoaded(true));
   }, []);
@@ -45,10 +50,11 @@ export default function HomeSheet() {
     setLevel('half');
   };
 
+  if (!loaded) return null;
   return (
     <View>
       <PeekArea>
-        {welcomed || !loaded ? null : (
+        {welcomed ? null : (
           <MascotNote height={short ? 56 : 88}>
             <Txt token="heading">{strings.map.welcome}</Txt>
             {short ? null : (

@@ -12,7 +12,7 @@ import { createStore, useStore } from '@/lib/store';
 export const carriers = createStore<{ items: Carrier[]; byId: Map<string, Carrier> }>({ items: [], byId: new Map() });
 
 const loadList = cachedList(
-  'navibee.carriers',
+  'trajeo.carriers',
   (etag) => api.carriers(etag),
   ({ items }) => carriers.set({ items, byId: new Map(items.map((carrier) => [carrier.id, carrier])) }),
 );

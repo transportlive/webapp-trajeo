@@ -79,7 +79,7 @@ export const feedMode = (mode) => (page) =>
 
 before(async () => {
   const executablePath = findBrowser();
-  dist = mkdtempSync(join(tmpdir(), 'navibee-e2e-'));
+  dist = mkdtempSync(join(tmpdir(), 'trajeo-e2e-'));
   execFileSync('npm', ['run', '-s', 'worker'], { cwd: root });
   // --clear: Metro would otherwise reuse the API address of an earlier build.
   execFileSync('npx', ['expo', 'export', '--clear', '--platform', 'web', '--output-dir', dist], {
@@ -118,4 +118,4 @@ export async function register(page, email, password) {
 export const anyVehicle = async () => (await fetch(`${API}/v1/vehicles`).then((response) => response.json())).items.find((item) => !item.stale && !item.estimated && item.carrierId === 'tec');
 
 export const nearNamur = (target) =>
-  target.addInitScript(() => localStorage.setItem('navibee.preferences', JSON.stringify({ welcomed: true, lastView: { center: { lat: 50.4669, lon: 4.8675 }, zoom: 14 } })));
+  target.addInitScript(() => localStorage.setItem('trajeo.preferences', JSON.stringify({ welcomed: true, lastView: { center: { lat: 50.4669, lon: 4.8675 }, zoom: 14 } })));

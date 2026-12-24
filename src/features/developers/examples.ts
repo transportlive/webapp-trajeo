@@ -1,8 +1,8 @@
 /**
  * Examples to copy. The token is never written in them: they all read it from the
- * environment variable NAVIBEE_TOKEN, or ask for it.
+ * environment variable TRAJEO_TOKEN, or ask for it.
  */
-export const TOKEN_VARIABLE = 'NAVIBEE_TOKEN';
+export const TOKEN_VARIABLE = 'TRAJEO_TOKEN';
 
 const PATH = '/v1/search?q=Namur%20gare';
 const json = (value: unknown) => JSON.stringify(value, null, 2);
@@ -36,18 +36,18 @@ export type McpClient = 'claudeCode' | 'vscode' | 'codex' | 'gemini';
 export const mcpExamples = (url: string): Record<McpClient, { file: string; text: string }> => ({
   claudeCode: {
     file: '.mcp.json',
-    text: json({ mcpServers: { navibee: { type: 'http', url, headers: { Authorization: `Bearer \${${TOKEN_VARIABLE}}` } } } }),
+    text: json({ mcpServers: { trajeo: { type: 'http', url, headers: { Authorization: `Bearer \${${TOKEN_VARIABLE}}` } } } }),
   },
   vscode: {
     file: '.vscode/mcp.json',
     text: json({
-      inputs: [{ type: 'promptString', id: 'navibee-token', description: 'Navibee token', password: true }],
-      servers: { navibee: { type: 'http', url, headers: { Authorization: 'Bearer ${input:navibee-token}' } } },
+      inputs: [{ type: 'promptString', id: 'trajeo-token', description: 'Trajeo token', password: true }],
+      servers: { trajeo: { type: 'http', url, headers: { Authorization: 'Bearer ${input:trajeo-token}' } } },
     }),
   },
   codex: {
     file: '~/.codex/config.toml',
-    text: `[mcp_servers.navibee]
+    text: `[mcp_servers.trajeo]
 url = "${url}"
 bearer_token_env_var = "${TOKEN_VARIABLE}"`,
   },
@@ -55,7 +55,7 @@ bearer_token_env_var = "${TOKEN_VARIABLE}"`,
     file: 'Terminal',
     text: `gemini mcp add --transport http \\
   --header "Authorization: Bearer $${TOKEN_VARIABLE}" \\
-  navibee ${url}`,
+  trajeo ${url}`,
   },
 });
 

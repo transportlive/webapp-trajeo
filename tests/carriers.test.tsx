@@ -213,7 +213,7 @@ describe('a carrier that the app has never heard of', () => {
     jest.spyOn(api, 'carriers').mockResolvedValue({ body: { items: [fifth] }, headers } as Awaited<ReturnType<typeof api.carriers>>);
     await loadCarriers();
     expect(carriers.get().byId.has('zeppelin')).toBe(true);
-    expect(await AsyncStorage.getItem('navibee.carriers')).toContain('zeppelin');
+    expect(await AsyncStorage.getItem('trajeo.carriers')).toContain('zeppelin');
   });
 });
 

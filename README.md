@@ -1,4 +1,4 @@
-# Navibee
+# Trajeo
 
 Carte en direct des trains, métros, trams et bus de Belgique, pour iOS, Android et le web. Application indépendante, non affiliée aux transporteurs ni approuvée par eux. Le serveur est dans `backend-bus`.
 
@@ -47,7 +47,7 @@ npm run android
 
 ## À compléter avant toute publication
 
-- [ ] **Identifiants des stores, à confirmer avant le premier build : ils ne changent plus jamais ensuite.** `iosBundleIdentifier` et `androidPackage` dans `identity.json` valent encore `be.example.navibee`.
+- [ ] **Identifiants des stores, à confirmer avant le premier build : ils ne changent plus jamais ensuite.** `iosBundleIdentifier` et `androidPackage` dans `identity.json` valent `be.trajeo.app`.
 - [ ] Nom : `identity.json`, et `public/manifest.webmanifest` (un test vérifie qu'ils concordent). Vérifier qu'il est libre comme marque.
 - [ ] Éditeur : toutes les variables `EXPO_PUBLIC_PUBLISHER_*`. Une page légale affiche « À compléter » pour chaque champ obligatoire vide.
 - [ ] Textes légaux (`src/i18n/fr/legalPages.ts`) : ce sont des projets, à faire valider par un juriste.
@@ -62,7 +62,7 @@ npm run android
 npm run export:web   # produit dist/
 ```
 
-L'hébergeur doit renvoyer `index.html` pour toute adresse inconnue, sinon les liens vers une ligne ou un arrêt échouent. Le serveur doit autoriser l'origine du site (CORS).
+L'hébergeur doit renvoyer `index.html` pour toute adresse de l'app, sinon les liens vers une ligne ou un arrêt échouent. Le serveur doit autoriser l'origine du site (CORS).
 
 `deploy/` contient des exemples d'en-têtes de sécurité et de CSP, pour nginx et pour un hébergeur qui lit `_headers`. Remplacez-y `api.example.org`. Les tests de bout en bout font tourner l'app sous cette CSP.
 
@@ -72,12 +72,14 @@ Une seule image sert tout le monde : l'adresse du serveur est lue au démarrage 
 
 ```sh
 docker run -d -p 8080:8080 --read-only --tmpfs /tmp --cap-drop ALL \
-  -e API_URL=https://api.example.org <compte>/navibee-web:edge
+  -e API_URL=https://api.example.org <compte>/trajeo-web:edge
 ```
 
 | Variable | Rôle |
 |---|---|
 | `API_URL` | Adresse du serveur en HTTPS, avec un chemin simple si besoin : `https://api.example.org` ou `https://example.org/api`. Le conteneur refuse de démarrer sinon. |
+| `SITE_URL` | Origine publique de ce site, par exemple `https://trajeo.be`. La même valeur va au serveur. **Sans elle, le site demande aux moteurs de recherche de ne pas l'indexer** : c'est voulu pour un essai. Voir `docs/visibility.md`. |
+| `PAGES_URL` | Origine où le conteneur lit les pages pour moteurs de recherche, par exemple `http://backend:8080` sur un réseau privé. Par défaut `API_URL` ; obligatoire quand celle-ci a un chemin et que `SITE_URL` est là. |
 | `PUBLISHER_NAME`, `PUBLISHER_ADDRESS`, `PUBLISHER_EMAIL`, `PUBLISHER_COMPANY_NUMBER`, `PUBLISHER_VAT_NUMBER`, `PUBLISHER_HOSTING`, `MODERATION_CONTACT` | Identité de l'éditeur, affichée dans les pages légales. Une ligne chacune (seule la TVA est facultative), 40 à 254 caractères au plus. Une valeur mal formée empêche le démarrage. |
 | `LOCAL_API=1` | Pour essayer : accepte aussi `http://` vers cette machine ou un réseau privé. |
 
@@ -114,6 +116,10 @@ server {
 
 Reprenez aussi les limites de débit et de taille du proxy de `backend-bus/deploy`.
 
+`deploy/nginx.conf` et `deploy/docker-compose.production.yml` du dépôt backend montrent les trois conteneurs : `/api/v1/` va au serveur, le reste à ce conteneur.
+
+Un nouvel écran de l'app dont l'adresse commence par un mot nouveau s'ajoute à la liste de `deploy/image/nginx.conf`. `tests/siteRoutes.test.ts` le vérifie. Toute autre adresse répond 404.
+
 Tout éditeur qui ouvre un site au public doit donner son identité, par exemple dans un fichier passé avec `--env-file` :
 
 ```
@@ -131,7 +137,7 @@ Sans elle, le conteneur démarre, mais son journal nomme ce qui manque et les pa
 - `merge.yml` : fusionne dans `main` une merge request qui porte l'étiquette `merge`, une fois la CI verte.
 - `publish.yml` : publie l'image pour amd64 et arm64. `main` donne `edge` et `sha-…`, une étiquette git `v1.2.3` donne `1.2.3` et `1.2`. Jamais `latest`.
 
-À régler une fois dans le dépôt GitHub : l'environnement `docker-hub`, limité à `main` et aux étiquettes `v*`, les variables `DOCKERHUB_IMAGE` (par exemple `compte/navibee-web`) et `DOCKERHUB_USERNAME`, et le secret `DOCKERHUB_TOKEN`.
+À régler une fois dans le dépôt GitHub : l'environnement `docker-hub`, limité à `main` et aux étiquettes `v*`, les variables `DOCKERHUB_IMAGE` (par exemple `compte/trajeo-web`) et `DOCKERHUB_USERNAME`, et le secret `DOCKERHUB_TOKEN`.
 
 ## Vérifier
 
@@ -140,7 +146,7 @@ npm run typecheck
 npm run lint
 npm test
 npm run e2e   # E2E_BROWSER=/chemin/vers/chrome si nécessaire
-docker build -t navibee-web . && npm run e2e:image -- navibee-web
+docker build -t trajeo-web . && npm run e2e:image -- trajeo-web
 ```
 
 ## Repères dans le code

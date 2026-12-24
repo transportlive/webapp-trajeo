@@ -14,9 +14,9 @@ import type { User } from '@/models/user';
 jest.mock('@/ui/Screen', () => ({ Screen: ({ children }: { children: React.ReactNode }) => children }));
 
 const texts = strings.developers.tokens;
-const SECRET = `nvb_${'x'.repeat(43)}`;
+const SECRET = `trj_${'x'.repeat(43)}`;
 const OFFER: DeveloperOffer = { enabled: true, unitsPerMinute: 60, unitsPerDay: 5000, tokensPerAccount: 2, tokenDays: [30, 90], endpoints: [{ method: 'POST', path: '/v1/plan', units: 10 }] };
-const token = (name: string, expired = false): ApiToken => ({ id: name, name, prefix: 'nvb_xxxxxx', createdAt: 1_790_000_000, expiresAt: 1_800_000_000, expired, lastUsedDate: null });
+const token = (name: string, expired = false): ApiToken => ({ id: name, name, prefix: 'trj_xxxxxx', createdAt: 1_790_000_000, expiresAt: 1_800_000_000, expired, lastUsedDate: null });
 const usage = { today: 7, perDay: 5000, perMinute: 60, resetsAt: 1_798_153_200 };
 
 beforeEach(() => {
@@ -48,8 +48,8 @@ describe('documentation', () => {
   it('never puts a token in an example, only where to read it', () => {
     const all = [...Object.values(apiExamples('https://x.test')), ...Object.values(mcpExamples('https://x.test/v1/mcp')).map(({ text }) => text)];
     for (const text of all) {
-      expect(text).not.toContain('nvb_');
-      expect(text).toMatch(/NAVIBEE_TOKEN|input:navibee-token/);
+      expect(text).not.toContain('trj_');
+      expect(text).toMatch(/TRAJEO_TOKEN|input:trajeo-token/);
       expect(text).not.toMatch(/[?&](token|key)=/);
     }
     expect(() => JSON.parse(mcpExamples('u').claudeCode.text)).not.toThrow();

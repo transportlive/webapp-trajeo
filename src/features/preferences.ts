@@ -11,7 +11,7 @@ export interface RecentSearch {
 }
 
 /** Strictly functional choices, kept on the device and never sent. */
-export const preferences = createPersistedStore('navibee.preferences', {
+export const preferences = createPersistedStore('trajeo.preferences', {
   zoomButtons: false,
   gamification: true,
   showStops: true,
@@ -45,7 +45,7 @@ const LEVELS: LevelKey[] = ['passenger', 'regular', 'landmark', 'connector', 'lo
 export const isLevelUp = (seen: LevelKey | null, level: LevelKey) => seen !== null && LEVELS.indexOf(level) > LEVELS.indexOf(seen);
 
 /** Learning progress lives on the device only: it could reveal habits. */
-export const learning = createPersistedStore('navibee.learning', {
+export const learning = createPersistedStore('trajeo.learning', {
   readPages: [] as string[],
   discovered: [] as string[],
   taken: [] as string[],

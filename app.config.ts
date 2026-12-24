@@ -9,9 +9,12 @@ const localBuild = process.env.EXPO_PUBLIC_LOCAL_BUILD === '1';
 // The public web image gets its address when it starts. A phone app cannot: it needs one now.
 const platforms = process.argv.filter((_, i) => ['--platform', '-p'].includes(process.argv[i - 1]));
 const runtimeApi = process.env.EXPO_PUBLIC_RUNTIME_API === '1' && platforms.length > 0 && platforms.every((platform) => platform === 'web');
-if (release && !runtimeApi && !isSafeApiAddress(process.env.EXPO_PUBLIC_API_URL ?? '', localBuild)) {
+// Metro reads this file again in its workers, which do not know the command: what the command was allowed is handed down to them.
+const CHECKED = 'TRAJEO_API_ADDRESS_CHECKED';
+if (release && process.env[CHECKED] !== '1' && !runtimeApi && !isSafeApiAddress(process.env.EXPO_PUBLIC_API_URL ?? '', localBuild)) {
   throw new Error('EXPO_PUBLIC_API_URL is missing or not https: set it to the address of the API, for example https://api.example.org, then build again.');
 }
+if (release) process.env[CHECKED] = '1';
 
 /** The name and the store identifiers come from identity.json. */
 const config: ExpoConfig = {

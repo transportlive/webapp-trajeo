@@ -17,7 +17,8 @@ describe('VehicleTracks', () => {
   it('slides between two fixes and never goes past the last one', () => {
     const { tracks, track } = moving();
     expect(track.lat).toBe(50);
-    tracks.sample(6000);
+    // Ten seconds between the fixes, and one to spare.
+    tracks.sample(6500);
     expect(track.lat).toBeCloseTo(50.001, 6);
     tracks.sample(60_000);
     expect(track.lat).toBe(50.002);
@@ -31,7 +32,7 @@ describe('VehicleTracks', () => {
 
   it('starts the next slide from the position on screen', () => {
     const { tracks, track } = moving();
-    tracks.apply(frame([record({ lat: 50.003, positionTime: 1020 })]), 6000, true);
+    tracks.apply(frame([record({ lat: 50.003, positionTime: 1020 })]), 6500, true);
     expect(track.fromLat).toBeCloseTo(50.001, 6);
   });
 

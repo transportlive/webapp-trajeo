@@ -14,7 +14,7 @@ import { createPersistedStore, createStore, useStore } from '@/lib/store';
 const MAX_RECENT = 6;
 
 /** Where someone lives, works and goes. On this device only: never sent to the account, never in a page address. */
-export const places = createPersistedStore('navibee.places', {
+export const places = createPersistedStore('trajeo.places', {
   home: null as TripPlace | null,
   work: null as TripPlace | null,
   recent: [] as TripPlace[],

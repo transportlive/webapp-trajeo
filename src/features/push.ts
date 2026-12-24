@@ -18,7 +18,7 @@ interface PushState {
   /** The system must still be told to stop receiving for the account that left. */
   leaving: boolean;
 }
-export const push = createPersistedStore<PushState>('navibee.push', { token: null, account: null, leaving: false });
+export const push = createPersistedStore<PushState>('trajeo.push', { token: null, account: null, leaving: false });
 export const pushSupported = true;
 
 Notifications.setNotificationHandler({

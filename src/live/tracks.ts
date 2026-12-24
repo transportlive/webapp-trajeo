@@ -2,10 +2,19 @@ import { buildPath, distanceMeters, pointAlongPath, projectOnPath, bearingDegree
 import type { ShapePath } from '@/lib/geo';
 import type { LiveFrame, VehicleRecord } from './frame';
 
-const MIN_SLIDE_MS = 5_000;
-const MAX_SLIDE_MS = 30_000;
+const MIN_SLIDE_MS = 1_000;
+/** A vehicle seen every minute or less moves for this long, then waits: its next fix is anybody's guess. */
+const MAX_SLIDE_MS = 35_000;
 /** Beyond this the bus is moved at once: sliding would draw a false journey. */
 const MAX_SLIDE_METERS = 800;
+/** Unless it is a train that had the time for it. */
+const MAX_METERS_PER_SECOND = 45;
+const MAX_FAST_SECONDS = 45;
+/** A slide lasts a little longer than the wait for the next fix, which is never on time to the second. */
+const SPARE_SHARE = 0.1;
+const MIN_SPARE_MS = 250;
+/** A vehicle far behind its last fix, once these come faster, catches up at this many times its real pace. */
+const CATCH_UP = 2;
 /** Two recorded frames further apart than this hold a gap, not a movement. */
 const MAX_REPLAY_GAP = 90;
 const MAX_REPLAY_METERS = 1_500;
@@ -37,12 +46,42 @@ export interface Track {
   fromLon: number;
   startMs: number;
   durationMs: number;
+  /** Service time of the position at the start of the slide, seconds. */
+  fromTime: number;
+  /** When the last fix came, and the usual wait between two of them: 0 when not known yet. */
+  fixAtMs: number;
+  rhythmMs: number;
+  /** Where the heading was last read from two fixes. */
+  headingLat: number;
+  headingLon: number;
   /**
    * Distances along the route shape, when the vehicle is on a known one. Kept once the vehicle has
    * stopped, else a stopped articulated bus would straighten up in the 3D view.
    */
   along: { path: ShapePath; from: number; to: number; at: number } | null;
 }
+
+/** Longer at once, shorter by degrees: a wait that is too long shows less than one that is too short. */
+function rhythmAfter(rhythmMs: number, waitMs: number): number {
+  const wait = Math.min(MAX_SLIDE_MS, waitMs);
+  return Math.max(wait, (rhythmMs + wait) / 2);
+}
+
+/** Time for the next slide, and no more: it is also how far the vehicle on screen is behind its last fix. */
+function slideMs(rhythmMs: number, behindSeconds: number): number {
+  const wait = rhythmMs + Math.max(MIN_SPARE_MS, rhythmMs * SPARE_SHARE);
+  return Math.min(MAX_SLIDE_MS, Math.max(MIN_SLIDE_MS, wait, (behindSeconds * 1000) / CATCH_UP));
+}
+
+/** Service time of the position on screen. */
+function shownTime(track: Track, nowMs: number): number {
+  if (!track.moving) return track.record.positionTime;
+  const ratio = Math.min(1, Math.max(0, (nowMs - track.startMs) / track.durationMs));
+  return track.fromTime + (track.record.positionTime - track.fromTime) * ratio;
+}
+
+const looksTheSame = (a: VehicleRecord, b: VehicleRecord) =>
+  a.routeIndex === b.routeIndex && a.delay === b.delay && a.stale === b.stale && a.estimated === b.estimated && a.body === b.body && a.crowding === b.crowding && a.atStop === b.atStop;
 
 /**
  * Moves vehicles from their previous fix to the latest one. A position is
@@ -123,6 +162,11 @@ export class VehicleTracks {
         fromLon: lon,
         startMs: nowMs,
         durationMs: speed === null ? 0 : ((1 - ratio) * seconds * 1000) / speed,
+        fromTime: at,
+        fixAtMs: nowMs,
+        rhythmMs: 0,
+        headingLat: lat,
+        headingLon: lon,
         along: null,
       });
     }
@@ -143,6 +187,11 @@ export class VehicleTracks {
         fromLon: record.lon,
         startMs: nowMs,
         durationMs: 0,
+        fromTime: record.positionTime,
+        fixAtMs: nowMs,
+        rhythmMs: 0,
+        headingLat: record.lat,
+        headingLon: record.lon,
         along: null,
       });
       const added = this.tracks.get(record.handle)!;
@@ -150,15 +199,22 @@ export class VehicleTracks {
       return;
     }
     const previous = track.record;
+    const { heading } = track;
+    const shown = shownTime(track, nowMs);
+    const elapsed = record.positionTime - previous.positionTime;
+    if (elapsed > 0) {
+      // Two fixes can come together after a cut: the time between them then says more than their arrival.
+      track.rhythmMs = rhythmAfter(track.rhythmMs, Math.max(nowMs - track.fixAtMs, elapsed * 1000));
+      track.fixAtMs = nowMs;
+    }
     track.record = record;
-    track.revision++;
-    const step = distanceMeters(previous.lat, previous.lon, record.lat, record.lon);
-    if (record.bearing !== null) track.heading = record.bearing;
-    else if (step > MIN_HEADING_METERS) track.heading = bearingDegrees(previous, record);
-    if (step === 0) return;
+    this.turn(track);
+    if (track.heading !== heading || !looksTheSame(previous, record)) track.revision++;
+    if (previous.lat === record.lat && previous.lon === record.lon) return;
 
     const gap = distanceMeters(track.lat, track.lon, record.lat, record.lon);
-    if (!animate || gap > MAX_SLIDE_METERS) {
+    const behind = Math.max(0, record.positionTime - shown);
+    if (!animate || gap > Math.max(MAX_SLIDE_METERS, Math.min(behind, MAX_FAST_SECONDS) * MAX_METERS_PER_SECOND)) {
       track.lat = record.lat;
       track.lon = record.lon;
       track.moving = false;
@@ -168,9 +224,21 @@ export class VehicleTracks {
     track.fromLat = track.lat;
     track.fromLon = track.lon;
     track.startMs = nowMs;
-    track.durationMs = Math.min(MAX_SLIDE_MS, Math.max(MIN_SLIDE_MS, (record.positionTime - previous.positionTime) * 1000));
+    track.fromTime = shown;
+    track.durationMs = slideMs(track.rhythmMs, behind);
     track.along = this.alongShape(record.routeIndex, track, record, gap);
     track.moving = true;
+  }
+
+  /** Without a bearing, from the way made since the last reading: at one fix a second, two of them are too close. */
+  private turn(track: Track) {
+    const { record } = track;
+    const from = { lat: track.headingLat, lon: track.headingLon };
+    if (record.bearing !== null) track.heading = record.bearing;
+    else if (distanceMeters(from.lat, from.lon, record.lat, record.lon) > MIN_HEADING_METERS) track.heading = bearingDegrees(from, record);
+    else return;
+    track.headingLat = record.lat;
+    track.headingLon = record.lon;
   }
 
   /** Where a vehicle that does not slide stands on its route. Its heading tells which way. */

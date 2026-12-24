@@ -377,7 +377,9 @@ class MapDriver {
     this.live.apply(frame, performance.now(), this.animate);
     liveStatus.set({ feedTime: frame.feedTime, hasFrame: true });
     this.count();
-    this.invalidate();
+    // Changes can come faster than what is worth drawing from this far. A new area never waits.
+    this.dirty = true;
+    this.schedule(frame.kind === 'snapshot' ? 0 : Math.max(0, this.drawInterval() - (performance.now() - this.lastDraw)));
     this.frameListeners.forEach((listener) => listener());
   }
 

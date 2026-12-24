@@ -69,7 +69,7 @@ describe('session', () => {
   });
 
   it('survives a network failure but not a refusal', async () => {
-    await AsyncStorage.setItem('navibee.installed', '1');
+    await AsyncStorage.setItem('trajeo.installed', '1');
     await secureToken.write('kept');
     answer = () => {
       throw new Error('offline');

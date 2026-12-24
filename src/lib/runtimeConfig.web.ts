@@ -1,6 +1,6 @@
 import type { RuntimeConfig } from './runtimeConfig';
 
-const meta = (name: string) => document.querySelector<HTMLMetaElement>(`meta[name="navibee-${name}"]`);
+const meta = (name: string) => document.querySelector<HTMLMetaElement>(`meta[name="trajeo-${name}"]`);
 
 function read(): RuntimeConfig {
   const api = meta('api');

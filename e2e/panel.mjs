@@ -8,12 +8,12 @@ const PHONE = { width: 390, height: 844 };
 const SMALL_PHONE = { width: 320, height: 568 };
 
 const byStop = async () => (await fetch(`${API}/v1/search?q=namur`).then((response) => response.json())).stops[0];
-const prefs = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('navibee.preferences')));
+const prefs = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('trajeo.preferences')));
 /** The map opens right on a stop, so that its middle can be pressed. */
 const openAt = async (viewport, extra = {}, path = '/') => {
   const { lat, lon } = await byStop();
   const start = { welcomed: true, lastView: { center: { lat, lon }, zoom: 16 }, ...extra };
-  return open(path, (page) => page.addInitScript((value) => localStorage.getItem('navibee.preferences') ?? localStorage.setItem('navibee.preferences', JSON.stringify(value)), start), { viewport });
+  return open(path, (page) => page.addInitScript((value) => localStorage.getItem('trajeo.preferences') ?? localStorage.setItem('trajeo.preferences', JSON.stringify(value)), start), { viewport });
 };
 const hide = (page) => page.getByRole('button', { name: 'Masquer le panneau' });
 const show = (page) => page.getByRole('button', { name: 'Afficher le panneau' });
@@ -148,6 +148,16 @@ test('the sheet of a phone goes down to its handle, by button, keyboard or finge
     await handle.waitFor();
     await checkLayout(page, viewport, hide(page));
     const content = await contentOf(page);
+    // The focus goes to what is below the edge of the screen: the map and the sheet must not scroll with it.
+    const place = async () => (await handle.boundingBox()).y;
+    const settled = async () => {
+      let last;
+      await until(async () => last === (last = await place()), 'the sheet comes to rest');
+      return last;
+    };
+    const low = await settled();
+    await page.getByRole('button', { name: /^Utiliser le centre de la carte/ }).focus();
+    assert.equal(await settled(), low, 'the whole screen scrolled');
     await hide(page).click();
     await field(page).waitFor({ state: 'hidden' });
     const bar = await page.getByRole('tablist').boundingBox();

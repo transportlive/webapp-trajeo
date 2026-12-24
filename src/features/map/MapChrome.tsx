@@ -300,7 +300,7 @@ export function MapChrome({ view, mapHeight, isPast, hasPast, pastTitle, onPastC
         </View>
       </View>
       {wide ? <View style={[styles.toggle, { top }]}>{toggle}</View> : null}
-      <View pointerEvents="box-none" style={[styles.bottom, { bottom: (bottom ?? 0) + space.x1 }]}>
+      <View pointerEvents="box-none" style={[styles.bottom, { transform: [{ translateY: -(bottom ?? 0) }] }]}>
         {canRecenter ? (
           <Pressy onPress={onRecenter} accessibilityLabel={strings.map.recenter} style={[styles.recenter, floating]}>
             <Navigation size={20} strokeWidth={1.75} color={palette.accent} />
@@ -339,7 +339,7 @@ const styles = StyleSheet.create({
   message: { marginTop: space.x2, padding: space.x3, alignSelf: 'flex-start', maxWidth: 320 },
   controls: { overflow: 'hidden' },
   filters: { flexDirection: 'row', alignItems: 'center', gap: space.x3 },
-  bottom: { position: 'absolute', left: space.x2, right: space.x2, gap: space.x2, alignItems: 'flex-start' },
+  bottom: { position: 'absolute', bottom: space.x1, left: space.x2, right: space.x2, gap: space.x2, alignItems: 'flex-start' },
   recenter: { minHeight: size.touch, flexDirection: 'row', alignItems: 'center', gap: space.x2, paddingHorizontal: space.x3, alignSelf: 'center' },
   toggle: { position: 'absolute', left: 0 },
   lastRow: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.x2 },

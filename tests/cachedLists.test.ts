@@ -36,8 +36,8 @@ describe('a list kept on the device', () => {
 
   it('never keeps the lines and the carriers from coming', async () => {
     const route = { index: 0, id: 'r', shortName: '1', longName: 'A', color: null, textColor: null, type: 3 };
-    await AsyncStorage.setItem('navibee.routes', cut);
-    await AsyncStorage.setItem('navibee.carriers', cut);
+    await AsyncStorage.setItem('trajeo.routes', cut);
+    await AsyncStorage.setItem('trajeo.carriers', cut);
     jest.spyOn(api, 'routes').mockResolvedValue(answer({ version: 'v', items: [route] }));
     jest.spyOn(api, 'carriers').mockResolvedValue(answer({ items: [{ id: 'c' }] }) as never);
     await Promise.all([loadRoutes(), loadCarriers()]);

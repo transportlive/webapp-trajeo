@@ -16,7 +16,7 @@ test('an address is found, chosen, and is in no page or request address', async 
 
 test('a point of the map is named after the nearest address', async () => {
   const { page, requests, close } = await open('/', (target) =>
-    target.addInitScript(() => localStorage.setItem('navibee.preferences', JSON.stringify({ welcomed: true, lastView: { center: { lat: 50.4669, lon: 4.8675 }, zoom: 14 } }))),
+    target.addInitScript(() => localStorage.setItem('trajeo.preferences', JSON.stringify({ welcomed: true, lastView: { center: { lat: 50.4669, lon: 4.8675 }, zoom: 14 } }))),
   );
   const sheet = page.getByRole('slider', { name: 'Fiche' });
   await sheet.press('ArrowUp');

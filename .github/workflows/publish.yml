@@ -4,7 +4,7 @@ name: Publish
 #
 # To set once in the settings of the repository:
 #   environment `docker-hub`, limited to the branch main and the tags v*
-#   variable    DOCKERHUB_IMAGE     for example  account/navibee-web
+#   variable    DOCKERHUB_IMAGE     for example  account/trajeo-web
 #   variable    DOCKERHUB_USERNAME
 #   secret      DOCKERHUB_TOKEN     access token of Docker Hub, read and write
 on:

@@ -16,7 +16,7 @@ export const developers = {
     ] as const,
     closed: 'L’accès par jeton n’est pas ouvert pour le moment.',
     manage: 'Gérer mes jetons',
-    variable: 'Dans les exemples, le jeton est lu dans la variable d’environnement NAVIBEE_TOKEN. Ne l’écrivez pas dans un fichier partagé.',
+    variable: 'Dans les exemples, le jeton est lu dans la variable d’environnement TRAJEO_TOKEN. Ne l’écrivez pas dans un fichier partagé.',
     share: 'Partager ou copier',
     copied: 'Copié.',
     notCopied: 'La copie n’a pas marché. Sélectionnez le texte.',

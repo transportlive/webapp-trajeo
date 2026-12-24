@@ -1,7 +1,7 @@
 {
   "_readme": "Single source of the app name. THE OWNER MUST CONFIRM iosBundleIdentifier AND androidPackage BEFORE THE FIRST STORE BUILD: they can never change afterwards.",
-  "name": "Navibee",
-  "slug": "navibee",
-  "iosBundleIdentifier": "be.example.navibee",
-  "androidPackage": "be.example.navibee"
+  "name": "Trajeo",
+  "slug": "trajeo",
+  "iosBundleIdentifier": "be.trajeo.app",
+  "androidPackage": "be.trajeo.app"
 }

@@ -8,6 +8,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { createServer, request as forward } from 'node:http';
 import { chromium } from 'playwright-core';
 import { CORS, findBrowser, freePort, startMock, until } from './browser.mjs';
+import { REFUSED as REFUSED_SITES, checkClosed, checkPublic } from './imagePages.mjs';
 
 const image = process.argv[2];
 assert.ok(image, 'usage: node e2e/image.mjs <image>');
@@ -41,6 +42,7 @@ const REFUSED = [
     'PUBLISHER_COMPANY_NUMBER=<b>0</b>',
     'PUBLISHER_VAT_NUMBER=BE"0',
   ].map((setting) => ['API_URL=https://api.example.org', setting]),
+  ...REFUSED_SITES,
 ];
 /** Placeholders, with everything that means something to HTML, sed or the shell. */
 const PUBLISHER = {
@@ -53,7 +55,7 @@ const PUBLISHER = {
 for (const settings of REFUSED) {
   assert.throws(
     () => docker('run', '--rm', ...HARDENED, ...settings.flatMap((setting) => ['-e', setting]), image),
-    (error) => /(API_URL|PUBLISHER_\w+) (is|must)/.test(String(error.stderr)),
+    (error) => /(API_URL|SITE_URL|PAGES_URL|PUBLISHER_\w+) (is|must)/.test(String(error.stderr)),
     `should not start with ${JSON.stringify(settings)}`,
   );
 }
@@ -97,6 +99,8 @@ let proxy;
 async function check(base, api, id) {
   await until(() => fetch(`${base}/healthz`).then((response) => response.ok, () => false), 'the site');
   assert.notEqual(docker('exec', id, 'id', '-u'), '0');
+
+  await checkClosed(base);
 
   const head = async (path) => fetch(base + path, { headers: { 'accept-encoding': 'gzip' } });
   const page = await head('/stop/any?from=link');
@@ -173,6 +177,8 @@ try {
 
   const apart = start(API);
   await check(`http://localhost:${apart.port}`, API, apart.id);
+
+  await checkPublic(image, docker, HARDENED);
 
   let sitePort;
   proxy = await startProxy(() => sitePort);
