@@ -32,10 +32,14 @@ export async function checkPublic(image, docker, hardened) {
     response.end(`page of ${request.url}`);
   });
   await new Promise((resolve) => server.listen(0, '0.0.0.0', resolve));
-  const settings = ['API_URL=https://site.example.org/api', `SITE_URL=${SITE}`, `PAGES_URL=http://host.docker.internal:${server.address().port}`];
+  // The address, not the name: nginx asks the DNS and never reads /etc/hosts, where Docker on Linux writes this name.
+  const hosts = docker('run', '--rm', '--add-host', 'host.docker.internal:host-gateway', '--entrypoint', 'cat', image, '/etc/hosts');
+  const host = hosts.match(/^(\d+(?:\.\d+){3})\s+host\.docker\.internal$/m)?.[1];
+  assert.ok(host, 'address of this computer, seen from a container');
+  const settings = ['API_URL=https://site.example.org/api', `SITE_URL=${SITE}`, `PAGES_URL=http://${host}:${server.address().port}`];
   let container;
   try {
-    container = docker('run', '-d', ...hardened, '--add-host', 'host.docker.internal:host-gateway', ...settings.flatMap((setting) => ['-e', setting]), '-p', '127.0.0.1::8080', image);
+    container = docker('run', '-d', ...hardened, ...settings.flatMap((setting) => ['-e', setting]), '-p', '127.0.0.1::8080', image);
     const base = `http://localhost:${docker('port', container, '8080/tcp').split(':').pop()}`;
     await until(() => fetch(`${base}/healthz`).then((response) => response.ok, () => false), 'the public site');
     const get = async (path) => {
