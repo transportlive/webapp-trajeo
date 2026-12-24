@@ -1,7 +1,8 @@
-import type { LevelKey } from '@/api/types';
+import type { LevelKey } from '@/models/progress';
 import { createPersistedStore } from '@/lib/store';
 import type { LatLon } from '@/lib/geo';
-import { ZONE_LETTERS } from '@/lib/network';
+import type { NetworkFilter } from '@/lib/networkFilter';
+import { NO_FILTER } from '@/lib/networkFilter';
 
 export interface RecentSearch {
   kind: 'route' | 'stop';
@@ -16,6 +17,9 @@ export const preferences = createPersistedStore('navibee.preferences', {
   showStops: true,
   lateOnly: false,
   followedOnly: false,
+  /** Carriers and kinds on the map, and in a trip. */
+  mapFilter: NO_FILTER as NetworkFilter,
+  tripFilter: NO_FILTER as NetworkFilter,
   lastView: null as { center: LatLon; zoom: number } | null,
   recent: [] as RecentSearch[],
   maxWalkMeters: 1000,
@@ -50,13 +54,16 @@ export const markPageRead = (slug: string) =>
 export const toggleDiscovered = (routeId: string) => learning.set(({ discovered }) => ({ discovered: toggle(discovered, routeId) }));
 export const toggleTaken = (routeId: string) => learning.set(({ taken }) => ({ taken: toggle(taken, routeId) }));
 
-/** Badges that only depend on what is stored on the device. */
-export function localBadges(state: { readPages: string[]; discovered: string[] }): string[] {
-  const zones = new Set(state.discovered.map((id) => id.charAt(0)));
+/**
+ * Badges that only depend on what is stored on the device. `carrierOf` tells the carrier of a line,
+ * `all` lists those that can be discovered today.
+ */
+export function localBadges(state: { readPages: string[]; discovered: string[] }, carrierOf: (routeId: string) => string | undefined, all: string[]): string[] {
+  const met = new Set(state.discovered.map(carrierOf));
   return [
     state.readPages.includes('lire-une-girouette') && 'sign_reader',
     state.readPages.includes('d-ou-viennent-les-donnees') && 'open_hand',
-    ZONE_LETTERS.every((letter) => zones.has(letter)) && 'six_areas',
+    all.length > 1 && all.every((carrier) => met.has(carrier)) && 'every_network',
     state.discovered.length >= 10 && 'terminus',
   ].filter((badge): badge is string => Boolean(badge));
 }

@@ -1,5 +1,7 @@
 import { bboxArea, bboxContains, coarseBbox, padBbox } from '@/lib/geo';
 import type { Bbox } from '@/lib/geo';
+import type { NetworkFilter } from '@/lib/networkFilter';
+import { NO_FILTER, sameFilter } from '@/lib/networkFilter';
 import { decodeFrame } from './frame';
 import type { LiveFrame } from './frame';
 
@@ -39,6 +41,7 @@ export class LiveConnection {
   private silenceTimer: ReturnType<typeof setTimeout> | null = null;
   private area: Bbox | null = null;
   private routes: string[] | null = null;
+  private filter = NO_FILTER;
   private sent = '';
 
   constructor(private readonly options: LiveConnectionOptions) {}
@@ -61,12 +64,13 @@ export class LiveConnection {
    * Subscribes to the view plus a margin. Small moves inside the margin send
    * nothing; a view much smaller than the area shrinks it to save data.
    */
-  setView(view: Bbox, routes: string[] | null = null) {
-    const sameRoutes = (routes ?? []).join() === (this.routes ?? []).join();
+  setView(view: Bbox, routes: string[] | null = null, filter: NetworkFilter = NO_FILTER) {
+    const same = (routes ?? []).join() === (this.routes ?? []).join() && sameFilter(filter, this.filter);
     const covered = this.area && bboxContains(this.area, view) && bboxArea(this.area) < bboxArea(view) * 12;
-    if (sameRoutes && covered) return;
+    if (same && covered) return;
     this.area = padBbox(view, VIEW_PADDING);
     this.routes = routes;
+    this.filter = filter;
     if (this.subscribeTimer) clearTimeout(this.subscribeTimer);
     this.subscribeTimer = setTimeout(() => this.subscribe(), SUBSCRIBE_DEBOUNCE_MS);
   }
@@ -77,6 +81,8 @@ export class LiveConnection {
       type: 'subscribe',
       bbox: coarseBbox(this.area),
       ...(this.routes ? { routes: this.routes } : null),
+      ...(this.filter.carriers.length ? { carriers: this.filter.carriers } : null),
+      ...(this.filter.kinds.length ? { kinds: this.filter.kinds } : null),
     });
     if (message === this.sent) return;
     this.sent = message;

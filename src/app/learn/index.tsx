@@ -1,19 +1,18 @@
 import { router } from 'expo-router';
 import { Check } from '@/ui/icons';
-import { View } from 'react-native';
 import { openLine } from '@/features/navigation';
 import { network } from '@/features/network';
 import { learning } from '@/features/preferences';
 import { strings } from '@/i18n';
-import { learnPages } from '@/i18n/learn.fr';
+import { learnPages } from '@/i18n/fr/learnPages';
 import { useStore } from '@/lib/store';
 import { space } from '@/theme/tokens';
 import { usePalette } from '@/theme/useTheme';
 import { Button, LinkButton } from '@/ui/Button';
-import { Divider, ListRow, RouteRow, SectionTitle } from '@/ui/Rows';
+import { Divided, ListRow, RouteRow, SectionTitle } from '@/ui/Rows';
 import { MascotNote } from '@/ui/MascotNote';
 import { Screen } from '@/ui/Screen';
-import { Txt } from '@/ui/Txt';
+import { Meta, Txt } from '@/ui/Txt';
 
 export default function LearnScreen() {
   const palette = usePalette();
@@ -27,7 +26,7 @@ export default function LearnScreen() {
       {learnPages.map((page) => {
         const read = readPages.includes(page.slug);
         return (
-          <View key={page.slug}>
+          <Divided key={page.slug}>
             <ListRow
               title={page.title}
               detail={page.summary}
@@ -35,8 +34,7 @@ export default function LearnScreen() {
               trail={read ? <Check size={20} strokeWidth={2.25} color={palette.ok} /> : undefined}
               onPress={() => router.push({ pathname: '/learn/[slug]', params: { slug: page.slug } })}
             />
-            <Divider />
-          </View>
+          </Divided>
         );
       })}
       <SectionTitle
@@ -45,16 +43,15 @@ export default function LearnScreen() {
         {strings.learn.discovered}
       </SectionTitle>
       <Txt token="bodyStrong">{strings.learn.discoveredCount(discovered.length)}</Txt>
-      <Txt token="meta" color="inkSecondary">
+      <Meta>
         {strings.learn.discoveredNote}
-      </Txt>
+      </Meta>
       {discovered.map((id) => {
         const route = byId.get(id);
         return route ? (
-          <View key={id}>
+          <Divided key={id}>
             <RouteRow route={route} onPress={(item) => openLine(item.id)} />
-            <Divider />
-          </View>
+          </Divided>
         ) : null;
       })}
       <Button label={strings.learn.discover} onPress={() => router.push('/search')} style={{ marginTop: space.x4 }} />

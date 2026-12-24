@@ -3,9 +3,9 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { absoluteUrl } from '@/api/client';
-import { api } from '@/api/endpoints';
+import { api } from '@/api';
 import { session } from '@/api/session';
-import type { OwnPhoto } from '@/api/types';
+import type { OwnPhoto } from '@/models/photo';
 import { network } from '@/features/network';
 import { strings } from '@/i18n';
 import { useResource } from '@/lib/resource';
@@ -15,8 +15,8 @@ import { radius, space } from '@/theme/tokens';
 import { Button, ButtonRow, LinkButton } from '@/ui/Button';
 import { Divider } from '@/ui/Rows';
 import { Screen } from '@/ui/Screen';
-import { ErrorNotice, Notice, Skeleton } from '@/ui/States';
-import { Txt } from '@/ui/Txt';
+import { ErrorNotice, Notice, Pending } from '@/ui/States';
+import { Meta, Txt } from '@/ui/Txt';
 
 function PhotoBlock({ photo, onDeleted }: { photo: OwnPhoto; onDeleted: () => void }) {
   const route = useStore(network, (state) => state.byId.get(photo.routeId));
@@ -41,9 +41,9 @@ function PhotoBlock({ photo, onDeleted }: { photo: OwnPhoto; onDeleted: () => vo
         <View style={styles.grow}>
           <Txt token="bodyStrong">{strings.photos.status[photo.status]}</Txt>
           {photo.reason ? <Txt>{photo.reason}</Txt> : null}
-          <Txt token="meta" color="inkSecondary">
+          <Meta>
             {[route && strings.common.line(route.shortName), formatMonth(photo.month)].filter(Boolean).join(' · ')}
-          </Txt>
+          </Meta>
         </View>
       </View>
       {error ? <ErrorNotice error={error} /> : null}
@@ -69,8 +69,7 @@ export default function MyPhotosScreen() {
   return (
     <Screen>
       {!signedIn ? <Notice text={strings.account.signedOut} action={strings.profile.signIn} onAction={() => router.push('/account/sign-in')} /> : null}
-      {error && !data ? <ErrorNotice error={error} onRetry={refresh} /> : null}
-      {signedIn && !data && !error ? <Skeleton /> : null}
+      {signedIn ? <Pending resource={{ data, error, refresh }} /> : null}
       {data?.items.length === 0 ? <Txt>{strings.photos.noMine}</Txt> : null}
       {data?.items.map((photo) => (
         <PhotoBlock key={photo.id} photo={photo} onDeleted={refresh} />

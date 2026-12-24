@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
-import { api } from '@/api/endpoints';
-import type { CrowdingLevel } from '@/api/types';
+import { api } from '@/api';
+import type { CrowdingLevel } from '@/models/vehicle';
 import { ReportForm } from '@/features/ReportForm';
 import type { ReportOption } from '@/features/ReportForm';
 import { strings } from '@/i18n';
@@ -12,12 +12,12 @@ const OPTIONS = ([1, 2, 3] as const).map(
 );
 
 export default function CrowdingReportPage() {
-  const { handle: param, line } = useLocalSearchParams<{ handle: string; line?: string }>();
+  const { handle: param, line, noun } = useLocalSearchParams<{ handle: string; line?: string; noun?: string }>();
   const handle = parseHandle(param);
   return (
     <ReportForm
       handle={handle}
-      title={strings.report.title(line ?? '')}
+      title={strings.report.title(noun ?? strings.anyVehicle.toLowerCase(), line ?? '')}
       options={OPTIONS}
       earnsPoints
       send={(level, position, signedIn) => api.reportCrowding({ vehicleHandle: handle!, level, ...position }, signedIn)}

@@ -21,3 +21,6 @@ export function Txt({ token = 'body', color = 'ink', heading, style, ...props }:
     />
   );
 }
+
+/** Secondary information: a source, a condition, an age. */
+export const Meta = (props: Omit<TxtProps, 'token'>) => <Txt token="meta" color="inkSecondary" {...props} />;

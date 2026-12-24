@@ -7,7 +7,7 @@ import { IconButton } from './Button';
 import { Txt } from './Txt';
 
 /** Head of a sheet page: sign or nothing, title, lines of detail, close. */
-export function SheetHeader({ lead, title, children }: { lead?: React.ReactNode; title: string; children?: React.ReactNode }) {
+export function SheetHeader({ lead, title, onClose, children }: { lead?: React.ReactNode; title: string; onClose?: () => void; children?: React.ReactNode }) {
   return (
     <View style={styles.header}>
       {lead}
@@ -17,7 +17,7 @@ export function SheetHeader({ lead, title, children }: { lead?: React.ReactNode;
         </Txt>
         {children}
       </View>
-      <IconButton label={strings.common.close} icon={X} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+      <IconButton label={strings.common.close} icon={X} onPress={onClose ?? (() => (router.canGoBack() ? router.back() : router.replace('/')))} />
     </View>
   );
 }

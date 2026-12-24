@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import type { RouteDelay, ZoneArea, ZoneHistory } from '@/api/types';
+import type { RouteDelay } from '@/models/history';
+import type { ZoneArea, ZoneHistory } from '@/models/zone';
+import { carrierNames } from '@/features/carriers';
 import { useRoute } from '@/features/network';
 import { openLine } from '@/features/navigation';
 import { strings } from '@/i18n';
@@ -11,9 +13,9 @@ import { space } from '@/theme/tokens';
 import { LinkButton } from '@/ui/Button';
 import { Chart } from '@/ui/Chart';
 import { LineSign } from '@/ui/LineSign';
-import { Divider, ListRow, SectionTitle } from '@/ui/Rows';
+import { Divided, ListRow, SectionTitle } from '@/ui/Rows';
 import { Notice } from '@/ui/States';
-import { Txt } from '@/ui/Txt';
+import { Meta, Txt } from '@/ui/Txt';
 
 const FIRST_ROUTES = 6;
 
@@ -54,9 +56,9 @@ export const zoneCounts = {
 /** The circle and the hours that were counted, and why they are not exactly those asked for. */
 export function CountedZone({ zone }: { zone: ZoneArea }) {
   return (
-    <Txt token="meta" color="inkSecondary">
+    <Meta>
       {`${countedText(zone)} ${strings.stats.rounding}`}
-    </Txt>
+    </Meta>
   );
 }
 
@@ -84,9 +86,9 @@ export function ZoneResults({ data }: { data: ZoneHistory }) {
   return (
     <View>
       <Txt token="title">{strings.stats.aboutPassagesTitle(passages)}</Txt>
-      <Txt token="meta" color="inkSecondary">
+      <Meta>
         {coverageText(coverage)}
-      </Txt>
+      </Meta>
       {counted}
       {passages === null ? <Notice text={partial ? `${strings.stats.few} ${strings.stats.fewPartial}` : strings.stats.few} /> : null}
       {passages !== null && isSmall(passages) ? <Notice text={strings.stats.small} /> : null}
@@ -101,9 +103,9 @@ export function ZoneResults({ data }: { data: ZoneHistory }) {
             head={strings.stats.hour}
             ticks={HOUR_TICKS}
           />
-          <Txt token="meta" color="inkSecondary">
+          <Meta>
             {`${strings.stats.perHourNote} ${strings.stats.countNote}`}
-          </Txt>
+          </Meta>
           {hasHourlyDelay ? (
             <Chart
               title={strings.stats.delayPerHour}
@@ -129,15 +131,14 @@ export function ZoneResults({ data }: { data: ZoneHistory }) {
           ) : null}
           <SectionTitle>{strings.zone.routes}</SectionTitle>
           {shown.map((item) => (
-            <View key={item.routeId}>
+            <Divided key={item.routeId}>
               <RouteDelayRow item={item} rounded />
-              <Divider />
-            </View>
+            </Divided>
           ))}
           {routes.length > shown.length ? <LinkButton label={strings.common.more} onPress={() => setAll(true)} /> : null}
-          <Txt token="meta" color="inkSecondary" style={styles.note}>
-            {`${strings.zone.routesNote} ${strings.stats.method}`}
-          </Txt>
+          <Meta style={styles.note}>
+            {[data.carriers?.length ? strings.carriers.countedOnly(carrierNames(data.carriers)) : null, strings.zone.routesNote, strings.stats.method].filter(Boolean).join(' ')}
+          </Meta>
         </>
       ) : null}
     </View>

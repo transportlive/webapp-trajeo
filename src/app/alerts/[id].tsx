@@ -2,21 +2,23 @@ import { useLocalSearchParams } from 'expo-router';
 import { ExternalLink } from '@/ui/icons';
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { api } from '@/api/endpoints';
-import type { Alert } from '@/api/types';
+import { api } from '@/api';
+import type { Alert } from '@/models/alert';
 import { openLine, openOutside, openStop } from '@/features/navigation';
+import { useCarrier } from '@/features/carriers';
+import { StopRow } from '@/features/stops/StopRow';
 import { network } from '@/features/network';
 import { strings } from '@/i18n';
-import { formatStopName } from '@/lib/network';
 import { useResource } from '@/lib/resource';
 import { useStore } from '@/lib/store';
 import { space } from '@/theme/tokens';
 import { alertPeriod } from '@/ui/AlertRow';
+import { CarrierBadge } from '@/ui/CarrierBadge';
 import { LinkButton } from '@/ui/Button';
-import { Divider, ListRow, RouteRow, SectionTitle } from '@/ui/Rows';
+import { Divided, RouteRow, SectionTitle } from '@/ui/Rows';
 import { Screen } from '@/ui/Screen';
 import { ErrorNotice, Notice, Skeleton } from '@/ui/States';
-import { Txt } from '@/ui/Txt';
+import { Meta, Txt } from '@/ui/Txt';
 
 const MAX_STOPS = 20;
 
@@ -36,14 +38,14 @@ async function findAlert(id: string, signal: AbortSignal): Promise<Alert | null>
 function AlertStop({ stopId }: { stopId: string }) {
   const { data } = useResource(`stop/${stopId}`, (signal) => api.stop(stopId, signal), { staleMs: 3_600_000 });
   if (!data) return null;
-  const { stop, locality } = formatStopName(data.stop.name);
-  return <ListRow title={stop} detail={locality} onPress={() => openStop(stopId)} />;
+  return <StopRow stop={data.stop} onPress={() => openStop(stopId)} />;
 }
 
 export default function AlertScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, error, refresh, updatedAt } = useResource(`alert/${id}`, (signal) => findAlert(id, signal), { staleMs: 120_000 });
   const byId = useStore(network, (state) => state.byId);
+  const carrier = useCarrier(data?.carrierId);
   const routes = useMemo(() => data?.routeIds.flatMap((routeId) => byId.get(routeId) ?? []) ?? [], [data, byId]);
 
   if (!data) {
@@ -55,6 +57,9 @@ export default function AlertScreen() {
   }
   return (
     <Screen>
+      <View style={styles.badge}>
+        <CarrierBadge carrierId={carrier?.id} large />
+      </View>
       <Txt token="title" heading>
         {data.header}
       </Txt>
@@ -65,18 +70,17 @@ export default function AlertScreen() {
       <Txt selectable style={styles.block}>
         {data.description}
       </Txt>
-      <Txt token="meta" color="inkSecondary" style={styles.block}>
-        {strings.alerts.source}
-      </Txt>
+      <Meta style={styles.block}>
+        {strings.alerts.source(carrier?.name ?? '')}
+      </Meta>
       {data.url ? (
-        <LinkButton label={strings.alerts.openSource} role="link" hint={strings.common.opensOutside} icon={ExternalLink} onPress={() => void openOutside(data.url!)} />
+        <LinkButton label={strings.alerts.openSource(carrier?.shortName)} role="link" hint={strings.common.opensOutside} icon={ExternalLink} onPress={() => void openOutside(data.url!)} />
       ) : null}
       {routes.length ? <SectionTitle>{strings.alerts.lines}</SectionTitle> : null}
       {routes.map((route) => (
-        <View key={route.id}>
+        <Divided key={route.id}>
           <RouteRow route={route} onPress={(item) => openLine(item.id)} />
-          <Divider />
-        </View>
+        </Divided>
       ))}
       {data.stopIds.length ? <SectionTitle>{strings.alerts.stops}</SectionTitle> : null}
       {data.stopIds.slice(0, MAX_STOPS).map((stopId) => (
@@ -86,4 +90,4 @@ export default function AlertScreen() {
   );
 }
 
-const styles = StyleSheet.create({ block: { marginTop: space.x3 } });
+const styles = StyleSheet.create({ badge: { flexDirection: 'row', marginBottom: space.x2 }, block: { marginTop: space.x3 } });

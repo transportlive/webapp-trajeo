@@ -5,7 +5,7 @@ import { strings } from '@/i18n';
 import { useStore } from '@/lib/store';
 import { space } from '@/theme/tokens';
 import { Button, IconButton, LinkButton } from '@/ui/Button';
-import { Divider, ListRow, SectionTitle } from '@/ui/Rows';
+import { Divided, ListRow, SectionTitle } from '@/ui/Rows';
 import { Screen } from '@/ui/Screen';
 import { Txt } from '@/ui/Txt';
 import { X } from '@/ui/icons';
@@ -19,7 +19,7 @@ export default function PlacesScreen() {
       <Txt color="inkSecondary">{strings.places.note}</Txt>
       <View style={styles.block}>
         {(['home', 'work'] as const).map((side) => (
-          <View key={side}>
+          <Divided key={side}>
             <View style={styles.row}>
               <View style={styles.grow}>
                 <ListRow
@@ -30,8 +30,7 @@ export default function PlacesScreen() {
               </View>
               {saved[side] ? <IconButton label={strings.places.erase(strings.places[side])} icon={X} onPress={() => places.set({ [side]: null })} /> : null}
             </View>
-            <Divider />
-          </View>
+          </Divided>
         ))}
       </View>
       {recent.length ? (

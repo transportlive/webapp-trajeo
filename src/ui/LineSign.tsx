@@ -1,8 +1,8 @@
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import type { Route } from '@/api/types';
-import { useIsSharedNumber } from '@/features/network';
-import { zoneOf } from '@/lib/network';
+import type { Route } from '@/models/route';
+import { useSharedNumber } from '@/features/network';
+import { kindName, kindOfRoute } from '@/lib/network';
 import { strings } from '@/i18n';
 import { getSignColors } from '@/theme/signColors';
 import { radius, space } from '@/theme/tokens';
@@ -29,13 +29,11 @@ export const LineSign = memo(function LineSign({ route, large }: { route: Pick<R
   );
 });
 
-export const vehicleKind = (type: number | undefined) =>
-  type === 0 ? strings.vehicleKind.tram : type === 1 ? strings.vehicleKind.metro : strings.vehicleKind.bus;
-
-/** Zone and kind, shown when the number alone is ambiguous. */
+/** What the number alone does not say: the kind, and the area when the carrier has several lines of that number. */
 export function useRouteContext(route: Route): string {
-  const shared = useIsSharedNumber(route.shortName);
-  return [route.type !== 3 && vehicleKind(route.type), shared && zoneOf(route.id)].filter(Boolean).join(' · ');
+  const shared = useSharedNumber(route) > 1;
+  const kind = kindOfRoute(route);
+  return [kind !== 'bus' && kindName(kind), shared && route.area].filter(Boolean).join(' · ');
 }
 
 const styles = StyleSheet.create({

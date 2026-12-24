@@ -23,15 +23,16 @@ export const legalPages: LegalPage[] = [
       {
         title: 'Indépendance',
         paragraphs: [
-          'Application indépendante, non affiliée à LETEC / OTW ni approuvée par eux.',
-          "Les noms LETEC et TEC ne sont cités que pour désigner le réseau dont l’application montre les données.",
+          'Application indépendante, non affiliée aux transporteurs ni approuvée par eux.',
+          "Les noms des transporteurs ne sont cités que pour désigner les réseaux dont l’application montre les données. Leurs logos ne sont pas utilisés.",
         ],
       },
       {
         title: 'Fiabilité des horaires',
         paragraphs: [
-          'Les horaires sont fournis à titre indicatif par LETEC. Vérifiez auprès de LETEC pour un trajet important.',
+          'Les horaires viennent des transporteurs et sont donnés à titre indicatif. Vérifiez auprès du transporteur pour un trajet important.',
           "Les heures estimées sont calculées par l’application à partir de la dernière position connue. Elles peuvent être fausses.",
+          'Pour certains transporteurs, la position elle-même est estimée d’après l’horaire et le retard annoncé. La carte et la fiche du véhicule le signalent.',
         ],
       },
       {
@@ -63,7 +64,7 @@ export const legalPages: LegalPage[] = [
           'Itinéraire : le départ et l’arrivée sont envoyés pour le calcul, puis oubliés. Base légale : le service que vous demandez.',
           'Recherche d’adresse : le texte tapé est envoyé à notre serveur, avec un point arrondi à un kilomètre environ pour trier les résultats. Il n’est ni conservé ni transmis à un tiers.',
           'Zone observée : le cercle est envoyé pour le calcul, puis oublié, sauf si vous l’enregistrez dans votre compte.',
-          "Signalement d’affluence ou de type de bus : la position est comparée à celle du bus, puis effacée.",
+          "Signalement d’affluence ou de type de bus : la position est comparée à celle du véhicule, puis effacée.",
         ],
       },
       {
@@ -71,7 +72,7 @@ export const legalPages: LegalPage[] = [
         paragraphs: [
           "Nous conservons votre e-mail, votre mot de passe sous forme hachée, votre pseudonyme, la version des conditions acceptée, vos suivis, vos points et vos photos. Base légale : le contrat qui nous lie.",
           'Si vous les créez, nous conservons aussi vos zones, vos trajets habituels et la composition de votre tableau. Ils peuvent révéler où vous vivez ou travaillez : vous seul les voyez, vous pouvez les supprimer un par un, et ils partent avec le compte.',
-          'Les chiffres du tableau décrivent le réseau. Nous ne notons jamais les bus que vous prenez.',
+          'Les chiffres du tableau décrivent le réseau. Nous ne notons jamais les véhicules que vous prenez.',
           "Votre date de naissance vérifie l’âge minimum de 13 ans, puis elle est effacée.",
           'À l’inscription et à la connexion, l’app envoie un identifiant aléatoire. Il reconnaît votre appareil, pour ne pas vous bloquer quand quelqu’un d’autre essaie de deviner votre mot de passe.',
           "Durée : la vie de votre compte. Le lien entre un signalement et votre compte est supprimé après 30 jours.",
@@ -106,7 +107,7 @@ export const legalPages: LegalPage[] = [
       {
         title: 'Le service',
         paragraphs: [
-          `${APP_NAME} montre gratuitement les données ouvertes du réseau LETEC. Le service peut être interrompu, par exemple si LETEC cesse de publier ses données.`,
+          `${APP_NAME} montre gratuitement les données ouvertes de plusieurs transporteurs. Le service peut être interrompu, par exemple si l’un d’eux cesse de publier ses données.`,
           `${APP_NAME} ne vend aucun titre de transport et ne reçoit aucun paiement.`,
         ],
       },
@@ -150,7 +151,7 @@ export const legalPages: LegalPage[] = [
       {
         title: 'Ce qui est accepté',
         paragraphs: [
-          "L’extérieur d’un bus, photographié depuis le trottoir ou l’arrêt. Aucun visage reconnaissable, aucune plaque lisible, aucun enfant comme sujet.",
+          "L’extérieur d’un véhicule, photographié depuis le trottoir ou l’arrêt. Aucun visage reconnaissable, aucune plaque lisible, aucun enfant comme sujet.",
           'Ne photographiez pas en conduisant et ne gênez pas le service.',
         ],
       },
@@ -190,7 +191,7 @@ export const legalPages: LegalPage[] = [
         title: 'Limites connues',
         paragraphs: [
           'La vue en 3D est une image de plus : elle n’apporte aucune information qui ne soit aussi dans la fiche du véhicule.',
-          "Aucun audit d’accessibilité complet n’a encore été mené. Les textes des alertes sont ceux de LETEC et peuvent être difficiles à lire.",
+          "Aucun audit d’accessibilité complet n’a encore été mené. Les textes des alertes sont ceux des transporteurs et peuvent être difficiles à lire.",
           "Un obstacle ? Écrivez à l’adresse de contact des mentions légales.",
         ],
       },

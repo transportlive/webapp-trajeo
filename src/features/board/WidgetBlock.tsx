@@ -1,7 +1,9 @@
 import { StyleSheet, View } from 'react-native';
-import { api } from '@/api/endpoints';
-import type { DashboardPeriod, Widget, WidgetData, WidgetResult, ZoneArea } from '@/api/types';
+import { api } from '@/api';
+import type { DashboardPeriod, Widget, WidgetData, WidgetResult } from '@/models/widget';
+import type { ZoneArea } from '@/models/zone';
 import { useCommutes, useZones } from '@/features/board';
+import { carrierNames, useCarrier } from '@/features/carriers';
 import { useRoute } from '@/features/network';
 import { CountedZone, RouteDelayRow, zoneCounts } from '@/features/ZoneResults';
 import { strings } from '@/i18n';
@@ -14,9 +16,9 @@ import { formatIsoDay, formatMonth, formatRadius } from '@/lib/time';
 import { space } from '@/theme/tokens';
 import { Chart } from '@/ui/Chart';
 import { LineSign } from '@/ui/LineSign';
-import { Divider } from '@/ui/Rows';
+import { Divided } from '@/ui/Rows';
 import { Notice, Skeleton } from '@/ui/States';
-import { Txt } from '@/ui/Txt';
+import { Meta, Txt } from '@/ui/Txt';
 
 const share = (value: number) => `${percent(value)} %`;
 const wholeShare = () => 1;
@@ -39,6 +41,13 @@ export function useWidgetSubject({ params }: Widget, counted?: ZoneArea): string
   }
   if (params.commuteId) return commutes.items?.find((item) => item.id === params.commuteId)?.name ?? null;
   return null;
+}
+
+/** Short name of the carrier of the line or stop of a block. */
+function useWidgetCarrier({ params }: Widget): string | undefined {
+  const route = useRoute(params.routeId);
+  const stop = useResource(params.stopId ? `stop/${params.stopId}` : null, (signal) => api.stop(params.stopId, signal), { staleMs: 3_600_000 });
+  return useCarrier(route?.carrierId ?? stop.data?.stop.carrierId)?.shortName;
 }
 
 /** One figure in large type and what it means. */
@@ -121,10 +130,9 @@ function Body({ result, complete }: { result: WidgetResult; complete: boolean })
               .join(' · ')}
           />
           {(data.routes ?? []).slice(0, 5).map((item) => (
-            <View key={item.routeId}>
+            <Divided key={item.routeId}>
               <RouteDelayRow item={item} />
-              <Divider />
-            </View>
+            </Divided>
           ))}
         </>
       );
@@ -161,9 +169,9 @@ function Body({ result, complete }: { result: WidgetResult; complete: boolean })
             head={strings.stats.hour}
             ticks={HOUR_TICKS}
           />
-          <Txt token="meta" color="inkSecondary">
-            {strings.stats.countNote}
-          </Txt>
+          <Meta>
+            {[strings.stats.countNote, data.carriers?.length ? strings.carriers.countedOnly(carrierNames(data.carriers)) : null].filter(Boolean).join(' ')}
+          </Meta>
           {data.zone ? <CountedZone zone={data.zone} /> : null}
         </>
       );
@@ -224,9 +232,9 @@ function DepartureBasis({ data }: { data: WidgetData['commute'] }) {
       <View style={styles.grow}>
         <Txt>{strings.board.leaveBasis(inTime, sample)}</Txt>
         {data.departureDate ? (
-          <Txt token="meta" color="inkSecondary">
+          <Meta>
             {strings.board.leaveDate(formatIsoDay(data.departureDate))}
-          </Txt>
+          </Meta>
         ) : null}
       </View>
     </View>
@@ -247,6 +255,7 @@ function DisruptionRow({ routeId, cancelled, alerts }: { routeId: string; cancel
 export function WidgetBlock({ widget, result, period, loading }: { widget: Widget; result?: WidgetResult; period: DashboardPeriod; loading: boolean }) {
   const zone = widget.type === 'zoneActivity' ? (result?.data as WidgetData['zoneActivity'] | null | undefined)?.zone : undefined;
   const subject = useWidgetSubject(widget, zone);
+  const carrier = useWidgetCarrier(widget);
   const [title] = strings.board.types[widget.type] ?? [widget.type];
   const coverage = result?.coverage ?? null;
   // A zone says its own number of passages, right below.
@@ -262,13 +271,15 @@ export function WidgetBlock({ widget, result, period, loading }: { widget: Widge
         {title}
       </Txt>
       {subject ? <Txt>{subject}</Txt> : null}
-      {result && !exact ? (
-        <Txt token="meta" color="inkSecondary" style={styles.basis}>
+      {result && !exact && result.available !== false ? (
+        <Meta style={styles.basis}>
           {[measured === '12m' && coverage ? strings.board.since(formatMonth(localDate(coverage.from))) : strings.board.periods[measured], counted(result.sample), coverage && coverage.observedShare > 0 && coverageText(coverage)].filter(Boolean).join(' · ')}
-        </Txt>
+        </Meta>
       ) : null}
       {result ? (
-        result.data === null || result.data === undefined ? (
+        result.available === false ? (
+          <Notice text={carrier ? strings.board.unavailable(carrier) : strings.board.unavailableAny} />
+        ) : result.data === null || result.data === undefined ? (
           <Notice text={emptyText(widget, result)} />
         ) : (
           <>

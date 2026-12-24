@@ -1,6 +1,6 @@
-import { api } from '@/api/endpoints';
+import { api } from '@/api';
 import { session } from '@/api/session';
-import type { FollowKind, Notify } from '@/api/types';
+import type { FollowKind, Notify } from '@/models/favorite';
 import { createPersistedStore, createStore, useStore } from '@/lib/store';
 import { strings } from '@/i18n';
 

@@ -1,7 +1,9 @@
 import { ApiError } from '@/api/client';
-import { api } from '@/api/endpoints';
+import { api } from '@/api';
 import { session } from '@/api/session';
-import type { Commute, DashboardPeriod, Widget, WidgetType, Zone } from '@/api/types';
+import type { Commute } from '@/models/commute';
+import type { DashboardPeriod, Widget, WidgetType } from '@/models/widget';
+import type { Zone } from '@/models/zone';
 import { invalidateResources, useResource, writeResource } from '@/lib/resource';
 import { createStore, useStore } from '@/lib/store';
 

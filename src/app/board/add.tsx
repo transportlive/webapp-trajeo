@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
-import type { WidgetType } from '@/api/types';
+import type { WidgetType } from '@/models/widget';
 import { MAX_WIDGETS, newWidget, useBoard, useCommutes, useZones } from '@/features/board';
 import { follows } from '@/features/follows';
 import { goBack } from '@/features/navigation';
@@ -13,7 +12,7 @@ import { useStore } from '@/lib/store';
 import { formatRadius } from '@/lib/time';
 import { space } from '@/theme/tokens';
 import { LinkButton } from '@/ui/Button';
-import { Divider, ListRow, RouteRow, SectionTitle } from '@/ui/Rows';
+import { Divided, Divider, ListRow, RouteRow, SectionTitle } from '@/ui/Rows';
 import { Screen } from '@/ui/Screen';
 import { ErrorNotice, Notice } from '@/ui/States';
 import { Txt } from '@/ui/Txt';
@@ -68,14 +67,13 @@ export default function AddWidgetScreen() {
       <Screen>
         {error ? <ErrorNotice error={error} /> : null}
         {(Object.keys(NEEDS) as WidgetType[]).map((kind) => (
-          <View key={kind}>
+          <Divided key={kind}>
             <ListRow
               title={strings.board.types[kind][0]}
               detail={strings.board.types[kind][1]}
               onPress={() => (NEEDS[kind] ? setType(kind) : void add(kind, {}))}
             />
-            <Divider />
-          </View>
+          </Divided>
         ))}
       </Screen>
     );
@@ -94,10 +92,9 @@ export default function AddWidgetScreen() {
       {need === 'route' ? (
         <>
           {routes.map((route) => (
-            <View key={route.id}>
+            <Divided key={route.id}>
               <RouteRow route={route} onPress={() => void add(type, { routeId: route.id })} />
-              <Divider />
-            </View>
+            </Divided>
           ))}
           <ListRow title={routes.length ? strings.board.otherRoute : strings.board.needRoute} onPress={() => router.push({ pathname: '/search', params: { pick: 'route' } })} />
         </>
@@ -107,10 +104,9 @@ export default function AddWidgetScreen() {
           {stops.map((stop) => {
             const { stop: name, locality } = formatStopName(stop.name);
             return (
-              <View key={stop.id}>
+              <Divided key={stop.id}>
                 <ListRow title={name} detail={locality} onPress={() => void add(type, { stopId: stop.id })} />
-                <Divider />
-              </View>
+              </Divided>
             );
           })}
           <ListRow title={stops.length ? strings.board.otherStop : strings.board.needStop} onPress={() => router.push({ pathname: '/search', params: { pick: 'stop' } })} />
@@ -120,10 +116,9 @@ export default function AddWidgetScreen() {
         <>
           {zones.items?.length === 0 ? <Txt color="inkSecondary" style={{ paddingVertical: space.x4 }}>{strings.board.noZone}</Txt> : null}
           {zones.items?.map((zone) => (
-            <View key={zone.id}>
+            <Divided key={zone.id}>
               <ListRow title={zone.name} detail={strings.zone.spoken(formatRadius(zone.radiusMeters))} onPress={() => void add(type, { zoneId: zone.id })} />
-              <Divider />
-            </View>
+            </Divided>
           ))}
           <ListRow title={strings.board.addZone} onPress={() => router.dismissTo('/zone')} />
         </>
@@ -132,10 +127,9 @@ export default function AddWidgetScreen() {
         <>
           {commutes.items?.length === 0 ? <Txt color="inkSecondary" style={{ paddingVertical: space.x4 }}>{strings.board.noCommute}</Txt> : null}
           {commutes.items?.map((commute) => (
-            <View key={commute.id}>
+            <Divided key={commute.id}>
               <ListRow title={commute.name} detail={commute.between.join('–')} onPress={() => void add(type, { commuteId: commute.id })} />
-              <Divider />
-            </View>
+            </Divided>
           ))}
           <ListRow title={strings.board.addCommute} onPress={() => router.push({ pathname: '/board/commute/[id]', params: { id: 'new' } })} />
         </>

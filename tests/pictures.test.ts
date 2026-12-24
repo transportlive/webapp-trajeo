@@ -1,26 +1,28 @@
 import { existsSync } from 'node:fs';
-import type { Route, VehicleKind } from '@/api/types';
+import type { Route } from '@/models/route';
+import type { VehicleKind } from '@/models/vehicle';
 import { VehicleFeatures } from '@/live/features';
 import type { VehicleRecord } from '@/live/frame';
+import { NO_FILTER } from '@/lib/networkFilter';
 import { VehicleTracks } from '@/live/tracks';
 import { PICTURE_ZOOM, VEHICLE_LAYERS, buildLayers } from '@/map/layers';
 import { drawSprites, signSpriteName } from '@/map/sprites';
 import { palettes } from '@/theme/tokens';
 
 const record = (patch: Partial<VehicleRecord>): VehicleRecord => ({
-  handle: 1, lat: 50, lon: 5, routeIndex: 0, delay: 0, positionTime: 1000, bearing: 0, speedKmh: null, crowding: 0, atStop: false, stale: false, body: 'unknown', ...patch,
+  handle: 1, lat: 50, lon: 5, routeIndex: 0, delay: 0, positionTime: 1000, bearing: 0, speedKmh: null, crowding: 0, atStop: false, stale: false, estimated: false, body: 'unknown', ...patch,
 });
 const route = (patch: Partial<Route>) => ({ id: 'N1', index: 0, shortName: 'T1', longName: '', color: 'FFCD00', type: 3, ...patch }) as Route;
 
 function propertiesOf(line: Route | undefined, patch: Partial<VehicleRecord> = {}) {
   const tracks = new VehicleTracks();
   tracks.apply({ kind: 'snapshot', feedTime: 1000, vehicles: [record(patch)], removed: [] }, 0, false);
-  const context = { routeAt: () => line, scheme: 'light', palette: palettes.light, selected: null, focusRouteId: null, lateOnly: false, onlyRoutes: null, now: 1000 } as const;
+  const context = { routeAt: () => line, scheme: 'light', palette: palettes.light, selected: null, focusRouteId: null, lateOnly: false, onlyRoutes: null, filter: NO_FILTER, now: 1000 } as const;
   return new VehicleFeatures().build(tracks, context).features[0].properties!;
 }
 
 describe('vehicle pictures on the map', () => {
-  it.each<VehicleKind>(['bus', 'tram', 'metro'])('shows a %s as such', (kind) => {
+  it.each<VehicleKind>(['bus', 'tram', 'metro', 'train'])('shows a %s as such', (kind) => {
     const { i } = propertiesOf(route({ kind }));
     expect(i).toBe(`picture-${kind}`);
     for (const file of [`map-${kind}@2x`, `web/map-${kind}`, `web/${kind}`, `${kind}@3x`]) expect(existsSync(`assets/vehicles/${file}.png`)).toBe(true);

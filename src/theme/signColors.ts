@@ -33,3 +33,13 @@ export function getSignColors(routeColor: string | null | undefined, scheme: Sch
   const text = contrastRatio('#FFFFFF', color) >= contrastRatio('#000000', color) ? '#FFFFFF' : '#000000';
   return { body: color, text, outline: scheme === 'dark' ? '#FFFFFF' : null };
 }
+
+const HEX = /^#?([0-9a-f]{6})$/i;
+
+/** Colours of the short name of a carrier. Its own pair when it can be read, else black or white on its colour. */
+export function getBadgeColors(color: string | null | undefined, textColor: string | null | undefined): { background: string; text: string } {
+  const background = `#${HEX.exec(color ?? '')?.[1] ?? '465257'}`;
+  const wanted = HEX.exec(textColor ?? '');
+  if (wanted && contrastRatio(`#${wanted[1]}`, background) >= 4.5) return { background, text: `#${wanted[1]}` };
+  return { background, text: contrastRatio('#FFFFFF', background) >= contrastRatio('#000000', background) ? '#FFFFFF' : '#000000' };
+}

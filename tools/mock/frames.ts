@@ -21,7 +21,7 @@ export function encodeFrame({ kind, feedTime, vehicles, removed }: LiveFrame): A
     view.setUint8(at + 20, vehicle.bearing === null ? 255 : Math.floor(vehicle.bearing / 2) % 180);
     view.setUint8(at + 21, vehicle.speedKmh ?? 255);
     view.setUint8(at + 22, vehicle.crowding);
-    view.setUint8(at + 23, (vehicle.atStop ? 1 : 0) | (vehicle.stale ? 2 : 0) | (FRAME_BODIES.indexOf(vehicle.body) << 2));
+    view.setUint8(at + 23, (vehicle.atStop ? 1 : 0) | (vehicle.stale ? 2 : 0) | (FRAME_BODIES.indexOf(vehicle.body) << 2) | (vehicle.estimated ? 16 : 0));
     at += 24;
   }
   for (const handle of removed) {

@@ -42,10 +42,14 @@ export interface VehicleProperties {
   l: 0 | 1;
   /** Opacity. */
   a: number;
+  /** Opacity of the sign. */
+  k: number;
   /** Sort key: lower wins the collision. */
   p: number;
   /** 1 when selected. */
   x: 0 | 1;
+  /** 1 when the position is estimated. */
+  e: 0 | 1;
 }
 
 type SourceKey = keyof typeof SOURCES;
@@ -76,9 +80,9 @@ export function buildLayers(palette: Palette, signScale: number): Record<SourceK
     'icon-color': ['get', 'b'],
     'icon-halo-color': ['get', 'o'],
     'icon-halo-width': ['get', 'ow'],
-    'icon-opacity': ['get', 'a'],
+    'icon-opacity': ['get', 'k'],
     'text-color': ['get', 't'],
-    'text-opacity': ['get', 'a'],
+    'text-opacity': ['get', 'k'],
   };
   /** The sign, lowered under the picture. Text offsets are in ems. */
   const under = (textSize: number) => ({
@@ -110,8 +114,14 @@ export function buildLayers(palette: Palette, signScale: number): Record<SourceK
     'icon-halo-width': 4,
     'icon-opacity': ['get', 'a'],
   };
-  const hasHeading = ['!=', ['get', 'w'], 'dot'];
+  const hasHeading = ['!', ['in', 'dot', ['get', 'w']]];
   const isSelected = ['==', ['get', 'x'], 1];
+  const isEstimated = ['==', ['get', 'e'], 1];
+  /** A ring for an estimated position, a full dot for a measured one. */
+  const dotColors = (estimated: unknown, measured: unknown) => ['case', isEstimated, estimated, measured];
+  /** Under the picture, so that it frames it. */
+  const ring = (scale: number) => ({ 'icon-image': 'ring-dashed', 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-size': scale });
+  const ringPaint = { 'icon-color': ['get', 'c'], 'icon-halo-color': palette.signBody, 'icon-halo-width': 2 };
   const layers = {
     zone: [
       {
@@ -231,10 +241,11 @@ export function buildLayers(palette: Palette, signScale: number): Record<SourceK
         maxzoom: 9.8,
         filter: ['all', ['==', ['get', 'l'], 0], notSelected],
         paint: {
-          'circle-radius': 2.2,
-          'circle-color': ['get', 'c'],
-          'circle-stroke-width': 1.8,
-          'circle-stroke-color': palette.signBody,
+          // The whole country holds thousands of them: smaller when far.
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 1.3, 8, 1.8, 9.8, 2.4],
+          'circle-color': dotColors(palette.signBody, ['get', 'c']),
+          'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 6, 1, 9.8, 1.8],
+          'circle-stroke-color': dotColors(['get', 'c'], palette.signBody),
           'circle-opacity': ['get', 'a'],
           'circle-stroke-opacity': ['get', 'a'],
         },
@@ -244,11 +255,16 @@ export function buildLayers(palette: Palette, signScale: number): Record<SourceK
         type: 'symbol',
         maxzoom: 9.8,
         filter: ['all', ['==', ['get', 'l'], 1], notSelected],
-        layout: { 'icon-image': 'diamond', 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-size': 0.85 },
+        layout: {
+          'icon-image': ['case', isEstimated, 'diamond-open', 'diamond'],
+          'icon-allow-overlap': true,
+          'icon-ignore-placement': true,
+          'icon-size': ['interpolate', ['linear'], ['zoom'], 6, 0.5, 9.8, 0.85],
+        },
         paint: {
           'icon-color': ['get', 'c'],
           'icon-halo-color': palette.signBody,
-          'icon-halo-width': 4,
+          'icon-halo-width': ['interpolate', ['linear'], ['zoom'], 6, 1.2, 9.8, 4],
           'icon-opacity': ['get', 'a'],
         },
       },
@@ -281,6 +297,14 @@ export function buildLayers(palette: Palette, signScale: number): Record<SourceK
         filter: ['all', notSelected, hasHeading],
         layout: arrow(signScale),
         paint: arrowPaint,
+      },
+      {
+        id: 'vehicle-picture-ring',
+        type: 'symbol',
+        minzoom: PICTURE_ZOOM,
+        filter: ['all', notSelected, isEstimated],
+        layout: ring(signScale),
+        paint: ringPaint,
       },
       {
         id: 'vehicle-picture',
@@ -325,6 +349,14 @@ export function buildLayers(palette: Palette, signScale: number): Record<SourceK
         filter: ['all', isSelected, hasHeading],
         layout: arrow(1.15 * signScale),
         paint: arrowPaint,
+      },
+      {
+        id: 'vehicle-picture-selected-ring',
+        type: 'symbol',
+        minzoom: SELECTED_PICTURE_ZOOM,
+        filter: ['all', isSelected, isEstimated],
+        layout: ring(1.15 * signScale),
+        paint: ringPaint,
       },
       {
         id: 'vehicle-picture-selected',

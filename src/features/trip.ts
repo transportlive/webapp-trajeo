@@ -1,4 +1,4 @@
-import type { Itinerary, PlanResult } from '@/api/types';
+import type { Itinerary, PlanResult } from '@/models/itinerary';
 import { fromWallClock, parseTime, wallClock } from '@/lib/brussels';
 import type { LatLon } from '@/lib/geo';
 import { createStore } from '@/lib/store';

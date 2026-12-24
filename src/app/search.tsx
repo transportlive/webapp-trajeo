@@ -5,10 +5,13 @@ import type { LucideIcon } from '@/ui/icons';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Platform, StyleSheet, TextInput, View } from 'react-native';
 import { NetworkError } from '@/api/client';
-import { api } from '@/api/endpoints';
-import type { GeoPlace, Route, Stop } from '@/api/types';
+import { api } from '@/api';
+import type { GeoPlace } from '@/models/place';
+import type { Route } from '@/models/route';
+import type { Stop } from '@/models/stop';
 import { follows, followedRouteIds } from '@/features/follows';
 import { locate } from '@/features/location';
+import { StopRow } from '@/features/stops/StopRow';
 import { goBack, openLine, openStop } from '@/features/navigation';
 import { network, searchRoutes } from '@/features/network';
 import { preferences, rememberSearch } from '@/features/preferences';
@@ -27,7 +30,7 @@ import { IconButton, LinkButton } from '@/ui/Button';
 import { Divider, ListRow, RouteRow, SectionTitle } from '@/ui/Rows';
 import { Screen } from '@/ui/Screen';
 import { ErrorNotice, Notice } from '@/ui/States';
-import { Txt } from '@/ui/Txt';
+import { Meta, Txt } from '@/ui/Txt';
 
 const DEBOUNCE_MS = 200;
 
@@ -52,18 +55,16 @@ type Item =
 const FIRST_STOPS = 5;
 const ADDRESS_ICONS: Record<GeoPlace['kind'], LucideIcon> = { address: House, street: Signpost, place: MapPinned, stop: MapPin };
 
-function StopItem({ name, onPress }: { name: string; onPress: () => void }) {
+function StopItem({ stop, onPress }: { stop: React.ComponentProps<typeof StopRow>['stop']; onPress: () => void }) {
   const palette = usePalette();
-  const { stop, locality } = formatStopName(name);
   return (
-    <ListRow
+    <StopRow
+      stop={stop}
       lead={
         <View style={styles.pin}>
           <MapPin size={size.icon} strokeWidth={1.75} color={palette.inkSecondary} />
         </View>
       }
-      title={stop}
-      detail={locality}
       onPress={onPress}
     />
   );
@@ -237,13 +238,13 @@ export default function SearchScreen() {
         );
       }
       if (item.type === 'route') return <RouteRow route={item.route} onPress={chooseRoute} />;
-      if (item.type === 'stop') return <StopItem name={item.stop.name} onPress={() => chooseStop(item.stop)} />;
+      if (item.type === 'stop') return <StopItem stop={item.stop} onPress={() => chooseStop(item.stop)} />;
       if (item.type === 'more') return <LinkButton label={strings.search.moreStops} onPress={() => setAllStops(true)} />;
       if (item.type === 'note') {
         return (
-          <Txt token="meta" color="inkSecondary" style={styles.footer}>
+          <Meta style={styles.footer}>
             {item.text}
-          </Txt>
+          </Meta>
         );
       }
       if (item.type === 'action') return <PlaceRow icon={item.icon} title={item.title} detail={item.detail} onPress={item.run} />;
@@ -261,7 +262,7 @@ export default function SearchScreen() {
         );
       }
       const route = item.recent.kind === 'route' ? network.get().byId.get(item.recent.id) : undefined;
-      return route ? <RouteRow route={route} onPress={chooseRoute} /> : <StopItem name={item.recent.name} onPress={() => void chooseRecent(item.recent)} />;
+      return route ? <RouteRow route={route} onPress={chooseRoute} /> : <StopItem stop={{ name: item.recent.name }} onPress={() => void chooseRecent(item.recent)} />;
     },
     [chooseRecent, chooseRoute, chooseStop, takePlace],
   );
@@ -319,9 +320,9 @@ export default function SearchScreen() {
           }
           ListFooterComponent={
             wantsAddress && !addresses.supported ? (
-              <Txt token="meta" color="inkSecondary" style={styles.footer}>
+              <Meta style={styles.footer}>
                 {strings.search.noAddress}
-              </Txt>
+              </Meta>
             ) : null
           }
         />

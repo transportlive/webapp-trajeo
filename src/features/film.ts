@@ -1,5 +1,5 @@
-import { api } from '@/api/endpoints';
-import type { FilmMode, HistoryRange } from '@/api/types';
+import { api } from '@/api';
+import type { FilmMode, HistoryRange } from '@/models/history';
 import { useResource } from '@/lib/resource';
 
 /** What was recorded, and who can be watched moving in it. */

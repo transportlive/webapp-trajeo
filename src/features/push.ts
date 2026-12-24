@@ -1,7 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import { Platform } from 'react-native';
-import { api } from '@/api/endpoints';
+import { api } from '@/api';
 import { strings } from '@/i18n';
 import { createPersistedStore } from '@/lib/store';
 

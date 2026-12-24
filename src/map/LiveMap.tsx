@@ -195,11 +195,11 @@ export function LiveMap({
       >
         <Camera
           ref={camera}
-          minZoom={6}
+          minZoom={5.5}
           maxZoom={three ? MAX_ZOOM_3D : MAX_ZOOM}
           initialViewState={
             'bbox' in initialView
-              ? { bounds: initialView.bbox }
+              ? { bounds: initialView.bbox, padding: initialView.padding }
               : { center: [initialView.center.lon, initialView.center.lat], zoom: initialView.zoom }
           }
         />

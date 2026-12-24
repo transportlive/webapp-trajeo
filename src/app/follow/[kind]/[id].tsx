@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { session } from '@/api/session';
-import type { FollowKind } from '@/api/types';
+import type { FollowKind } from '@/models/favorite';
 import { DEFAULT_NOTIFY, removeFollow, saveFollow, useFollow } from '@/features/follows';
 import { goBack } from '@/features/navigation';
 import { useRoute } from '@/features/network';
@@ -19,7 +19,7 @@ import { SectionTitle, SwitchRow } from '@/ui/Rows';
 import { Screen } from '@/ui/Screen';
 import { Segmented } from '@/ui/Segmented';
 import { Notice } from '@/ui/States';
-import { Txt } from '@/ui/Txt';
+import { Meta, Txt } from '@/ui/Txt';
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const normalizeTime = (text: string) => (/^\d:[0-5]\d$/.test(text) ? `0${text}` : text);
@@ -96,14 +96,14 @@ export default function FollowRuleScreen() {
 
       <View style={styles.push}>
         {!pushSupported ? (
-          <Txt token="meta" color="inkSecondary">
+          <Meta>
             {strings.rule.pushWeb}
-          </Txt>
+          </Meta>
         ) : !signedIn ? (
           <>
-            <Txt token="meta" color="inkSecondary">
+            <Meta>
               {strings.rule.needsAccount}
-            </Txt>
+            </Meta>
             <LinkButton label={strings.rule.createAccount} onPress={() => router.push('/account/sign-in')} />
           </>
         ) : pushToken ? (
@@ -112,9 +112,9 @@ export default function FollowRuleScreen() {
           <Button label={strings.rule.pushEnable} busy={asking} onPress={() => void askPush()} />
         )}
         {pushNote ? <Notice text={pushNote} /> : null}
-        <Txt token="meta" color="inkSecondary">
+        <Meta>
           {strings.rule.limits}
-        </Txt>
+        </Meta>
       </View>
 
       <ButtonRow>

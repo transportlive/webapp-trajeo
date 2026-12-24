@@ -1,7 +1,9 @@
 import { encodeHistory } from '../tools/mock/frames';
-import { geocode, readZone, zoneHistory } from '../tools/mock/v11';
-import { api } from '@/api/endpoints';
-import type { DayCount, Widget } from '@/api/types';
+import { geocode } from '../tools/mock/addresses';
+import { readZone, zoneHistory } from '../tools/mock/statistics';
+import { api } from '@/api';
+import type { DayCount } from '@/models/history';
+import type { Widget } from '@/models/widget';
 import { changePassword, restoreSession, session, signIn, signOut } from '@/api/session';
 import { moveWidget, saveBoard } from '@/features/board';
 import { loadRoutes, network } from '@/features/network';
@@ -30,7 +32,7 @@ const HOUR = 3600;
 const DAY = 86_400;
 const at = (iso: string) => Date.parse(iso) / 1000;
 const vehicle = (handle: number, lat: number, lon = 5): VehicleRecord => ({
-  handle, lat, lon, routeIndex: 0, delay: 0, positionTime: 1000, bearing: 90, speedKmh: null, crowding: 0, atStop: false, stale: false, body: 'unknown',
+  handle, lat, lon, routeIndex: 0, delay: 0, positionTime: 1000, bearing: 90, speedKmh: null, crowding: 0, atStop: false, stale: false, estimated: false, body: 'unknown',
 });
 const frame = (feedTime: number, vehicles: VehicleRecord[]): LiveFrame => ({ kind: 'snapshot', feedTime, vehicles, removed: [] });
 

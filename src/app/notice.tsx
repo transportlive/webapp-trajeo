@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { api } from '@/api/endpoints';
-import type { Notice as NoticeStatus } from '@/api/types';
+import { api } from '@/api';
+import type { Notice as NoticeStatus } from '@/models/photo';
 import { strings } from '@/i18n';
 import { formatDate } from '@/lib/time';
 import { space } from '@/theme/tokens';
@@ -9,7 +9,7 @@ import { Button } from '@/ui/Button';
 import { Field } from '@/ui/Field';
 import { Screen } from '@/ui/Screen';
 import { ErrorNotice } from '@/ui/States';
-import { Txt } from '@/ui/Txt';
+import { Meta, Txt } from '@/ui/Txt';
 
 export default function NoticeScreen() {
   const [id, setId] = useState('');
@@ -35,14 +35,14 @@ export default function NoticeScreen() {
       {status ? (
         <View accessibilityLiveRegion="polite" style={{ gap: space.x2, marginTop: space.x4 }}>
           <Txt token="heading">{strings.flag.status[status.status]}</Txt>
-          <Txt token="meta" color="inkSecondary">
+          <Meta>
             {strings.flag.received(formatDate(status.receivedAt))}
-          </Txt>
+          </Meta>
           {status.decision ? <Txt token="bodyStrong">{strings.flag.decisions[status.decision]}</Txt> : null}
           {status.reason ? <Txt>{status.reason}</Txt> : null}
-          <Txt token="meta" color="inkSecondary">
+          <Meta>
             {strings.flag.contact}
-          </Txt>
+          </Meta>
         </View>
       ) : null}
     </Screen>

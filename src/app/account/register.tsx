@@ -15,7 +15,7 @@ import { Field } from '@/ui/Field';
 import { CheckRow } from '@/ui/Rows';
 import { Screen } from '@/ui/Screen';
 import { ErrorNotice } from '@/ui/States';
-import { Txt } from '@/ui/Txt';
+import { Meta } from '@/ui/Txt';
 
 const MIN_PASSWORD = 10;
 
@@ -84,9 +84,9 @@ export default function RegisterScreen() {
       />
       <CheckRow label={strings.account.acceptTerms} checked={accepted} onChange={setAccepted} />
       <LinkButton label={strings.account.readTerms} onPress={() => router.push({ pathname: '/legal/[page]', params: { page: 'terms' } })} />
-      <Txt token="meta" color="inkSecondary">
+      <Meta>
         {strings.account.privacyShort}
-      </Txt>
+      </Meta>
       <LinkButton label={strings.account.readPrivacy} onPress={() => router.push({ pathname: '/legal/[page]', params: { page: 'privacy' } })} />
       {error ? <ErrorNotice error={error} /> : null}
       <View style={{ gap: space.x2 }}>
@@ -95,9 +95,9 @@ export default function RegisterScreen() {
       </View>
       <LinkButton label={strings.account.toSignIn} onPress={() => router.replace('/account/sign-in')} />
       {Platform.OS === 'web' ? (
-        <Txt token="meta" color="inkSecondary">
+        <Meta>
           {strings.account.webMemory}
-        </Txt>
+        </Meta>
       ) : null}
     </Screen>
   );

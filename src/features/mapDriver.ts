@@ -1,5 +1,5 @@
 import type { FeatureCollection } from 'geojson';
-import { api } from '@/api/endpoints';
+import { api } from '@/api';
 import { LIVE_URL, UPDATE_3D_MS } from '@/config';
 import { loadConfig } from '@/features/config';
 import { loadRoutes, network } from '@/features/network';
@@ -10,6 +10,8 @@ import { connectivity } from '@/api/client';
 import { serviceNow } from '@/lib/clock';
 import type { Bbox, LatLon } from '@/lib/geo';
 import { decodePolyline, distanceMeters } from '@/lib/geo';
+import type { NetworkFilter } from '@/lib/networkFilter';
+import { NO_FILTER, passes } from '@/lib/networkFilter';
 import type { Rect } from '@/lib/visibleArea';
 import { sightTest, tiltedSightTest } from '@/lib/visibleArea';
 import { createStore } from '@/lib/store';
@@ -84,6 +86,7 @@ class MapDriver {
   private visible = false;
   private showingPast = false;
   private routes: string[] | null = null;
+  private wanted = NO_FILTER;
   private animate = true;
   private dirty = false;
   private lastDraw = 0;
@@ -105,6 +108,7 @@ class MapDriver {
     focusRouteId: null,
     lateOnly: false,
     onlyRoutes: null,
+    filter: NO_FILTER,
   };
   private readonly connection = new LiveConnection({
     url: LIVE_URL,
@@ -135,7 +139,7 @@ class MapDriver {
 
   setView(bbox: Bbox, zoom: number) {
     this.view = { bbox, zoom };
-    this.connection.setView(bbox, this.routes);
+    this.connection.setView(bbox, this.routes, this.wanted);
     this.count();
     this.schedule();
   }
@@ -155,10 +159,11 @@ class MapDriver {
     this.count();
   }
 
-  /** Narrows the stream to some routes: the whole line, wherever the map looks. */
-  setRoutes(routes: string[] | null) {
+  /** Narrows the stream to some routes (the whole line, wherever the map looks), or to some carriers and kinds. */
+  setStream(routes: string[] | null, filter: NetworkFilter) {
     this.routes = routes;
-    if (this.view) this.connection.setView(this.view.bbox, routes);
+    this.wanted = filter;
+    if (this.view) this.connection.setView(this.view.bbox, routes, filter);
   }
 
   setAnimated(animate: boolean) {
@@ -284,7 +289,7 @@ class MapDriver {
         if (!route || this.shapesAsked.has(route.id)) continue;
         this.shapesAsked.add(route.id);
         const { directions } = await api.route(route.id);
-        this.setShapes(route.id, directions.map((direction) => decodePolyline(direction.shape)));
+        this.setShapes(route.id, directions.flatMap(({ shape }) => (shape ? [decodePolyline(shape)] : [])));
         if (!this.three || this.shapesAsked.size >= MAX_SHAPE_REQUESTS) return;
       }
     } catch {
@@ -337,7 +342,7 @@ class MapDriver {
 
   /** Any fresh vehicle on screen, for the page that explains the data. */
   anyHandle(): number | null {
-    for (const [handle, { record }] of this.live.tracks) if (!record.stale && record.delay !== null) return handle;
+    for (const [handle, { record }] of this.live.tracks) if (!record.stale && !record.estimated && record.delay !== null) return handle;
     return this.live.tracks.keys().next().value ?? null;
   }
 
@@ -398,7 +403,7 @@ class MapDriver {
     const covered = { ...this.size, rects: [...this.covers.values()] };
     const camera = this.three ? this.map?.camera() : null;
     const inSight = camera && covered.width > 0 ? tiltedSightTest(camera, covered) : sightTest(this.view.bbox, covered);
-    const { lateOnly, onlyRoutes, routeAt } = this.context;
+    const { lateOnly, onlyRoutes, filter, routeAt } = this.context;
     const now = serviceNow();
     let visible = 0;
     for (const { record, lat, lon } of this.tracks.tracks.values()) {
@@ -406,7 +411,9 @@ class MapDriver {
       if (!this.showingPast && freshnessOf(now - record.positionTime) === 'lost') continue;
       const state = delayState(record.delay);
       if (lateOnly && state !== 'late' && state !== 'veryLate') continue;
-      if (onlyRoutes && !onlyRoutes.has(routeAt(record.routeIndex)?.id ?? '')) continue;
+      const route = routeAt(record.routeIndex);
+      if (onlyRoutes && !onlyRoutes.has(route?.id ?? '')) continue;
+      if (!passes(filter, route)) continue;
       visible++;
     }
     liveStatus.set({ visible });

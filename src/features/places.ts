@@ -1,6 +1,7 @@
-import type { GeoPlace, Stop } from '@/api/types';
+import type { GeoPlace } from '@/models/place';
+import type { Stop } from '@/models/stop';
 import { ApiError } from '@/api/client';
-import { api } from '@/api/endpoints';
+import { api } from '@/api';
 import { serverConfig } from '@/features/config';
 import { userLocation } from '@/features/location';
 import { preferences } from '@/features/preferences';

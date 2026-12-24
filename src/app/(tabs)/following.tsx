@@ -2,9 +2,9 @@ import { router } from 'expo-router';
 import { SlidersHorizontal, UserRound } from '@/ui/icons';
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { api } from '@/api/endpoints';
+import { api } from '@/api';
 import { session } from '@/api/session';
-import type { Vehicle } from '@/api/types';
+import type { Vehicle } from '@/models/vehicle';
 import { describeDays, follows, followSync, removeFollow, saveFollow } from '@/features/follows';
 import type { Follow } from '@/features/follows';
 import { openLine, openStop } from '@/features/navigation';
@@ -19,7 +19,7 @@ import { delayState } from '@/lib/time';
 import { space } from '@/theme/tokens';
 import { Button, IconButton, LinkButton } from '@/ui/Button';
 import { LineSign } from '@/ui/LineSign';
-import { DepartureRow, Divider, ListRow, SectionTitle } from '@/ui/Rows';
+import { DepartureRow, Divided, Divider, ListRow, SectionTitle } from '@/ui/Rows';
 import { MascotNote } from '@/ui/MascotNote';
 import { Screen } from '@/ui/Screen';
 import { ErrorNotice, Notice } from '@/ui/States';
@@ -138,7 +138,7 @@ export default function FollowingScreen() {
       {lines.length > 0 ? <SectionTitle>{strings.following.lines}</SectionTitle> : null}
       {vehicles.error && !vehicles.data ? <ErrorNotice error={vehicles.error} onRetry={vehicles.refresh} /> : null}
       {lines.map((follow) => (
-        <View key={follow.id}>
+        <Divided key={follow.id}>
           <FollowedLine
             follow={follow}
             vehicles={vehicles.data?.items}
@@ -147,15 +147,13 @@ export default function FollowingScreen() {
               setUndo(follow);
             }}
           />
-          <Divider />
-        </View>
+        </Divided>
       ))}
       {stops.length > 0 ? <SectionTitle>{strings.following.stops}</SectionTitle> : null}
       {stops.map((follow) => (
-        <View key={follow.id}>
+        <Divided key={follow.id}>
           <FollowedStop follow={follow} now={now} />
-          <Divider />
-        </View>
+        </Divided>
       ))}
       {/* Offered to those who have an account, never as a lure to the others. */}
       {signedIn ? (

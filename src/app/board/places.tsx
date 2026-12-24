@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import type { Zone } from '@/api/types';
+import type { Zone } from '@/models/zone';
 import { MAX_COMMUTES, useCommutes, useZones } from '@/features/board';
 import { describeDays } from '@/features/follows';
 import { startZone } from '@/features/zone';
@@ -9,7 +9,7 @@ import { strings } from '@/i18n';
 import { formatRadius } from '@/lib/time';
 import { space } from '@/theme/tokens';
 import { Button, ButtonRow, IconButton } from '@/ui/Button';
-import { Divider, ListRow, SectionTitle } from '@/ui/Rows';
+import { Divided, Divider, ListRow, SectionTitle } from '@/ui/Rows';
 import { Screen } from '@/ui/Screen';
 import { ErrorNotice, Notice, Skeleton } from '@/ui/States';
 import { Txt } from '@/ui/Txt';
@@ -49,7 +49,7 @@ export default function BoardPlacesScreen() {
       {zones.error ? <ErrorNotice error={zones.error} onRetry={zones.refresh} /> : !zones.items ? <Skeleton lines={2} /> : null}
       {zones.items?.length === 0 ? <Txt color="inkSecondary" style={styles.empty}>{strings.board.noZone}</Txt> : null}
       {zones.items?.map((zone) => (
-        <View key={zone.id}>
+        <Divided key={zone.id}>
           <View style={styles.row}>
             <View style={styles.grow}>
               <ListRow title={zone.name} detail={strings.zone.spoken(formatRadius(zone.radiusMeters))} onPress={() => openZone(zone)} />
@@ -66,8 +66,7 @@ export default function BoardPlacesScreen() {
               </ButtonRow>
             </>
           ) : null}
-          <Divider />
-        </View>
+        </Divided>
       ))}
       <ListRow
         title={strings.board.addZone}
@@ -82,14 +81,13 @@ export default function BoardPlacesScreen() {
       {commutes.error ? <ErrorNotice error={commutes.error} onRetry={commutes.refresh} /> : !commutes.items ? <Skeleton lines={2} /> : null}
       {commutes.items?.length === 0 ? <Txt color="inkSecondary" style={styles.empty}>{strings.board.noCommute}</Txt> : null}
       {commutes.items?.map((commute) => (
-        <View key={commute.id}>
+        <Divided key={commute.id}>
           <ListRow
             title={commute.name}
             detail={`${describeDays(commute.days)}, ${commute.between.join('–')}`}
             onPress={() => router.push({ pathname: '/board/commute/[id]', params: { id: commute.id } })}
           />
-          <Divider />
-        </View>
+        </Divided>
       ))}
       {commutes.items && commutes.items.length >= MAX_COMMUTES ? (
         <Notice text={strings.commute.full} />

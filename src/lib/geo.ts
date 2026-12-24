@@ -9,7 +9,7 @@ export type Bbox = [number, number, number, number];
 const EARTH_RADIUS_M = 6_371_000;
 const RAD = Math.PI / 180;
 
-/** Equirectangular distance: accurate to well under 0.1 % at the scale of Wallonia. */
+/** Equirectangular distance: accurate to well under 0.1 % at the scale of Belgium. */
 export function distanceMeters(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const x = (lon2 - lon1) * RAD * Math.cos(((lat1 + lat2) / 2) * RAD);
   const y = (lat2 - lat1) * RAD;
@@ -160,3 +160,7 @@ export function pointAlongPath(path: ShapePath, along: number): LatLon {
   const [lon2, lat2] = points[high];
   return { lat: lat1 + (lat2 - lat1) * ratio, lon: lon1 + (lon2 - lon1) * ratio };
 }
+
+/** Course of a line or of a ride: the published shape, else straight from stop to stop. */
+export const courseOf = ({ shape, stops }: { shape: string | null; stops: LatLon[] }): [number, number][] =>
+  shape ? decodePolyline(shape) : stops.map(({ lat, lon }): [number, number] => [lon, lat]);

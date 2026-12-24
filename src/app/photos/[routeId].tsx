@@ -3,8 +3,8 @@ import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { absoluteUrl } from '@/api/client';
-import { api } from '@/api/endpoints';
-import type { Photo } from '@/api/types';
+import { api } from '@/api';
+import type { Photo } from '@/models/photo';
 import { serverConfig } from '@/features/config';
 import { useRoute } from '@/features/network';
 import { strings } from '@/i18n';
@@ -16,8 +16,8 @@ import { Button, LinkButton } from '@/ui/Button';
 import { RouteRow } from '@/ui/Rows';
 import { MascotNote } from '@/ui/MascotNote';
 import { Screen } from '@/ui/Screen';
-import { ErrorNotice, Notice, Skeleton } from '@/ui/States';
-import { Txt } from '@/ui/Txt';
+import { Notice, Pending } from '@/ui/States';
+import { Meta, Txt } from '@/ui/Txt';
 
 export default function PhotosScreen() {
   const { routeId } = useLocalSearchParams<{ routeId: string }>();
@@ -37,8 +37,7 @@ export default function PhotosScreen() {
     <Screen scroll={false}>
       {route ? <RouteRow route={route} /> : null}
       <Button label={strings.photos.add} kind="primary" onPress={() => router.push({ pathname: '/photos/new', params: { routeId } })} style={styles.add} />
-      {error && !data ? <ErrorNotice error={error} onRetry={refresh} /> : null}
-      {!data && !error ? <Skeleton /> : null}
+      <Pending resource={{ data, error, refresh }} />
       {data?.items.length === 0 ? (
         <View style={styles.none}>
           <MascotNote>
@@ -59,9 +58,9 @@ export default function PhotosScreen() {
                 contentFit="cover"
                 style={styles.image}
               />
-              <Txt token="meta" color="inkSecondary">
+              <Meta>
                 {[strings.photos.credit(item.credit, formatMonth(item.month)), item.vehicleModel].filter(Boolean).join(' · ')}
-              </Txt>
+              </Meta>
               <LinkButton label={strings.photos.flag} onPress={() => router.push({ pathname: '/photos/flag/[id]', params: { id: item.id } })} />
             </View>
           )}

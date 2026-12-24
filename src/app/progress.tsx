@@ -1,9 +1,11 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { api } from '@/api/endpoints';
+import { api } from '@/api';
 import { session } from '@/api/session';
+import { useCarriers } from '@/features/carriers';
 import { serverConfig } from '@/features/config';
+import { network } from '@/features/network';
 import { isLevelUp, learning, localBadges, preferences } from '@/features/preferences';
 import { strings } from '@/i18n';
 import { useResource } from '@/lib/resource';
@@ -16,7 +18,7 @@ import { SectionTitle } from '@/ui/Rows';
 import { MascotNote } from '@/ui/MascotNote';
 import { Screen } from '@/ui/Screen';
 import { ErrorNotice, Notice, Skeleton } from '@/ui/States';
-import { Txt } from '@/ui/Txt';
+import { Meta, Txt } from '@/ui/Txt';
 
 const PHOTO_BADGES = new Set(['portraitist', 'family_album']);
 
@@ -52,6 +54,8 @@ export default function ProgressScreen() {
   const shown = useStore(preferences, (state) => state.gamification);
   const photosEnabled = useStore(serverConfig, (state) => state.config?.photosEnabled ?? false);
   const local = useStore(learning, (state) => state);
+  const carriers = useCarriers();
+  const routes = useStore(network, (state) => state.byId);
   const { data, error, refresh } = useResource(signedIn && shown ? 'me/progress' : null, api.progress, { staleMs: 60_000 });
   // Compared with the level seen before this visit, so that the news stays until the page closes.
   const [seenLevel] = useState(() => preferences.get().seenLevel);
@@ -66,7 +70,8 @@ export default function ProgressScreen() {
       </Screen>
     );
   }
-  const earned = new Set([...(data?.badges ?? []), ...localBadges(local)]);
+  const available = carriers.filter((carrier) => carrier.available).map(({ id }) => id);
+  const earned = new Set([...(data?.badges ?? []), ...localBadges(local, (id) => routes.get(id)?.carrierId, available)]);
   return (
     <Screen>
       {signedIn ? (
@@ -80,9 +85,9 @@ export default function ProgressScreen() {
               </Txt>
               <Txt>{strings.progress.points(data.points)}</Txt>
               {data.nextLevelAt ? (
-                <Txt token="meta" color="inkSecondary">
+                <Meta>
                   {strings.progress.next(data.nextLevelAt)}
-                </Txt>
+                </Meta>
               ) : null}
             </View>
           </MascotNote>
@@ -100,7 +105,7 @@ export default function ProgressScreen() {
       <SectionTitle>{strings.progress.badges}</SectionTitle>
       <View style={styles.badges}>
         {Object.entries(strings.badges)
-          .filter(([key]) => photosEnabled || !PHOTO_BADGES.has(key))
+          .filter(([key]) => (photosEnabled || !PHOTO_BADGES.has(key)) && (key !== 'every_network' || available.length > 1))
           .map(([key, [name, rule]]) => (
             <Badge key={key} name={name} rule={rule} earned={earned.has(key)} />
           ))}

@@ -2,21 +2,34 @@ import { ChevronRight, Check } from '@/ui/icons';
 import { memo } from 'react';
 import { Platform, StyleSheet, Switch, View } from 'react-native';
 import type { AccessibilityActionEvent, AccessibilityActionInfo } from 'react-native';
-import type { Departure, Route } from '@/api/types';
+import type { Departure } from '@/models/departure';
+import type { Route } from '@/models/route';
+import { useCarrier } from '@/features/carriers';
 import { useRoute } from '@/features/network';
 import { strings } from '@/i18n';
 import { delayState, formatClock, formatDelay, formatDeparture } from '@/lib/time';
-import { formatHeadsign } from '@/lib/network';
+import { formatHeadsign, kindOfRoute, platformText } from '@/lib/network';
 import { size, space } from '@/theme/tokens';
 import { useLayout, usePalette } from '@/theme/useTheme';
+import { CarrierBadge } from './CarrierBadge';
 import { DelayText } from './Delay';
 import { LineSign, useRouteContext } from './LineSign';
 import { Pressy } from './Pressy';
-import { Txt } from './Txt';
+import { Meta, Txt } from './Txt';
 
 export function Divider() {
   const palette = usePalette();
   return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: palette.lineSubtle }} />;
+}
+
+/** One item of a list and the line under it. */
+export function Divided({ children }: { children: React.ReactNode }) {
+  return (
+    <View>
+      {children}
+      <Divider />
+    </View>
+  );
 }
 
 export function SectionTitle({ children, action }: { children: string; action?: React.ReactNode }) {
@@ -31,9 +44,11 @@ export function SectionTitle({ children, action }: { children: string; action?: 
 }
 
 /** Generic list line: one element for a screen reader. */
-export function ListRow({ title, detail, lead, trail, onPress, label, chevron = true, actions, onAction }: {
+export function ListRow({ title, detail, tags, lead, trail, onPress, label, chevron = true, actions, onAction }: {
   title: string;
   detail?: string | null;
+  /** Badges before the detail. `label` must say them. */
+  tags?: React.ReactNode;
   lead?: React.ReactNode;
   trail?: React.ReactNode;
   onPress?: () => void;
@@ -46,13 +61,18 @@ export function ListRow({ title, detail, lead, trail, onPress, label, chevron = 
   const content = (
     <>
       {/* Beside two lines the sign aligns with the first, beside one it is centred. */}
-      {detail ? lead : lead && <View>{lead}</View>}
+      {detail || tags ? lead : lead && <View>{lead}</View>}
       <View style={styles.grow}>
         <Txt token="bodyStrong">{title}</Txt>
-        {detail ? (
-          <Txt token="meta" color="inkSecondary">
+        {tags ? (
+          <View style={styles.tags}>
+            {tags}
+            {detail ? <Meta style={styles.beside}>{detail}</Meta> : null}
+          </View>
+        ) : detail ? (
+          <Meta>
             {detail}
-          </Txt>
+          </Meta>
         ) : null}
       </View>
       {trail}
@@ -87,23 +107,27 @@ export const RouteRow = memo(function RouteRow({ route, detail, onPress, trail }
   trail?: React.ReactNode;
 }) {
   const context = useRouteContext(route);
+  const carrier = useCarrier(route.carrierId);
   const secondary = [context, detail].filter(Boolean).join(' · ');
   return (
     <ListRow
       lead={<LineSign route={route} />}
       title={route.longName}
+      tags={carrier ? <CarrierBadge carrierId={carrier.id} /> : null}
       detail={secondary}
-      label={[strings.common.line(route.shortName), route.longName, secondary].filter(Boolean).join(', ')}
+      label={[strings.common.line(route.shortName), carrier && strings.carriers.spoken(carrier.name), route.longName, secondary].filter(Boolean).join(', ')}
       onPress={onPress ? () => onPress(route) : undefined}
       trail={trail}
     />
   );
 });
 
-export const DepartureRow = memo(function DepartureRow({ departure, now, delay, onPress }: {
+export const DepartureRow = memo(function DepartureRow({ departure, now, delay, showSource, onPress }: {
   departure: Departure;
   now: number;
   delay?: number | null;
+  /** Says where the expected time comes from. */
+  showSource?: boolean;
   onPress: (departure: Departure) => void;
 }) {
   const { largeText } = useLayout();
@@ -113,7 +137,19 @@ export const DepartureRow = memo(function DepartureRow({ departure, now, delay, 
   const gap = delay ?? (departure.expected === null ? null : departure.expected - departure.scheduled);
   const headsign = formatHeadsign(departure.headsign ?? route?.longName ?? '');
   const detail = departure.cancelled ? strings.delay.canceled : formatDelay(gap);
-  const label = strings.stop.spoken(route?.shortName ?? '?', headsign, strings.time.inMinutes(when), detail);
+  const carrier = useCarrier(departure.carrierId);
+  const kind = kindOfRoute(route);
+  const platform = platformText(departure.platform, kind);
+  const source =
+    !showSource || departure.cancelled || departure.expected === null
+      ? null
+      : departure.source === 'operator'
+        ? strings.stop.source.operator(carrier?.shortName)
+        : departure.source === 'computed'
+          ? strings.stop.source.computed
+          : null;
+  const extra = [platform, source].filter(Boolean).join(' · ');
+  const label = strings.stop.spoken(route?.shortName ?? '?', headsign, strings.time.inMinutes(when), [detail, platform, source].filter(Boolean).join(', '));
   const minutes = /^(\d+) (min)$/.exec(when);
   return (
     <Pressy
@@ -125,6 +161,7 @@ export const DepartureRow = memo(function DepartureRow({ departure, now, delay, 
       <View style={[styles.grow, largeText && styles.fullWidth]}>
         <Txt token="bodyStrong">{headsign}</Txt>
         <DelayText delay={gap} cancelled={departure.cancelled} />
+        {extra ? <Meta>{extra}</Meta> : null}
       </View>
       <View style={styles.when}>
         {gap !== null && !departure.cancelled && delayState(gap) !== 'onTime' ? (
@@ -150,9 +187,9 @@ export function SwitchRow({ label, detail, value, onChange }: { label: string; d
       <View style={styles.switchText}>
         <Txt>{label}</Txt>
         {detail ? (
-          <Txt token="meta" color="inkSecondary">
+          <Meta>
             {detail}
-          </Txt>
+          </Meta>
         ) : null}
       </View>
       <Switch
@@ -200,6 +237,8 @@ const styles = StyleSheet.create({
   // The switch goes under its text when both no longer fit.
   switchText: { flexGrow: 1, flexShrink: 1, flexBasis: 100 },
   row: { minHeight: size.row, flexDirection: 'row', alignItems: 'center', gap: space.x3, paddingVertical: space.x2 },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.x2 },
+  beside: { flexShrink: 1 },
   wrap: { flexWrap: 'wrap' },
   fullWidth: { minWidth: '60%' },
   top: { alignItems: 'flex-start' },

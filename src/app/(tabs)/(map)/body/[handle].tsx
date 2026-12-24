@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
-import { api } from '@/api/endpoints';
-import type { BusBody } from '@/api/types';
+import { api } from '@/api';
+import type { BusBody } from '@/models/vehicle';
 import { ReportForm } from '@/features/ReportForm';
 import type { ReportOption } from '@/features/ReportForm';
 import { strings } from '@/i18n';

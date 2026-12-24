@@ -3,9 +3,11 @@ import { Stack } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
-import { api } from '@/api/endpoints';
-import type { Route, Vehicle } from '@/api/types';
-import { WALLONIA_BBOX } from '@/config';
+import { api } from '@/api';
+import type { Route } from '@/models/route';
+import type { Vehicle } from '@/models/vehicle';
+import { carriers, useMapFilter } from '@/features/carriers';
+import { mapBounds } from '@/features/config';
 import { userLocation } from '@/features/location';
 import { openLine, openStop, openVehicle } from '@/features/navigation';
 import { network } from '@/features/network';
@@ -15,22 +17,27 @@ import { strings } from '@/i18n';
 import { useServiceNow } from '@/lib/clock';
 import type { Bbox } from '@/lib/geo';
 import { bboxAround, distanceMeters } from '@/lib/geo';
-import { formatHeadsign, kindOfRoute } from '@/lib/network';
+import { formatHeadsign } from '@/lib/network';
+import { NO_FILTER, isFiltered } from '@/lib/networkFilter';
 import { useResource } from '@/lib/resource';
 import { useStore } from '@/lib/store';
 import { formatAge, formatVehicleDelay } from '@/lib/time';
 import { space } from '@/theme/tokens';
+import { CarrierBadge } from '@/ui/CarrierBadge';
 import { LinkButton } from '@/ui/Button';
-import { LineSign } from '@/ui/LineSign';
-import { VehiclePicture } from '@/ui/VehiclePicture';
+import { VehicleSign } from '@/ui/VehicleSign';
 import { Divider, ListRow, RouteRow } from '@/ui/Rows';
 import { Screen } from '@/ui/Screen';
 import { Segmented } from '@/ui/Segmented';
-import { ErrorNotice, Notice, Skeleton } from '@/ui/States';
-import { Txt } from '@/ui/Txt';
+import { Notice, Pending } from '@/ui/States';
+import { Meta } from '@/ui/Txt';
 
 type Tab = 'stops' | 'vehicles' | 'lines';
-const WALLONIA_CENTER = { lat: 50.46, lon: 4.86 };
+
+function networkCenter() {
+  const [west, south, east, north] = mapBounds();
+  return { lat: (south + north) / 2, lon: (west + east) / 2 };
+}
 
 /** The same information as the map, for those who do not use one. */
 export default function ListScreen() {
@@ -41,14 +48,15 @@ export default function ListScreen() {
   // Read once: the list must not move under the finger.
   const [origin] = useState(() => {
     const view = preferences.get().lastView;
-    return { center: position ?? view?.center ?? WALLONIA_CENTER, zoom: view?.zoom ?? 8 };
+    return { center: position ?? view?.center ?? networkCenter(), zoom: view?.zoom ?? 8 };
   });
   const { center } = origin;
+  const filter = useMapFilter();
   const area = useMemo<Bbox>(
-    () => (position || origin.zoom >= 11 ? bboxAround(center, 6_000) : origin.zoom >= 9 ? bboxAround(center, 25_000) : WALLONIA_BBOX),
+    () => (position || origin.zoom >= 11 ? bboxAround(center, 6_000) : origin.zoom >= 9 ? bboxAround(center, 25_000) : mapBounds()),
     [center, origin.zoom, position],
   );
-  const vehicles = useResource(`list-vehicles/${area.map((value) => value.toFixed(3)).join()}`, (signal) => api.vehicles(area, null, signal), {
+  const vehicles = useResource(`list-vehicles/${area.map((value) => value.toFixed(3)).join()}/${filter.carriers.join()}/${filter.kinds.join()}`, (signal) => api.vehicles(area, null, signal, filter), {
     staleMs: 15_000,
   });
 
@@ -74,16 +82,15 @@ export default function ListScreen() {
   const renderVehicle = useCallback(
     ({ item }: { item: Vehicle }) => {
       const route = routes.get(item.routeId ?? '');
+      const carrier = carriers.get().byId.get(item.carrierId ?? '');
+      const detail = [formatVehicleDelay(item.delay), placeText(center, item), item.estimated ? strings.vehicle.estimatedShort : formatAge(now - item.positionTime)].join(' · ');
       return (
         <ListRow
-          lead={
-            <View style={styles.lead}>
-              <VehiclePicture kind={kindOfRoute(route)} height={28} />
-              <LineSign route={route ?? { shortName: '?', color: null }} />
-            </View>
-          }
+          lead={<VehicleSign route={route} />}
           title={strings.vehicle.towards(formatHeadsign(item.headsign ?? route?.longName ?? ''))}
-          detail={`${formatVehicleDelay(item.delay)} · ${placeText(center, item)} · ${formatAge(now - item.positionTime)}`}
+          tags={carrier ? <CarrierBadge carrierId={carrier.id} /> : null}
+          detail={detail}
+          label={[strings.common.line(route?.shortName ?? '?'), carrier && strings.carriers.spoken(carrier.name), strings.vehicle.towards(formatHeadsign(item.headsign ?? route?.longName ?? '')), detail].filter(Boolean).join(', ')}
           onPress={() => openVehicle(item.handle)}
         />
       );
@@ -108,13 +115,13 @@ export default function ListScreen() {
       ) : (
         <>
           <View style={styles.refresh}>
-            <Txt token="meta" color="inkSecondary" style={styles.fill}>
+            <Meta style={styles.fill}>
               {strings.list.order}
-            </Txt>
+            </Meta>
             <LinkButton label={strings.common.refresh} onPress={vehicles.refresh} />
           </View>
-          {vehicles.error && !vehicles.data ? <ErrorNotice error={vehicles.error} onRetry={vehicles.refresh} /> : null}
-          {!sorted && !vehicles.error ? <Skeleton lines={8} /> : null}
+          {isFiltered(filter) ? <Notice text={strings.carriers.hidden} action={strings.carriers.filterReset} onAction={() => preferences.set({ mapFilter: NO_FILTER })} /> : null}
+          <Pending resource={vehicles} lines={8} />
           {sorted?.length === 0 ? <Notice text={strings.list.noVehicles} /> : null}
           <View style={styles.fill}>
             {tab === 'vehicles' ? (
@@ -136,6 +143,5 @@ export default function ListScreen() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  lead: { alignItems: 'center', gap: 2 },
   refresh: { flexDirection: 'row', alignItems: 'center', gap: space.x3 },
 });

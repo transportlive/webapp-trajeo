@@ -1,9 +1,11 @@
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
-import { periodStart, publish, readZone, roundZone, zoneHistory } from '../tools/mock/v11';
+import { periodStart } from '../tools/mock/boards';
+import { publish, readZone, roundZone, zoneHistory } from '../tools/mock/statistics';
 import { ApiError } from '@/api/client';
-import { api } from '@/api/endpoints';
+import { api } from '@/api';
 import { patiently, retryDelay } from '@/api/retry';
-import type { WidgetResult, ZoneHistory } from '@/api/types';
+import type { WidgetResult } from '@/models/widget';
+import type { ZoneHistory } from '@/models/zone';
 import { WidgetBlock } from '@/features/board/WidgetBlock';
 import { NoFilm } from '@/features/NoFilm';
 import { PastLink } from '@/features/PastLink';

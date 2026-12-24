@@ -19,10 +19,10 @@
  *   smallest radius given for a short Urbos 100, and a small margin.
  */
 
-import type { BusBody, VehicleKind } from '@/api/types';
+import type { BusBody, VehicleKind } from '@/models/vehicle';
 
 export type { BusBody, VehicleKind };
-export type BodyType = BusBody | 'tram' | 'metro' | 'marker';
+export type BodyType = BusBody | 'tram' | 'metro' | 'train' | 'marker';
 export type Detail = 'low' | 'high';
 
 export type PartName =
@@ -80,6 +80,7 @@ const BENDS: Record<BodyType, Pick<BodyModel, 'maxBend' | 'easing'>> = {
   articulated: { maxBend: 50, easing: 7 },
   metro: { maxBend: 35, easing: 14 },
   tram: { maxBend: 25, easing: 14 },
+  train: { maxBend: 12, easing: 26 },
 };
 
 /** The position unit usually sits near the driver. The feed does not say where. */
@@ -143,7 +144,7 @@ interface Recipe {
   pantograph: [number, number] | null;
 }
 
-const RECIPES: Record<'standard' | 'articulated' | 'midi' | 'tram' | 'metro', Recipe> = {
+const RECIPES: Record<'standard' | 'articulated' | 'midi' | 'tram' | 'metro' | 'train', Recipe> = {
   standard: {
     sections: [12],
     width: 2.55,
@@ -213,6 +214,21 @@ const RECIPES: Record<'standard' | 'articulated' | 'midi' | 'tram' | 'metro', Re
     bothWays: true,
     units: [[1, -1.2, -5], [2, -1.2, -4.4], [4, -1.2, -4.4], [5, -1.2, -5]],
     pantograph: [3, -3.2],
+  },
+  // Three cars of a regional train, 79.9 m in all. Width, height and doors are plausible, not taken from a data sheet.
+  train: {
+    sections: [27.2, 25.5, 27.2],
+    width: 2.82,
+    height: 4.1,
+    floor: 0.45,
+    sill: 1.65,
+    lintel: 2.95,
+    nose: 1.4,
+    axles: [[0, -3.6], [0, -6], [0, -25.4], [0, -27], [1, -24], [1, -25.4], [2, -1.6], [2, -21.2], [2, -23.6]],
+    doors: [[0, -8.6], [0, -18.6], [1, -7.6], [1, -17.9], [2, -8.6], [2, -18.6]],
+    bothWays: true,
+    units: [[0, -10, -17], [1, -9, -16.5], [2, -10, -17]],
+    pantograph: [1, -4],
   },
 };
 

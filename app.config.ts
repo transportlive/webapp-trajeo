@@ -80,7 +80,7 @@ const config: ExpoConfig = {
     [
       'expo-location',
       {
-        locationWhenInUsePermission: `${identity.name} utilise votre position pour montrer les arrêts et les bus proches, et pour vérifier un signalement au moment où vous l'envoyez.`,
+        locationWhenInUsePermission: `${identity.name} utilise votre position pour montrer les arrêts et les véhicules proches, et pour vérifier un signalement au moment où vous l'envoyez.`,
         locationAlwaysPermission: false,
         locationAlwaysAndWhenInUsePermission: false,
         motionUsagePermission: false,
@@ -91,8 +91,8 @@ const config: ExpoConfig = {
     [
       'expo-image-picker',
       {
-        cameraPermission: `${identity.name} utilise l'appareil photo pour ajouter une photo de bus.`,
-        photosPermission: `${identity.name} ouvre la photo de bus que vous choisissez.`,
+        cameraPermission: `${identity.name} utilise l'appareil photo pour ajouter une photo de véhicule.`,
+        photosPermission: `${identity.name} ouvre la photo de véhicule que vous choisissez.`,
         microphonePermission: false
       }
     ],

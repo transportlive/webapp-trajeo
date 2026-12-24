@@ -1,7 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
-import { requestAs } from '@/api/client';
-import type { Route, RouteList } from '@/api/types';
+import { api } from '@/api';
+import type { Route, RouteList } from '@/models/route';
+import { migrateStoredIds } from '@/features/idMigration';
 import { createStore, useStore } from '@/lib/store';
 import { normalizeText } from '@/lib/network';
 
@@ -13,11 +14,13 @@ export interface NetworkState {
   byId: Map<string, Route>;
   /** Stable until the list changes. The index is valid for that version only. */
   at: (index: number) => Route | undefined;
-  /** How many routes carry each number. */
+  /** How many routes of one carrier have each number, see `numberKey`. */
   numbers: Map<string, number>;
 }
 
 export const network = createStore<NetworkState>({ version: null, items: [], byId: new Map(), at: () => undefined, numbers: new Map() });
+
+const numberKey = ({ carrierId, shortName }: Pick<Route, 'carrierId' | 'shortName'>) => `${carrierId ?? ''}/${shortName}`;
 
 let etag: string | null = null;
 
@@ -28,8 +31,9 @@ function accept(list: RouteList) {
   for (const route of list.items) {
     byIndex[route.index] = route;
     byId.set(route.id, route);
-    numbers.set(route.shortName, (numbers.get(route.shortName) ?? 0) + 1);
+    numbers.set(numberKey(route), (numbers.get(numberKey(route)) ?? 0) + 1);
   }
+  void migrateStoredIds(list.items);
   network.set({ version: list.version, items: list.items, byId, at: (index) => byIndex[index], numbers });
 }
 
@@ -48,8 +52,7 @@ export function loadRoutes(): Promise<void> {
     }
     const known = etag;
     // Browsers revalidate by themselves; a manual header would only add a CORS preflight.
-    const headers = etag && Platform.OS !== 'web' ? { 'If-None-Match': etag } : undefined;
-    const answer = await requestAs('/v1/routes', (response) => response.json() as Promise<RouteList>, { headers });
+    const answer = await api.routes(Platform.OS === 'web' ? null : etag);
     const list = answer.body;
     if (!list) return;
     etag = answer.headers.get('ETag');
@@ -66,7 +69,9 @@ export function loadRoutes(): Promise<void> {
 export const useRoute = (routeId: string | null | undefined) =>
   useStore(network, (state) => (routeId ? state.byId.get(routeId) : undefined));
 
-export const useIsSharedNumber = (shortName: string) => useStore(network, (state) => (state.numbers.get(shortName) ?? 0) > 1);
+/** Lines of the same carrier with this number. Another carrier is told by its name. */
+export const useSharedNumber = (route: Pick<Route, 'carrierId' | 'shortName'> | undefined) =>
+  useStore(network, (state) => (route ? (state.numbers.get(numberKey(route)) ?? 1) : 1));
 
 /** Local, accent-insensitive search. Works offline. */
 export function searchRoutes(items: Route[], text: string, followed: Set<string>, limit = 20): Route[] {

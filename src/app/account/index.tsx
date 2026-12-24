@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ApiError } from '@/api/client';
-import { api } from '@/api/endpoints';
+import { api } from '@/api';
 import { changePassword, forgetSession, session } from '@/api/session';
 import { signOutEverywhere } from '@/features/account';
 import { push } from '@/features/push';
@@ -16,7 +16,7 @@ import { Field } from '@/ui/Field';
 import { ListRow, SectionTitle } from '@/ui/Rows';
 import { Screen } from '@/ui/Screen';
 import { ErrorNotice, Notice } from '@/ui/States';
-import { Txt } from '@/ui/Txt';
+import { Meta, Txt } from '@/ui/Txt';
 
 type Task = 'name' | 'email' | 'password' | 'export' | 'delete' | 'signOut';
 
@@ -61,9 +61,9 @@ export default function AccountScreen() {
   return (
     <Screen>
       <Txt token="bodyStrong">{user.email}</Txt>
-      <Txt token="meta" color="inkSecondary">
+      <Meta>
         {strings.account.since(formatDate(user.createdAt))}
-      </Txt>
+      </Meta>
 
       <ListRow title={strings.board.open} detail={strings.board.openDetail} onPress={() => router.push('/board')} />
 

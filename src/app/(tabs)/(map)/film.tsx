@@ -18,7 +18,7 @@ import { Button, ButtonRow } from '@/ui/Button';
 import { Field } from '@/ui/Field';
 import { PeekArea } from '@/ui/Sheet';
 import { Notice } from '@/ui/States';
-import { Txt } from '@/ui/Txt';
+import { Meta } from '@/ui/Txt';
 
 const WINDOW = 1_800;
 const DAY = 86_400;
@@ -103,9 +103,9 @@ function Player() {
       <View style={styles.block}>
         <Button label={strings.zone.filmBack} onPress={() => goBack('/zone')} />
       </View>
-      <Txt token="meta" color="inkSecondary" style={styles.note}>
+      <Meta style={styles.note}>
         {`${strings.zone.filmNote} ${strings.past.smoothed(30)}`}
-      </Txt>
+      </Meta>
     </View>
   );
 }

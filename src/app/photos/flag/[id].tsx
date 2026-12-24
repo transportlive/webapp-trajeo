@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { api } from '@/api/endpoints';
+import { api } from '@/api';
 import { goBack } from '@/features/navigation';
 import { strings } from '@/i18n';
 import { space } from '@/theme/tokens';

@@ -10,6 +10,7 @@ export { default as ChevronLeft } from 'lucide-react-native/icons/chevron-left';
 export { default as ChevronRight } from 'lucide-react-native/icons/chevron-right';
 export { default as ExternalLink } from 'lucide-react-native/icons/external-link';
 export { default as Footprints } from 'lucide-react-native/icons/footprints';
+export { default as Funnel } from 'lucide-react-native/icons/funnel';
 export { default as History } from 'lucide-react-native/icons/history';
 export { default as House } from 'lucide-react-native/icons/house';
 export { default as Layers } from 'lucide-react-native/icons/layers';

@@ -18,7 +18,7 @@ import { Pressy } from '@/ui/Pressy';
 import { PeekArea } from '@/ui/Sheet';
 import { SheetHeader } from '@/ui/SheetHeader';
 import { Notice, errorText } from '@/ui/States';
-import { Txt } from '@/ui/Txt';
+import { Meta, Txt } from '@/ui/Txt';
 
 type Outcome = { text: string; tone: keyof Palette; done: boolean };
 
@@ -106,22 +106,22 @@ export function ReportForm<T>({ handle, title, options, earnsPoints, send }: {
               <View style={styles.grow}>
                 <Txt token="bodyStrong">{sending === value ? strings.report.sending : label}</Txt>
                 {detail ? (
-                  <Txt token="meta" color="inkSecondary">
+                  <Meta>
                     {detail}
-                  </Txt>
+                  </Meta>
                 ) : null}
               </View>
             </Pressy>
           ))}
         </View>
       )}
-      <Txt token="meta" color="inkSecondary" style={styles.note}>
+      <Meta style={styles.note}>
         {`${strings.report.privacy} ${strings.report.device}`}
-      </Txt>
+      </Meta>
       {signedIn || !earnsPoints ? null : (
-        <Txt token="meta" color="inkSecondary" style={styles.note}>
+        <Meta style={styles.note}>
           {strings.report.noPoints}
-        </Txt>
+        </Meta>
       )}
     </PeekArea>
   );

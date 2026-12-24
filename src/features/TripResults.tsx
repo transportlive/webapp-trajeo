@@ -1,17 +1,17 @@
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import type { Itinerary, PlanLeg } from '@/api/types';
+import type { Itinerary, PlanLeg } from '@/models/itinerary';
+import { carrierNames } from '@/features/carriers';
+import { ModeSummary } from '@/features/ModeSummary';
 import { network } from '@/features/network';
 import { strings } from '@/i18n';
+import { kindName } from '@/lib/network';
 import { useStore } from '@/lib/store';
 import { formatClock, formatDelay, formatDuration } from '@/lib/time';
 import { space } from '@/theme/tokens';
-import { kindOfRoute } from '@/lib/network';
-import { LineSign } from '@/ui/LineSign';
-import { VehiclePicture } from '@/ui/VehiclePicture';
 import { Divider } from '@/ui/Rows';
 import { Pressy } from '@/ui/Pressy';
-import { Txt } from '@/ui/Txt';
+import { Meta, Txt } from '@/ui/Txt';
 
 export const TIGHT_TRANSFER_SECONDS = 300;
 
@@ -48,14 +48,14 @@ export const ItineraryRow = memo(function ItineraryRow({ itinerary, note, now, o
   onPress: (itinerary: Itinerary) => void;
 }) {
   const routes = useStore(network, (state) => state.byId);
-  const ride = itinerary.legs.find((leg) => leg.mode === 'bus');
+  const ride = itinerary.legs.find((leg) => leg.mode !== 'walk');
   const wait = itinerary.departure - now;
   const slack = tightestTransfer(itinerary.legs);
   const start = wait < 3600 ? strings.trip.leaveIn(Math.max(0, Math.floor(wait / 60))) : strings.trip.leaveAtTime(formatClock(itinerary.departure));
   const span = `${formatClock(itinerary.departure)} – ${formatClock(itinerary.arrival)}`;
   const duration = formatDuration(itinerary.arrival - itinerary.departure);
   const spoken = itinerary.legs
-    .map((leg) => (leg.mode === 'walk' ? strings.trip.walk(formatDuration(leg.arrival - leg.departure)) : strings.common.line(routes.get(leg.routeId ?? '')?.shortName ?? '?')))
+    .map((leg) => (leg.mode === 'walk' ? strings.trip.walk(formatDuration(leg.arrival - leg.departure)) : [kindName(leg.mode), leg.carrierId && carrierNames([leg.carrierId]), strings.common.line(routes.get(leg.routeId ?? '')?.shortName ?? '?')].filter(Boolean).join(' ')))
     .join(', ');
   return (
     <View>
@@ -70,24 +70,10 @@ export const ItineraryRow = memo(function ItineraryRow({ itinerary, note, now, o
           </Txt>
           <Txt token="bodyStrong">{duration}</Txt>
         </View>
-        <View style={styles.legs}>
-          {itinerary.legs.map((leg, index) => (
-            <View key={index} style={styles.leg}>
-              {index > 0 ? <Txt color="inkSecondary">›</Txt> : null}
-              {leg.mode === 'walk' ? (
-                <Txt token="meta">{strings.trip.walk(formatDuration(leg.arrival - leg.departure))}</Txt>
-              ) : (
-                <>
-                  <VehiclePicture kind={kindOfRoute(routes.get(leg.routeId ?? ''))} height={28} />
-                  <LineSign route={routes.get(leg.routeId ?? '') ?? { shortName: '?', color: null }} />
-                </>
-              )}
-            </View>
-          ))}
-        </View>
-        <Txt token="meta" color="inkSecondary">
+        <ModeSummary legs={itinerary.legs} />
+        <Meta>
           {[start, ride && formatDelay(ride.delay), note].filter(Boolean).join(' · ')}
-        </Txt>
+        </Meta>
         {slack !== null && slack < TIGHT_TRANSFER_SECONDS ? (
           <Txt token="label" color="late">
             {strings.trip.tight(Math.max(0, Math.floor(slack / 60)))}
@@ -103,6 +89,4 @@ const styles = StyleSheet.create({
   row: { paddingVertical: space.x3, gap: space.x2 },
   line: { flexDirection: 'row', alignItems: 'baseline', gap: space.x3 },
   grow: { flex: 1 },
-  legs: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.x2 },
-  leg: { flexDirection: 'row', alignItems: 'center', gap: space.x2 },
 });

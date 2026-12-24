@@ -3,7 +3,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
-import { api } from '@/api/endpoints';
+import { api } from '@/api';
 import { session } from '@/api/session';
 import { PHOTO_LICENSE_VERSION } from '@/config';
 import { serverConfig } from '@/features/config';
@@ -21,7 +21,7 @@ import { Field } from '@/ui/Field';
 import { CheckRow, RouteRow } from '@/ui/Rows';
 import { Screen } from '@/ui/Screen';
 import { ErrorNotice, Notice } from '@/ui/States';
-import { Txt } from '@/ui/Txt';
+import { Meta, Txt } from '@/ui/Txt';
 
 export default function NewPhotoScreen() {
   const { routeId } = useLocalSearchParams<{ routeId: string }>();
@@ -124,9 +124,9 @@ export default function NewPhotoScreen() {
           <CheckRow label={strings.photoNew.check} checked={checked} onChange={setChecked} />
           <CheckRow label={strings.photoNew.license} checked={licensed} onChange={setLicensed} />
           <CheckRow label={strings.photoNew.openData} checked={openData} onChange={setOpenData} />
-          <Txt token="meta" color="inkSecondary" style={styles.line}>
+          <Meta style={styles.line}>
             {`${strings.photoNew.credit(user.displayName)}. ${strings.photoNew.process}`}
-          </Txt>
+          </Meta>
           {error ? <ErrorNotice error={error} /> : null}
           <Button label={strings.photoNew.send} kind="primary" busy={busy} disabled={!checked || !licensed} onPress={() => void send()} />
         </>

@@ -1,5 +1,6 @@
-import { api } from '@/api/endpoints';
-import type { Config } from '@/api/types';
+import { api } from '@/api';
+import type { Config } from '@/models/config';
+import { DEFAULT_BOUNDS } from '@/config';
 import { syncServiceClock } from '@/lib/clock';
 import { createStore, useStore } from '@/lib/store';
 
@@ -8,6 +9,9 @@ export const serverConfig = createStore<{ config: Config | null }>({ config: nul
 
 /** The app may call its data live only when this says so: a recording is not, and neither is an unknown source. */
 export const useFeedMode = () => useStore(serverConfig, (state) => state.config?.feedMode ?? null);
+
+/** Where the networks are. */
+export const mapBounds = () => serverConfig.get().config?.map?.bounds ?? DEFAULT_BOUNDS;
 
 export async function loadConfig() {
   const config = await api.config();

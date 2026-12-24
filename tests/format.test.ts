@@ -5,7 +5,7 @@ import { isLevelUp } from '@/features/preferences';
 import { frameAt } from '@/features/past';
 import { brusselsTime } from '@/features/trip';
 import { decodePolyline, distanceMeters } from '@/lib/geo';
-import { formatHeadsign, formatStopName, normalizeText, zoneOf } from '@/lib/network';
+import { formatHeadsign, formatStopName, normalizeText } from '@/lib/network';
 import { delayState, formatClock, formatDelay, formatDeparture, formatDistance, formatDuration, formatVehicleDelay, freshnessOf } from '@/lib/time';
 import type { LiveFrame } from '@/live/frame';
 import { contrastRatio, getSignColors } from '@/theme/signColors';
@@ -64,10 +64,9 @@ describe('stop names', () => {
     expect(formatStopName('Liège, place St-Lambert')).toEqual({ stop: 'Place St-Lambert', locality: 'Liège' });
     expect(formatStopName('Aéroport')).toEqual({ stop: 'Aéroport', locality: null });
   });
-  it('formats, normalises and locates', () => {
+  it('formats and normalises', () => {
     expect(formatHeadsign('LIEGE Opéra')).toBe('Liege Opéra');
     expect(normalizeText('  Thier-à-Liège ')).toBe('thier a liege');
-    expect(zoneOf('N2480-19463')).toBe('Namur');
   });
 });
 

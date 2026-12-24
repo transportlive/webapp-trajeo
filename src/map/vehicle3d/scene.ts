@@ -68,7 +68,7 @@ export interface VehiclePose {
 /** Turning speed of a vehicle whose route is not known, degrees per second. */
 const TURN_RATE = 120;
 /** Ground kept around the view: the longest vehicle at its largest size. */
-const MARGIN_METERS = 90;
+const MARGIN_METERS = 160;
 const LABEL_GAP = 1.5;
 
 const pose = createPose();

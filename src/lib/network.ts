@@ -1,20 +1,6 @@
-import type { Route, VehicleKind } from '@/api/types';
-
-/** Letter at the start of a route id. Deduced from the routes, to be confirmed by the operator. */
-const ZONES: Record<string, string> = {
-  B: 'Brabant wallon',
-  C: 'Charleroi',
-  H: 'Hainaut',
-  L: 'Liège-Verviers',
-  N: 'Namur',
-  X: 'Luxembourg',
-};
-
-export const ZONE_LETTERS = Object.keys(ZONES);
-
-export function zoneOf(routeId: string): string | null {
-  return ZONES[routeId.charAt(0)] ?? null;
-}
+import type { Route } from '@/models/route';
+import type { VehicleKind } from '@/models/vehicle';
+import { strings } from '@/i18n';
 
 export interface StopName {
   stop: string;
@@ -43,7 +29,9 @@ export function formatStopName(raw: string): StopName {
   const words = raw.trim().split(/\s+/);
   let count = 0;
   while (count < words.length && isUpperWord(words[count])) count++;
-  if (count === 0 || count === words.length) return { stop: raw.trim(), locality: null };
+  if (count === 0) return { stop: raw.trim(), locality: null };
+  // Some carriers write everything in capitals. Short names may be initials, as "ULB".
+  if (count === words.length) return { stop: count > 1 || raw.trim().length > 3 ? titleCase(raw.trim()) : raw.trim(), locality: null };
   // "LIEGE A Dieu" style names: a single capital letter belongs to the stop.
   while (count > 1 && /^\p{Lu}$/u.test(words[count - 1])) count--;
   const stop = words.slice(count).join(' ');
@@ -74,4 +62,16 @@ export function parseHandle(text: string | undefined): number | null {
 
 /** An older server does not send `kind`: the GTFS type says the same. */
 export const kindOfRoute = (route: Pick<Route, 'kind' | 'type'> | undefined): VehicleKind =>
-  route?.kind ?? (route?.type === 0 ? 'tram' : route?.type === 1 ? 'metro' : 'bus');
+  route?.kind ?? (route?.type === 0 ? 'tram' : route?.type === 1 ? 'metro' : route?.type === 2 ? 'train' : 'bus');
+
+export const kindName = (kind: VehicleKind) => strings.vehicleKind[kind] ?? strings.anyVehicle;
+/** Inside a sentence: "ce train", "ce bus". All of them are masculine. */
+export const kindNoun = (kind: VehicleKind) => kindName(kind).toLocaleLowerCase('fr-BE');
+
+/** "Train, bus" */
+export const kindsText = (kinds: VehicleKind[] | undefined) =>
+  (kinds ?? []).map((kind, index) => (index ? kindNoun(kind) : kindName(kind))).join(', ');
+
+/** A train has a track, the others a platform. */
+export const platformText = (platform: string | null | undefined, kind: VehicleKind) =>
+  platform ? (kind === 'train' ? strings.stop.track : strings.stop.platform)(platform) : null;

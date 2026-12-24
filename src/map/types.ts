@@ -47,7 +47,8 @@ export interface LiveMapProps {
   scheme: Scheme;
   /** Set while the 3D view is on. */
   three: Vehicle3DModule | null;
-  initialView: { center: LatLon; zoom: number } | { bbox: Bbox };
+  /** `padding`: what covers the map, so that the area is centred in what is left. */
+  initialView: { center: LatLon; zoom: number } | { bbox: Bbox; padding?: MapPadding };
   overlays: MapOverlays;
   zone: MapZone | null;
   /** Factor applied to the signs, follows the system text size. */

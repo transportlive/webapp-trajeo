@@ -40,8 +40,6 @@ export const MAP_ATTRIBUTION = [
   { label: '© contributeurs OpenStreetMap', url: 'https://www.openstreetmap.org/copyright' },
 ];
 
-export const OPERATOR_SITE_URL = 'https://www.letec.be';
-
 export interface PublisherIdentity {
   name: string;
   address: string;
@@ -66,5 +64,5 @@ export const PUBLISHER: PublisherIdentity = {
   moderationContact: process.env.EXPO_PUBLIC_MODERATION_CONTACT || '',
 };
 
-/** Whole network, [west, south, east, north]. */
-export const WALLONIA_BBOX: [number, number, number, number] = [2.84, 49.45, 6.41, 50.85];
+/** Belgium, [west, south, east, north]: the first view until the server gave its own (`map.bounds`). */
+export const DEFAULT_BOUNDS: [number, number, number, number] = [2.5, 49.45, 6.41, 51.52];

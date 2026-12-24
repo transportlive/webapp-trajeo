@@ -1,6 +1,6 @@
 # Navibee
 
-Carte en direct des bus, trams et métros du réseau wallon, pour iOS, Android et le web. Application indépendante, non affiliée à LETEC / OTW ni approuvée par eux. Le serveur est dans `backend-bus`.
+Carte en direct des trains, métros, trams et bus de Belgique, pour iOS, Android et le web. Application indépendante, non affiliée aux transporteurs ni approuvée par eux. Le serveur est dans `backend-bus`.
 
 Expo SDK 56, TypeScript strict, expo-router, MapLibre.
 
@@ -21,7 +21,7 @@ npm run mock       # http://localhost:8090
 npm run web:mock   # le web, branché sur cette API
 ```
 
-Cette API vit dans `tools/`. Elle n'est jamais incluse dans l'app et ne sert jamais de secours. Elle répond aussi au contrat 1.1 (adresses, zones, tableau) ; `MOCK_V11=0` imite un serveur qui ne le connaît pas, `MOCK_FILM=general` ou `MOCK_FILM=none` un serveur qui ne montre pas le passé des bus dans une zone, ou pas du tout.
+Cette API vit dans `tools/`. Elle n'est jamais incluse dans l'app et ne sert jamais de secours. Elle répond aussi au contrat 1.1 (adresses, zones, tableau) ; `MOCK_V11=0` imite un serveur qui ne le connaît pas, `MOCK_FILM=general` ou `MOCK_FILM=none` un serveur qui ne montre pas le passé des bus dans une zone, ou pas du tout. `MOCK_SILENT=sncb` rend un transporteur muet, `MOCK_EXTRA=1` en ajoute un cinquième, `MOCK_HEADWAY=75` met près de 5 000 véhicules sur la carte.
 
 ## Configuration
 
@@ -50,7 +50,7 @@ npm run android
 - [ ] **Identifiants des stores, à confirmer avant le premier build : ils ne changent plus jamais ensuite.** `iosBundleIdentifier` et `androidPackage` dans `identity.json` valent encore `be.example.navibee`.
 - [ ] Nom : `identity.json`, et `public/manifest.webmanifest` (un test vérifie qu'ils concordent). Vérifier qu'il est libre comme marque.
 - [ ] Éditeur : toutes les variables `EXPO_PUBLIC_PUBLISHER_*`. Une page légale affiche « À compléter » pour chaque champ obligatoire vide.
-- [ ] Textes légaux (`src/i18n/legal.fr.ts`) : ce sont des projets, à faire valider par un juriste.
+- [ ] Textes légaux (`src/i18n/fr/legalPages.ts`) : ce sont des projets, à faire valider par un juriste.
 - [ ] Versions des conditions et de la licence photo : `src/config.ts` doit porter les mêmes que le serveur, sinon l'inscription est refusée.
 - [ ] Droits sur la mascotte (`assets/brand/mascot-source.webp`), qui sert aussi de logo.
 - [ ] Notifications : identifiants APNs et Firebase, côté serveur et dans le build.
@@ -82,12 +82,15 @@ npm run e2e   # E2E_BROWSER=/chemin/vers/chrome si nécessaire
 | `src/app` | Écrans (expo-router) |
 | `src/live` | Trames binaires, connexion, interpolation des positions |
 | `src/map` | Carte : `LiveMap.tsx` (natif) et `LiveMap.web.tsx` derrière la même interface. `vehicle3d` n'est chargé qu'à la demande |
-| `src/api` | Client HTTP, session, types du contrat |
+| `src/models` | Un fichier par objet du serveur |
+| `src/api` | Client HTTP, session, puis un fichier de requêtes par module du serveur |
 | `src/features` | Logique des écrans |
 | `src/i18n` | Tous les textes |
 | `src/theme`, `src/ui` | Couleurs, tailles et composants |
 | `tools` | API de développement, icônes, pictogrammes de la carte |
 
+Aucun transporteur n'est écrit dans l'app : noms, couleurs, moyens de transport, capacités et liens viennent de `GET /v1/carriers`. Seule exception, `src/features/idMigration.ts` : les identifiants gardés avant le contrat 1.2 sont ceux du TEC. Aucun fichier de code ne dépasse 500 lignes (`max-lines` dans eslint).
+
 `npm run icons` régénère toutes les icônes à partir de la mascotte. Le personnage est recadré et réduit, jamais redessiné.
 
-`npm run vehicles` découpe les dessins de bus, tram, métro et train dans `assets/brand/vehicles-source.webp` (le damier de l'image source est retiré). Le train est prêt mais inutilisé : les données TEC n'en contiennent pas. Origine et droits de cette image : à confirmer avant publication, comme pour la mascotte.
+`npm run vehicles` découpe les dessins de bus, tram, métro et train dans `assets/brand/vehicles-source.webp` (le damier de l'image source est retiré). Origine et droits de cette image : à confirmer avant publication, comme pour la mascotte.

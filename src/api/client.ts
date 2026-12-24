@@ -47,6 +47,10 @@ export interface RequestOptions {
   timeoutMs?: number;
 }
 
+export type Signal = AbortSignal | undefined;
+/** An id inside a path. */
+export const id = encodeURIComponent;
+
 export const absoluteUrl = (path: string) => (/^https?:/.test(path) ? path : `${API_BASE_URL}${path}`);
 
 /** Status and headers, with a body already downloaded: nothing is left to wait for. */

@@ -1,5 +1,5 @@
 /** Decoder of the binary live frame, version 1. See docs/api-contract.md. */
-import type { BusBody } from '@/api/types';
+import type { BusBody } from '@/models/vehicle';
 
 export const FRAME_VERSION = 1;
 const HEADER_BYTES = 12;
@@ -21,6 +21,8 @@ export interface VehicleRecord {
   crowding: 0 | 1 | 2 | 3;
   atStop: boolean;
   stale: boolean;
+  /** Computed from the timetable, not measured. */
+  estimated: boolean;
   /** Only meaningful for a bus: the kind comes from the route. */
   body: BusBody;
 }
@@ -66,6 +68,7 @@ export function decodeFrame(buffer: ArrayBuffer, offset = 0, length = buffer.byt
       crowding: (crowding <= 3 ? crowding : 0) as VehicleRecord['crowding'],
       atStop: (flags & 1) !== 0,
       stale: (flags & 2) !== 0,
+      estimated: (flags & 16) !== 0,
       body: FRAME_BODIES[(flags >> 2) & 3],
     };
   }

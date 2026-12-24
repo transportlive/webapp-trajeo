@@ -1,4 +1,4 @@
-import type { ZoneArea } from '@/api/types';
+import type { ZoneArea } from '@/models/zone';
 import type { LatLon } from '@/lib/geo';
 import { createStore } from '@/lib/store';
 

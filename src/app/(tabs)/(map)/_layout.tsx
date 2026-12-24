@@ -2,11 +2,12 @@ import { Slot, router, useIsFocused, usePathname, useSegments } from 'expo-route
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { api } from '@/api/endpoints';
-import { WALLONIA_BBOX } from '@/config';
+import { api } from '@/api';
+import { useMapFilter } from '@/features/carriers';
 import { MapChrome, PastFrame } from '@/features/map/MapChrome';
 import { MapChoice } from '@/features/map/MapChoice';
 import type { Choice } from '@/features/map/MapChoice';
+import { useInitialView } from '@/features/map/useInitialView';
 import { useFilm } from '@/features/film';
 import { follows, followedRouteIds } from '@/features/follows';
 import { userLocation, watchLocation } from '@/features/location';
@@ -21,8 +22,8 @@ import { strings } from '@/i18n';
 import type { Bbox, LatLon } from '@/lib/geo';
 import { bboxContains, padBbox } from '@/lib/geo';
 import { formatStopName } from '@/lib/network';
+import { NO_FILTER } from '@/lib/networkFilter';
 import { useResource } from '@/lib/resource';
-import { bboxOfView } from '@/lib/visibleArea';
 import { useStore } from '@/lib/store';
 import { LiveMap } from '@/map/LiveMap';
 import { useMapStyle } from '@/map/mapStyle';
@@ -72,11 +73,7 @@ export default function MapLayout() {
   const sheetHeight = wide ? 0 : sheetHeights(available, peek)[level];
   const ready = area.height > 0;
 
-  // The first view comes from the device store: wait for it, briefly.
-  const [initialView, setInitialView] = useState<{ bbox: Bbox } | { center: { lat: number; lon: number }; zoom: number } | null>(null);
-  useEffect(() => {
-    void preferences.ready.then(() => setInitialView(preferences.get().lastView ?? { bbox: WALLONIA_BBOX }));
-  }, []);
+  const initialView = useInitialView(area);
 
   const { style, failed: basemapFailed } = useMapStyle(scheme, palette);
   const current = useStore(scene, (state) => state);
@@ -84,6 +81,7 @@ export default function MapLayout() {
   const lateOnly = useStore(preferences, (state) => state.lateOnly);
   const followedOnly = useStore(preferences, (state) => state.followedOnly);
   const showStops = useStore(preferences, (state) => state.showStops);
+  const picked = useMapFilter();
   const position = useStore(userLocation, (state) => state.position);
   const locationStatus = useStore(userLocation, (state) => state.status);
 
@@ -92,13 +90,6 @@ export default function MapLayout() {
   useEffect(() => {
     if (isPast) void setView3D(false);
   }, [isPast]);
-  // The vehicles are asked for while the map is still being downloaded.
-  useEffect(() => {
-    if (!initialView || !ready || mapDriver.bbox) return;
-    if ('bbox' in initialView) mapDriver.setView(initialView.bbox, 7);
-    else mapDriver.setView(bboxOfView(initialView.center, initialView.zoom, area.width, area.height), initialView.zoom);
-  }, [initialView, ready, area]);
-
   // A place chosen on another page opens here, once the page is back.
   const wanted = useStore(wantedPoint, (state) => state.point);
   useEffect(() => {
@@ -144,16 +135,20 @@ export default function MapLayout() {
 
   useEffect(() => {
     const onlyRoutes = current.onlyRouteId ? new Set([current.onlyRouteId]) : followedOnly ? followedRouteIds(items) : null;
-    mapDriver.setRoutes(current.onlyRouteId ? [current.onlyRouteId] : null);
+    // A line opened by its link is shown whatever the filter, and so is a vehicle that the filter kept away.
+    const filter = current.onlyRouteId ? NO_FILTER : picked;
+    const missing = current.selectedVehicle !== null && !mapDriver.positionOf(current.selectedVehicle);
+    mapDriver.setStream(current.onlyRouteId ? [current.onlyRouteId] : null, missing ? NO_FILTER : filter);
     mapDriver.setContext({
       scheme,
       palette,
       selected: current.selectedVehicle,
       focusRouteId: current.focusRouteId,
       onlyRoutes,
+      filter,
       lateOnly: lateOnly && !current.onlyRouteId && current.selectedVehicle === null,
     });
-  }, [scheme, palette, current, followedOnly, lateOnly, items]);
+  }, [scheme, palette, current, followedOnly, lateOnly, picked, items]);
 
   const padding = useMemo<MapPadding>(
     () => ({ top: insets.top + 72, right: 72, bottom: sheetHeight + space.x5, left: space.x5 }),
@@ -246,8 +241,8 @@ export default function MapLayout() {
   const wantsStops = showStops && !isPast && current.stops === null && (view?.zoom ?? 0) >= STOPS_MIN_ZOOM;
   if (wantsStops && view && !(stopArea && bboxContains(stopArea, view.bbox))) setStopArea(padBbox(view.bbox, 0.4));
   const stops = useResource(
-    wantsStops && stopArea ? `stops/${stopArea.map((value) => value.toFixed(3)).join()}` : null,
-    (signal) => api.stops(stopArea!, 'station', signal),
+    wantsStops && stopArea ? `stops/${stopArea.map((value) => value.toFixed(3)).join()}/${picked.carriers.join()}` : null,
+    (signal) => api.stops(stopArea!, 'station', signal, picked.carriers),
     { staleMs: 3_600_000 },
   );
   const followedStops = useMemo(() => new Set(items.filter((item) => item.kind === 'stop').map((item) => item.id)), [items]);
@@ -255,12 +250,12 @@ export default function MapLayout() {
     () =>
       wantsStops && stops.data
         ? collection(
-            stops.data.items.map((stop) =>
-              stopFeature({ ...stop, name: formatStopName(stop.name).stop }, followedStops.has(stop.id) ? 'followed' : 'plain'),
-            ),
+            stops.data.items
+              .filter((stop) => picked.kinds.length === 0 || !stop.kinds || stop.kinds.some((kind) => picked.kinds.includes(kind)))
+              .map((stop) => stopFeature({ ...stop, name: formatStopName(stop.name).stop }, followedStops.has(stop.id) ? 'followed' : 'plain')),
           )
         : EMPTY_COLLECTION,
-    [wantsStops, stops.data, followedStops],
+    [wantsStops, stops.data, followedStops, picked.kinds],
   );
   const user = useMemo(
     () =>
@@ -333,7 +328,7 @@ export default function MapLayout() {
               scheme={scheme}
               three={three}
               zone={pointZone ?? current.zone}
-              initialView={initialView}
+              initialView={'bbox' in initialView ? { ...initialView, padding } : initialView}
               overlays={overlays}
               signScale={signScaleFor(fontScale)}
               accessibilityLabel={strings.map.label(visibleCount)}

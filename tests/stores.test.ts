@@ -1,8 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { api } from '@/api/endpoints';
+import { api } from '@/api';
 import { ApiError, NetworkError } from '@/api/client';
 import { restoreSession, session, signIn } from '@/api/session';
-import type { Itinerary, PlanLeg, Route } from '@/api/types';
+import type { Itinerary, PlanLeg } from '@/models/itinerary';
+import type { Route } from '@/models/route';
 import { DEFAULT_NOTIFY, describeDays, follows, removeFollow, saveFollow, syncFollows } from '@/features/follows';
 import { searchRoutes } from '@/features/network';
 import { distinction, tightestTransfer } from '@/features/TripResults';

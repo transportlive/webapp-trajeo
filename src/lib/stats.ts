@@ -1,4 +1,5 @@
-import type { Coverage, ZoneArea } from '@/api/types';
+import type { Coverage } from '@/models/history';
+import type { ZoneArea } from '@/models/zone';
 import { strings } from '@/i18n';
 import type { ChartMark } from '@/ui/Chart';
 import { datesBetween } from './brussels';

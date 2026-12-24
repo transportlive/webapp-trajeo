@@ -1,24 +1,28 @@
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { api } from '@/api/endpoints';
-import type { Departure, Stop } from '@/api/types';
+import { api } from '@/api';
+import type { Departure } from '@/models/departure';
+import type { Stop } from '@/models/stop';
 import { openLine, openVehicle } from '@/features/navigation';
+import { StopRow } from '@/features/stops/StopRow';
 import { strings } from '@/i18n';
 import { useServiceNow } from '@/lib/clock';
 import type { LatLon } from '@/lib/geo';
 import { bboxAround, bearingDegrees, coarseBbox, distanceMeters } from '@/lib/geo';
-import { formatStopName } from '@/lib/network';
 import { useResource } from '@/lib/resource';
 import { formatDistance } from '@/lib/time';
 import { space } from '@/theme/tokens';
-import { DepartureRow, Divider, ListRow } from '@/ui/Rows';
+import { DepartureRow, Divider } from '@/ui/Rows';
 import { ErrorNotice, Notice, Skeleton } from '@/ui/States';
-import { Txt } from '@/ui/Txt';
+import { Meta } from '@/ui/Txt';
 
 const RADIUS_METERS = 800;
 
 export const openDeparture = (departure: Departure) =>
   departure.vehicleHandle !== null && departure.live ? openVehicle(departure.vehicleHandle) : openLine(departure.routeId);
+
+/** An operator may give no trip: the line and the time then tell departures apart. */
+export const departureKey = ({ tripId, routeId, stopId, scheduled, expected, headsign }: Departure) => [tripId, routeId, stopId, scheduled, expected, headsign].join('/');
 
 export function placeText(from: LatLon, to: LatLon): string {
   const direction = strings.compass[Math.round(bearingDegrees(from, to) / 45) % 8];
@@ -53,19 +57,18 @@ const StopBlock = memo(function StopBlock({ stop, center, rows, now, onStop }: {
     staleMs: 15_000,
     pollMs: 30_000,
   });
-  const { stop: name, locality } = formatStopName(stop.name);
   return (
     <View>
-      <ListRow title={name} detail={[locality, placeText(center, stop)].filter(Boolean).join(' · ')} onPress={() => onStop(stop)} />
+      <StopRow stop={stop} detail={placeText(center, stop)} onPress={() => onStop(stop)} />
       {departures.data?.items.map((departure) => (
-        <View key={`${departure.tripId}/${departure.stopId}`} style={styles.inset}>
+        <View key={departureKey(departure)} style={styles.inset}>
           <DepartureRow departure={departure} now={now} onPress={openDeparture} />
         </View>
       ))}
       {departures.data?.items.length === 0 ? (
-        <Txt token="meta" color="inkSecondary" style={styles.inset}>
+        <Meta style={styles.inset}>
           {strings.list.noDeparture}
-        </Txt>
+        </Meta>
       ) : null}
       <Divider />
     </View>

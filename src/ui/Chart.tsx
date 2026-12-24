@@ -6,7 +6,7 @@ import { barPath, hatchPath, niceMax, segments } from '@/lib/chart';
 import { space } from '@/theme/tokens';
 import { usePalette } from '@/theme/useTheme';
 import { LinkButton } from './Button';
-import { Txt } from './Txt';
+import { Meta, Txt } from './Txt';
 
 const HEIGHT = 128;
 const MAX_BAR = 24;
@@ -105,9 +105,9 @@ export function Chart({ title, kind, marks, series, format, axis = format, few, 
               <Svg width={22} height={8}>
                 <Line x1={0} x2={22} y1={4} y2={4} stroke={index ? palette.inkSecondary : palette.ink} strokeWidth={index ? 1.5 : 2} strokeDasharray={index ? '4 3' : undefined} />
               </Svg>
-              <Txt token="meta" color="inkSecondary">
+              <Meta>
                 {line.name}
-              </Txt>
+              </Meta>
             </View>
           ))}
         </View>
@@ -227,9 +227,9 @@ export function Chart({ title, kind, marks, series, format, axis = format, few, 
             <Path d={hatchPath(0, SWATCH, SWATCH, 5)} stroke={palette.lineControl} strokeWidth={1} fill="none" />
             <Rect x={0.5} y={0.5} width={SWATCH - 1} height={SWATCH - 1} stroke={palette.lineControl} strokeWidth={1} fill="none" />
           </Svg>
-          <Txt token="meta" color="inkSecondary" style={styles.shrink}>
+          <Meta style={styles.shrink}>
             {strings.stats.missingLegend}
-          </Txt>
+          </Meta>
         </View>
       ) : null}
       {tooFew ? (
@@ -237,9 +237,9 @@ export function Chart({ title, kind, marks, series, format, axis = format, few, 
           <Svg width={SWATCH} height={SWATCH} style={styles.fixed}>
             <Circle cx={SWATCH / 2} cy={SWATCH / 2} r={DOT} fill={palette.inkSecondary} />
           </Svg>
-          <Txt token="meta" color="inkSecondary" style={styles.shrink}>
+          <Meta style={styles.shrink}>
             {few.legend}
-          </Txt>
+          </Meta>
         </View>
       ) : null}
       {partial ? (
@@ -251,9 +251,9 @@ export function Chart({ title, kind, marks, series, format, axis = format, few, 
               <Circle cx={SWATCH / 2} cy={SWATCH / 2} r={3.5} fill={palette.base} stroke={palette.ink} strokeWidth={1.5} />
             )}
           </Svg>
-          <Txt token="meta" color="inkSecondary" style={styles.shrink}>
+          <Meta style={styles.shrink}>
             {kind === 'bars' ? strings.stats.partialBars : strings.stats.partialPoints}
-          </Txt>
+          </Meta>
         </View>
       ) : null}
       <LinkButton label={table ? strings.stats.hideTable : strings.stats.showTable} hint={title} onPress={() => setTable(!table)} />

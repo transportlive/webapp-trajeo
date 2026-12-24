@@ -94,15 +94,40 @@ export const signSpriteName = (chars: number, direction: number | null) =>
 
 export const directionOf = (heading: number) => Math.round((((heading % 360) + 360) % 360) / 45) % 8;
 
+/** Only the edge of a shape, 2 points thick: an estimated position is hollow. */
+const hollow =
+  (shape: Distance): Distance =>
+  (x, y) =>
+    Math.abs(shape(x, y) + 1) - 1;
+
+const RING_DASHES = 12;
+/** Dashed circle around the picture of an estimated vehicle. */
+const dashedRing =
+  (circle: number): Distance =>
+  (x, y) => {
+    const step = (2 * Math.PI) / RING_DASHES;
+    const angle = Math.atan2(y, x);
+    const off = angle - Math.round(angle / step) * step;
+    return roundedRect(1.1, 3.4, 1)(Math.hypot(x, y) * Math.cos(off) - circle, Math.hypot(x, y) * Math.sin(off));
+  };
+
 /** Every sprite, by name. */
 export function drawSprites(): Record<string, Sprite> {
+  const diamond = polygon([[0, -6.5], [6.5, 0], [0, 6.5], [-6.5, 0]]);
+  const wedge = polygon([[0, -7], [6, 6], [0, 3], [-6, 6]]);
+  const lateWedge = polygon([[0, -9], [6, 3], [0, 1], [-6, 3]]);
+  const lateBar: Distance = (x, y) => roundedRect(6.5, 1.6, 0.5)(x, y - 8);
+  const dot: Distance = (x, y) => Math.hypot(x, y) - 4.5;
   const sprites: Record<string, Sprite> = {
-    diamond: draw(20, 20, polygon([[0, -6.5], [6.5, 0], [0, 6.5], [-6.5, 0]])),
-    wedge: draw(24, 24, polygon([[0, -7], [6, 6], [0, 3], [-6, 6]])),
-    'wedge-late': draw(24, 28, (x, y) =>
-      Math.min(polygon([[0, -9], [6, 3], [0, 1], [-6, 3]])(x, y), roundedRect(6.5, 1.6, 0.5)(x, y - 8)),
-    ),
-    dot: draw(18, 18, (x, y) => Math.hypot(x, y) - 4.5),
+    diamond: draw(20, 20, diamond),
+    'diamond-open': draw(20, 20, hollow(diamond)),
+    wedge: draw(24, 24, wedge),
+    'wedge-open': draw(24, 24, hollow(wedge)),
+    'wedge-late': draw(24, 28, (x, y) => Math.min(lateWedge(x, y), lateBar(x, y))),
+    'wedge-late-open': draw(24, 28, (x, y) => Math.min(hollow(lateWedge)(x, y), lateBar(x, y))),
+    dot: draw(18, 18, dot),
+    'dot-open': draw(18, 18, hollow(dot)),
+    'ring-dashed': draw(58, 58, dashedRing(25)),
     cross: draw(20, 20, (x, y) => {
       const u = (x + y) * Math.SQRT1_2;
       const v = (x - y) * Math.SQRT1_2;

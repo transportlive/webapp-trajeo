@@ -1,9 +1,11 @@
 import type { FeatureCollection, Feature, Point } from 'geojson';
-import type { Route } from '@/api/types';
+import type { Route } from '@/models/route';
 import type { VehicleProperties } from '@/map/layers';
 import { gapColors } from '@/map/layers';
 import { directionOf, signSpriteName } from '@/map/sprites';
 import { kindOfRoute } from '@/lib/network';
+import type { NetworkFilter } from '@/lib/networkFilter';
+import { passes } from '@/lib/networkFilter';
 import { delayMinutes, delayState, freshnessOf } from '@/lib/time';
 import type { Palette, Scheme } from '@/theme/tokens';
 import { getSignColors } from '@/theme/signColors';
@@ -18,9 +20,14 @@ export interface FeatureContext {
   focusRouteId: string | null;
   lateOnly: boolean;
   onlyRoutes: Set<string> | null;
+  /** Carriers and kinds to show. The selected vehicle stays, whatever they are. */
+  filter: NetworkFilter;
   /** Service clock, seconds. Null in the past mode, where age has no meaning. */
   now: number | null;
 }
+
+/** Before the number of the line, as in "about". */
+export const ESTIMATED_SIGN = '~';
 
 type VehicleFeature = Feature<Point, VehicleProperties>;
 
@@ -45,6 +52,7 @@ export class VehicleFeatures {
       if (freshness === 'lost' && handle !== context.selected) continue;
       const route = context.routeAt(track.record.routeIndex);
       if (context.onlyRoutes && !(route && context.onlyRoutes.has(route.id))) continue;
+      if (handle !== context.selected && !passes(context.filter, route)) continue;
       const state = delayState(track.record.delay);
       if (context.lateOnly && state !== 'late' && state !== 'veryLate') continue;
       const ageBand = track.record.stale && freshness === 'live' ? 'aging' : freshness;
@@ -78,7 +86,8 @@ export class VehicleFeatures {
   private create(handle: number, track: Track, route: Route | undefined, context: FeatureContext, ageBand: string): VehicleFeature {
     const { record } = track;
     const state = delayState(record.delay);
-    const label = route?.shortName ?? '?';
+    // Said by a sign, a hollow shape and a lighter tone: never by the colour alone.
+    const label = `${record.estimated ? ESTIMATED_SIGN : ''}${route?.shortName ?? '?'}`;
     const gap =
       state === 'late' || state === 'veryLate'
         ? ` +${delayMinutes(record.delay!)}`
@@ -98,6 +107,7 @@ export class VehicleFeatures {
     const late = state === 'late' || state === 'veryLate';
     const direction = heading === null ? null : directionOf(heading);
     const length = label.length + gap.length;
+    const opacity = dimmed ? 0.4 : ageBand === 'live' ? (record.estimated ? 0.75 : 1) : ageBand === 'aging' ? 0.6 : 0.35;
     const outline = state === 'veryLate' ? gapColors.late : state === 'unknown' ? context.palette.lineControl : sign.outline;
     return {
       type: 'Feature',
@@ -107,7 +117,7 @@ export class VehicleFeatures {
         n: label,
         d: gap,
         s: signSpriteName(length, direction),
-        w: heading === null ? 'dot' : late ? 'wedge-late' : 'wedge',
+        w: `${heading === null ? 'dot' : late ? 'wedge-late' : 'wedge'}${record.estimated ? '-open' : ''}`,
         i: `picture-${kindOfRoute(route)}`,
         q: signSpriteName(length, direction !== null && direction >= 3 && direction <= 5 ? direction : null),
         c: sign.body === context.palette.signBody ? sign.text : sign.body,
@@ -115,12 +125,16 @@ export class VehicleFeatures {
         t: sign.text,
         o: outline ?? sign.body,
         ow: outline ? 3 : 0,
-        dc: late ? gapColors.late : state === 'early' ? gapColors.early : gapColors.none,
+        // Orange or blue cannot be read on the colour of every line: the sign "+" or "‹" is enough there.
+        dc: sign.body !== context.palette.signBody ? sign.text : late ? gapColors.late : state === 'early' ? gapColors.early : gapColors.none,
         r: heading ?? 0,
         l: late ? 1 : 0,
-        a: dimmed ? 0.4 : ageBand === 'live' ? 1 : ageBand === 'aging' ? 0.6 : 0.35,
+        a: opacity,
+        // The number stays easy to read: only its surroundings are lighter.
+        k: record.estimated && !dimmed && ageBand === 'live' ? 1 : opacity,
         p: (dimmed ? 4 : 0) + (late ? 0 : 1),
         x: selected ? 1 : 0,
+        e: record.estimated ? 1 : 0,
       },
     };
   }

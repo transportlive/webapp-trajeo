@@ -1,5 +1,5 @@
 import type { FeatureCollection } from 'geojson';
-import type { Route } from '@/api/types';
+import type { Route } from '@/models/route';
 import { kindOfRoute } from '@/lib/network';
 import type { Track } from '@/live/tracks';
 import type { VehicleProperties } from '@/map/layers';
@@ -52,7 +52,7 @@ export class LiveScene {
       entry.lat = track.lat;
       entry.lon = track.lon;
       // A position too old to know the direction is drawn as a round marker.
-      const oriented = source.w !== 'dot';
+      const oriented = !source.w.startsWith('dot');
       entry.heading = oriented ? track.heading : null;
       entry.path = oriented && track.along ? track.along.path : null;
       entry.along = track.along?.at ?? 0;

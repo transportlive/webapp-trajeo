@@ -1,8 +1,8 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { api } from '@/api/endpoints';
-import type { Commute } from '@/api/types';
+import { api } from '@/api';
+import type { Commute } from '@/models/commute';
 import { useCommutes } from '@/features/board';
 import { goBack } from '@/features/navigation';
 import { picked } from '@/features/picker';
@@ -19,7 +19,7 @@ import { Field } from '@/ui/Field';
 import { CheckRow, Divider, ListRow, SectionTitle } from '@/ui/Rows';
 import { Screen } from '@/ui/Screen';
 import { ErrorNotice, Notice, Skeleton } from '@/ui/States';
-import { Txt } from '@/ui/Txt';
+import { Meta, Txt } from '@/ui/Txt';
 
 const twoDigits = (time: string) => time.trim().replace(/[h.]/, ':').padStart(5, '0');
 const stationName = (name: string | undefined) => {
@@ -134,9 +134,9 @@ function CommuteForm({ known, onSave, onDelete }: {
         </View>
       </View>
       {timeError ? <Txt color="danger">{timeError}</Txt> : null}
-      <Txt token="meta" color="inkSecondary" style={styles.note}>
+      <Meta style={styles.note}>
         {strings.commute.betweenNote}
-      </Txt>
+      </Meta>
 
       {error ? <ErrorNotice error={error} /> : null}
       <Button

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import type { Departure, Route } from '@/api/types';
+import type { Departure } from '@/models/departure';
+import type { Route } from '@/models/route';
 import { network } from '@/features/network';
 import { strings } from '@/i18n';
 import { DelayText } from '@/ui/Delay';

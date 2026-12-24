@@ -2,16 +2,19 @@ import { TriangleAlert } from '@/ui/icons';
 import { router } from 'expo-router';
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import type { Alert } from '@/api/types';
+import type { Alert } from '@/models/alert';
+import { carrierNames } from '@/features/carriers';
 import { network } from '@/features/network';
 import { strings } from '@/i18n';
 import { useStore } from '@/lib/store';
 import { formatDate } from '@/lib/time';
 import { size, space } from '@/theme/tokens';
 import { usePalette } from '@/theme/useTheme';
+import { CarrierBadge } from './CarrierBadge';
 import { LineSign } from './LineSign';
 import { Pressy } from './Pressy';
-import { Txt } from './Txt';
+import { Divided } from './Rows';
+import { Meta, Txt } from './Txt';
 
 /** The feed uses far-away dates for "no end". */
 const FAR_FUTURE = 4_000_000_000;
@@ -31,7 +34,7 @@ export const AlertRow = memo(function AlertRow({ alert, showLines = true }: { al
   return (
     <Pressy
       onPress={() => router.push({ pathname: '/alerts/[id]', params: { id: alert.id } })}
-      accessibilityLabel={[alert.header, names.slice(0, MAX_SIGNS).map((route) => strings.common.line(route.shortName)).join(', '), alertPeriod(alert)]
+      accessibilityLabel={[alert.header, alert.carrierId && carrierNames([alert.carrierId]), names.slice(0, MAX_SIGNS).map((route) => strings.common.line(route.shortName)).join(', '), alertPeriod(alert)]
         .filter(Boolean)
         .join('. ')}
       style={styles.row}
@@ -39,9 +42,10 @@ export const AlertRow = memo(function AlertRow({ alert, showLines = true }: { al
       <TriangleAlert size={size.icon} strokeWidth={1.75} color={palette.late} style={styles.icon} />
       <View style={styles.text}>
         <Txt token="bodyStrong">{alert.header}</Txt>
-        <Txt token="meta" color="inkSecondary">
-          {alertPeriod(alert)}
-        </Txt>
+        <View style={styles.signs}>
+          {showLines ? <CarrierBadge carrierId={alert.carrierId} /> : null}
+          <Meta>{alertPeriod(alert)}</Meta>
+        </View>
         {showLines && names.length > 0 ? (
           <View style={styles.signs}>
             {names.slice(0, MAX_SIGNS).map((route) => (
@@ -55,9 +59,18 @@ export const AlertRow = memo(function AlertRow({ alert, showLines = true }: { al
   );
 });
 
+/** Alerts at the top of a line or stop page. */
+export function AlertList({ alerts, showLines }: { alerts: Alert[] | undefined; showLines?: boolean }) {
+  return alerts?.map((alert) => (
+    <Divided key={alert.id}>
+      <AlertRow alert={alert} showLines={showLines} />
+    </Divided>
+  ));
+}
+
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: space.x3, paddingVertical: space.x3, minHeight: size.row },
   icon: { marginTop: 1 },
   text: { flex: 1, gap: space.x1 },
-  signs: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.x2, marginTop: space.x1 },
+  signs: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.x2, rowGap: space.x1, marginTop: space.x1 },
 });

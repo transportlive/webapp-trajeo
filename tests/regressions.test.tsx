@@ -3,7 +3,7 @@ import { act, render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import { encodeHistory } from '../tools/mock/frames';
 import { ApiError, NetworkError, connectivity, request } from '@/api/client';
-import { api } from '@/api/endpoints';
+import { api } from '@/api';
 import { signIn, signOut } from '@/api/session';
 import { liveStatus, mapDriver } from '@/features/mapDriver';
 import { pastPlayer, pastState } from '@/features/past';
@@ -26,7 +26,7 @@ jest.mock('@/lib/secureToken', () => {
 });
 
 const vehicle = (handle: number, lat: number, lon: number, positionTime = 1000): VehicleRecord => ({
-  handle, lat, lon, positionTime, routeIndex: 0, bearing: null, speedKmh: null, delay: 0, crowding: 0, atStop: false, stale: false, body: 'unknown',
+  handle, lat, lon, positionTime, routeIndex: 0, bearing: null, speedKmh: null, delay: 0, crowding: 0, atStop: false, stale: false, estimated: false, body: 'unknown',
 }) as VehicleRecord;
 const frame = (feedTime: number, vehicles: VehicleRecord[]): LiveFrame => ({ kind: 'snapshot', feedTime, vehicles, removed: [] }) as unknown as LiveFrame;
 const flush = async () => {

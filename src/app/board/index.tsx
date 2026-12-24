@@ -1,9 +1,9 @@
 import { router, useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { api } from '@/api/endpoints';
+import { api } from '@/api';
 import { session } from '@/api/session';
-import type { Widget } from '@/api/types';
+import type { Widget } from '@/models/widget';
 import { MAX_WIDGETS, boardView, isUnsupported, moveWidget, useBoard } from '@/features/board';
 import { WidgetBlock, useWidgetSubject } from '@/features/board/WidgetBlock';
 import { useFilm } from '@/features/film';
@@ -13,11 +13,11 @@ import { useStore } from '@/lib/store';
 import { space } from '@/theme/tokens';
 import { Button, ButtonRow, IconButton, LinkButton } from '@/ui/Button';
 import { MascotNote } from '@/ui/MascotNote';
-import { Divider, ListRow } from '@/ui/Rows';
+import { Divided, Divider, ListRow } from '@/ui/Rows';
 import { Screen } from '@/ui/Screen';
 import { Segmented } from '@/ui/Segmented';
 import { ErrorNotice, Notice, Skeleton } from '@/ui/States';
-import { Txt } from '@/ui/Txt';
+import { Meta, Txt } from '@/ui/Txt';
 import { ArrowDown, ArrowUp, X } from '@/ui/icons';
 
 function SignedOut() {
@@ -29,10 +29,9 @@ function SignedOut() {
       </MascotNote>
       <View style={styles.list}>
         {strings.board.signedOutList.map((text) => (
-          <View key={text}>
+          <Divided key={text}>
             <ListRow title={text} />
-            <Divider />
-          </View>
+          </Divided>
         ))}
       </View>
       <Txt color="inkSecondary" style={styles.block}>
@@ -153,7 +152,7 @@ export default function BoardScreen() {
       {data.waiting ? <Notice text={strings.errors.waiting} /> : null}
       {data.error && !data.waiting && widgets?.length ? <ErrorNotice error={data.error} onRetry={data.refresh} /> : null}
       {widgets?.map((widget, index) => (
-        <View key={widget.id}>
+        <Divided key={widget.id}>
           {editing ? (
             <EditRow
               widget={widget}
@@ -168,8 +167,7 @@ export default function BoardScreen() {
           ) : (
             <WidgetBlock widget={widget} result={results.get(widget.id)} period={period} loading={data.loading} />
           )}
-          <Divider />
-        </View>
+        </Divided>
       ))}
       {widgets ? (
         widgets.length >= MAX_WIDGETS ? (
@@ -183,9 +181,9 @@ export default function BoardScreen() {
         <ListRow title={strings.board.places} onPress={() => router.push('/board/places')} />
         <Divider />
       </View>
-      <Txt token="meta" color="inkSecondary" style={styles.block}>
+      <Meta style={styles.block}>
         {`${strings.stats.method} ${strings.board.privacy}`}
-      </Txt>
+      </Meta>
     </Screen>
   );
 }

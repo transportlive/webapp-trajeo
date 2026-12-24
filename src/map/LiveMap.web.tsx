@@ -203,7 +203,7 @@ export function LiveMap(props: LiveMapProps) {
         minZoom: 5.5,
         maxZoom: current.three ? MAX_ZOOM_3D : MAX_ZOOM,
         ...('bbox' in initialView
-          ? { bounds: initialView.bbox, fitBoundsOptions: { padding: 8 } }
+          ? { bounds: initialView.bbox, fitBoundsOptions: { padding: initialView.padding ?? 8 } }
           : { center: [initialView.center.lon, initialView.center.lat] as [number, number], zoom: initialView.zoom }),
       });
       const target = created;

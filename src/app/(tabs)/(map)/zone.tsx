@@ -2,9 +2,9 @@ import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ApiError } from '@/api/client';
-import { api } from '@/api/endpoints';
+import { api } from '@/api';
 import { session } from '@/api/session';
-import type { HistoryRange } from '@/api/types';
+import type { HistoryRange } from '@/models/history';
 import { useZones } from '@/features/board';
 import { serverConfig, useFeedMode } from '@/features/config';
 import { locate, userLocation } from '@/features/location';
@@ -28,7 +28,7 @@ import { PeekArea } from '@/ui/Sheet';
 import { SheetHeader } from '@/ui/SheetHeader';
 import { Slider } from '@/ui/Slider';
 import { ErrorNotice, Notice, Skeleton } from '@/ui/States';
-import { Txt } from '@/ui/Txt';
+import { Meta, Txt } from '@/ui/Txt';
 
 const DAY = 86_400;
 const FILM_WINDOW = 1_800;
@@ -103,9 +103,9 @@ export default function ZonePage() {
           onStep={step}
         />
       </PeekArea>
-      <Txt token="meta" color="inkSecondary">
+      <Meta>
         {strings.zone.how}
-      </Txt>
+      </Meta>
       <View style={styles.block}>
         <ButtonRow>
           <Button label={strings.zone.center} onPress={place} />
@@ -124,9 +124,9 @@ export default function ZonePage() {
         <ErrorNotice error={range.error} onRetry={range.refresh} />
       ) : null}
       <SaveZone />
-      <Txt token="meta" color="inkSecondary" style={styles.block}>
+      <Meta style={styles.block}>
         {strings.zone.privacy}
-      </Txt>
+      </Meta>
     </View>
   );
 }
@@ -248,9 +248,9 @@ function SaveZone() {
   if (!center) return null;
   if (!signedIn) {
     return (
-      <Txt token="meta" color="inkSecondary" style={styles.block}>
+      <Meta style={styles.block}>
         {strings.zone.saveNeedsAccount}
-      </Txt>
+      </Meta>
     );
   }
   if (unsupported || !items) return null;

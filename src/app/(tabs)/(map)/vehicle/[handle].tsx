@@ -2,7 +2,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ApiError } from '@/api/client';
-import { api } from '@/api/endpoints';
+import { api } from '@/api';
+import { useCarrier } from '@/features/carriers';
 import { follows } from '@/features/follows';
 import { mapDriver } from '@/features/mapDriver';
 import { collection, focusMap, lineFeature, stopFeature, useMapScene } from '@/features/mapScene';
@@ -12,7 +13,7 @@ import { StopTimeline } from '@/features/StopTimeline';
 import { strings } from '@/i18n';
 import { useServiceNow } from '@/lib/clock';
 import { buildPath, decodePolyline, projectOnPath } from '@/lib/geo';
-import { formatHeadsign, formatStopName, parseHandle } from '@/lib/network';
+import { formatHeadsign, formatStopName, kindName, kindNoun, kindOfRoute, parseHandle } from '@/lib/network';
 import { useResource } from '@/lib/resource';
 import { useStore } from '@/lib/store';
 import { formatAge, formatClock, formatVehicleDelay, formatSpeed, freshnessOf } from '@/lib/time';
@@ -21,14 +22,15 @@ import { space } from '@/theme/tokens';
 import { useScheme } from '@/theme/useTheme';
 import { Button, ButtonRow, LinkButton } from '@/ui/Button';
 import { CrowdingBars, DelayText, FreshnessLabel } from '@/ui/Delay';
-import { vehicleKind } from '@/ui/LineSign';
-import { VehicleLead } from '@/ui/VehicleLead';
+import { RouteTags } from '@/ui/RouteTags';
+import { SheetPending } from '@/ui/SheetPending';
+import { VehicleSign } from '@/ui/VehicleSign';
 import { Pressy } from '@/ui/Pressy';
 import { SectionTitle } from '@/ui/Rows';
 import { PeekArea } from '@/ui/Sheet';
 import { SheetHeader } from '@/ui/SheetHeader';
-import { ErrorNotice, Notice, Skeleton } from '@/ui/States';
-import { Txt } from '@/ui/Txt';
+import { Notice } from '@/ui/States';
+import { Meta, Txt } from '@/ui/Txt';
 
 const FIRST_STOPS = 8;
 
@@ -43,6 +45,7 @@ export default function VehiclePage() {
     pollMs: 15_000,
   });
   const route = useRoute(data?.routeId);
+  const carrier = useCarrier(data?.carrierId ?? route?.carrierId);
   const followed = useStore(follows, (state) => state.items);
   const gone = handle === null || (error instanceof ApiError && error.status === 404);
 
@@ -99,19 +102,14 @@ export default function VehiclePage() {
       </PeekArea>
     );
   }
-  if (!data) {
-    return (
-      <PeekArea>
-        <SheetHeader title={error ? strings.vehicle.title : strings.common.loading} />
-        {error ? <ErrorNotice error={error} onRetry={refresh} /> : <Skeleton lines={2} />}
-      </PeekArea>
-    );
-  }
+  if (!data) return <SheetPending title={strings.vehicle.title} resource={{ error, refresh }} lines={2} />;
 
   const age = now - data.positionTime;
   const lost = freshnessOf(age) === 'lost' || gone;
   const headsign = formatHeadsign(data.headsign ?? route?.longName ?? '');
-  const speed = freshnessOf(age) === 'live' ? formatSpeed(data.speedKmh) : null;
+  const estimated = data.estimated ?? false;
+  // Nobody measured the speed of an estimated position.
+  const speed = !estimated && freshnessOf(age) === 'live' ? formatSpeed(data.speedKmh) : null;
   const followedStops = new Set(followed.filter((item) => item.kind === 'stop').map((item) => item.id));
   const stops = (allStops ? data.nextStops : data.nextStops.slice(0, FIRST_STOPS)).map((stop) => ({
     key: stop.stopId,
@@ -123,7 +121,11 @@ export default function VehiclePage() {
     note: followedStops.has(stop.stopId) ? strings.vehicle.followedStop : null,
   }));
   const line = route?.shortName ?? '?';
-  const kind = data.kind ?? (route ? (route.kind ?? (route.type === 3 ? 'bus' : 'rail')) : null);
+  const kind = data.kind ?? (route ? kindOfRoute(route) : null);
+  const noun = kind ? kindNoun(kind) : strings.anyVehicle.toLowerCase();
+  // A server refuses what the carrier does not allow: do not offer it.
+  const canReport = !gone && (carrier ? carrier.capabilities.crowding : !estimated);
+  const canSetBody = kind === 'bus' && !estimated && (carrier?.capabilities.body ?? true);
   const body = data.body?.value ?? 'unknown';
   const { level, reports, updatedAt, mixed, fullToConfirm } = data.crowding;
 
@@ -137,20 +139,24 @@ export default function VehiclePage() {
               accessibilityLabel={strings.vehicle.openLine(line)}
               onPress={() => routeId && router.push({ pathname: '/line/[routeId]', params: { routeId } })}
             >
-              <VehicleLead route={route} />
+              <VehicleSign large height={48} route={route} />
             </Pressy>
           }
         >
           <View
             accessible
-            accessibilityLabel={strings.vehicle.spoken(vehicleKind(route?.type), line, headsign, formatVehicleDelay(data.delay), formatAge(age))}
+            accessibilityLabel={strings.vehicle.spoken(kind ? kindName(kind) : strings.anyVehicle, line, headsign, formatVehicleDelay(data.delay), estimated ? strings.vehicle.estimatedAge : formatAge(age))}
           >
             <DelayText delay={data.delay} vehicle />
-            <View style={styles.inline}>
-              <FreshnessLabel positionTime={data.positionTime} now={now} />
-              {speed ? <Txt token="meta">· {speed}</Txt> : null}
-            </View>
+            {estimated ? null : (
+              <View style={styles.inline}>
+                <FreshnessLabel positionTime={data.positionTime} now={now} />
+                {speed ? <Txt token="meta">· {speed}</Txt> : null}
+              </View>
+            )}
           </View>
+          {kind ? <RouteTags route={{ carrierId: carrier?.id, kind, type: route?.type ?? 3, area: route?.area }} /> : null}
+          {estimated ? <Txt token="meta">{strings.vehicle.estimated}</Txt> : null}
         </SheetHeader>
         <ButtonRow>
           <Button
@@ -158,43 +164,43 @@ export default function VehiclePage() {
             onPress={() => routeId && router.push({ pathname: '/line/[routeId]', params: { routeId } })}
             disabled={!routeId}
           />
-          {gone ? null : (
+          {canReport ? (
             <Button
               label={strings.vehicle.report}
               kind="primary"
-              onPress={() => router.push({ pathname: '/report/[handle]', params: { handle: String(handle), line } })}
+              onPress={() => router.push({ pathname: '/report/[handle]', params: { handle: String(handle), line, noun } })}
             />
-          )}
+          ) : null}
         </ButtonRow>
       </PeekArea>
-      {gone ? <Notice text={strings.vehicle.gone} /> : lost ? <Notice text={strings.vehicle.lost(formatClock(data.positionTime))} tone="late" /> : null}
+      {gone ? <Notice text={strings.vehicle.gone} /> : lost ? <Notice text={(estimated ? strings.vehicle.estimatedLost : strings.vehicle.lost)(noun, formatClock(data.positionTime))} tone="late" /> : null}
 
-      <SectionTitle>{strings.vehicle.crowding}</SectionTitle>
+      {canReport || (level > 0 && updatedAt) ? <SectionTitle>{strings.vehicle.crowding}</SectionTitle> : null}
       {level === 0 || !updatedAt ? (
-        <Txt>{strings.crowding.none}</Txt>
+        canReport ? <Txt>{strings.crowding.none}</Txt> : null
       ) : (
         <View accessible style={styles.crowding}>
           <CrowdingBars level={level} />
           <View style={styles.grow}>
             {mixed ? <Txt token="meta">{strings.crowding.mixed}</Txt> : null}
             <Txt token="bodyStrong">{fullToConfirm ? strings.crowding.fullToConfirm : strings.crowding.levels[level]}</Txt>
-            <Txt token="meta" color="inkSecondary">
+            <Meta>
               {strings.crowding.source(reports, formatAge(now - updatedAt))}
-            </Txt>
+            </Meta>
             {fullToConfirm ? <Txt token="meta">{strings.crowding.askConfirm}</Txt> : null}
           </View>
         </View>
       )}
 
-      {kind === 'bus' ? (
+      {canSetBody ? (
         <>
           <SectionTitle>{strings.body.title}</SectionTitle>
           <Txt token={body === 'unknown' ? 'body' : 'bodyStrong'}>
             {strings.body.names[body]}
           </Txt>
-          <Txt token="meta" color="inkSecondary">
+          <Meta>
             {body === 'unknown' ? strings.body.why : strings.body.source(data.body?.reports ?? 0)}
-          </Txt>
+          </Meta>
           {/* An older server does not know this report. */}
           {data.body && !gone ? (
             <LinkButton

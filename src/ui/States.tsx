@@ -40,6 +40,15 @@ export function ErrorNotice({ error, onRetry }: { error: unknown; onRetry?: () =
   return <Notice text={errorText(error)} tone="danger" action={onRetry && !useless ? strings.common.retry : undefined} onAction={onRetry} />;
 }
 
+/** What stands in for the content of a resource until it has some. An older content stays: its page tells the age. */
+export function Pending({ resource: { data, error, refresh }, lines }: {
+  resource: { data?: unknown; error: unknown; refresh: () => void };
+  lines?: number;
+}) {
+  if (data) return null;
+  return error ? <ErrorNotice error={error} onRetry={refresh} /> : <Skeleton lines={lines} />;
+}
+
 /** Still grey lines, shown only when loading takes longer than 300 ms. */
 export function Skeleton({ lines = 4 }: { lines?: number }) {
   const palette = usePalette();

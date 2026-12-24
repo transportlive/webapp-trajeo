@@ -13,6 +13,7 @@ import { Platform, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { restoreSession, session } from '@/api/session';
 import { APP_NAME } from '@/config';
+import { loadCarriers } from '@/features/carriers';
 import { loadConfig } from '@/features/config';
 import { syncFollows } from '@/features/follows';
 import { goBack } from '@/features/navigation';
@@ -93,7 +94,7 @@ export default function RootLayout() {
   }, []);
 
   useEffect(() => {
-    const stops = [keepTrying(loadConfig), keepTrying(loadRoutes), keepTrying(restoreAccount), listenToNotifications()];
+    const stops = [keepTrying(loadConfig), keepTrying(loadCarriers), keepTrying(loadRoutes), keepTrying(restoreAccount), listenToNotifications()];
     return () => stops.forEach((stop) => stop());
   }, []);
 

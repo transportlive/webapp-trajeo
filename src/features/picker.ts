@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import type { Route } from '@/api/types';
+import type { Route } from '@/models/route';
 import { places, rememberPlace } from '@/features/places';
 import { setTripPlace } from '@/features/trip';
 import type { TripPlace } from '@/features/trip';

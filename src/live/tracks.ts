@@ -253,6 +253,8 @@ export function slideOf(track: Track, nowMs: number) {
  * and 36 px/s at zoom 17: more updates would not be visible.
  */
 export function frameIntervalMs(zoom: number): number {
+  // Seen from this far, a vehicle needs several seconds to cross one pixel, and there are thousands.
+  if (zoom < 9) return 4000;
   if (zoom < 12) return 1000;
   if (zoom < 14) return 250;
   return zoom < 16 ? 100 : 50;

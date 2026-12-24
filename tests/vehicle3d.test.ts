@@ -19,7 +19,7 @@ const M_LAT = 1 / 111_194.93;
 const M_LON = M_LAT / Math.cos((LAT * Math.PI) / 180);
 /** Point at metres east and north of Namur. */
 const at = (east: number, north: number): [number, number] => [LON + east * M_LON, LAT + north * M_LAT];
-const TYPES: BodyType[] = ['unknown', 'standard', 'articulated', 'midi', 'metro', 'tram'];
+const TYPES: BodyType[] = ['unknown', 'standard', 'articulated', 'midi', 'metro', 'tram', 'train'];
 
 /** 60 m to the north, then 60 m to the east. */
 const corner = buildPath([at(0, 0), at(0, 60), at(60, 60)]);
@@ -51,6 +51,7 @@ describe('bodies', () => {
     ['midi', 9.27, 2.45, 1],
     ['metro', 22.88, 2.5, 2],
     ['tram', 45.4, 2.65, 7],
+    ['train', 79.9, 2.82, 3],
   ] as const)('%s has its real size on the ground', (type, length, width, sections) => {
     const model = bodyModel(type, 'high');
     expect(model.sections).toHaveLength(sections);
@@ -91,6 +92,7 @@ describe('bodies', () => {
     expect(bodyTypeOf('bus', 'articulated', true)).toBe('articulated');
     expect(bodyTypeOf('tram', 'unknown', true)).toBe('tram');
     expect(bodyTypeOf('metro', 'unknown', true)).toBe('metro');
+    expect(bodyTypeOf('train', 'unknown', true)).toBe('train');
     expect(bodyTypeOf('bus', 'standard', false)).toBe('marker');
   });
 });
@@ -149,7 +151,7 @@ describe('pose', () => {
     'doubled points and tiny steps back': [at(0, 0), at(0, 60), at(0, 60), at(0.1, 59.8), at(0, 60), at(70, 60)],
     'a jagged line': jagged,
   };
-  const LIMITS = { articulated: 50, metro: 35, tram: 25 };
+  const LIMITS = { articulated: 50, metro: 35, tram: 25, train: 12 };
   const turnBetween = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 
   describe.each(Object.keys(SHAPES))('on %s', (name) => {

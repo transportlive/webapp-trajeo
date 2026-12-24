@@ -1,6 +1,6 @@
 import { ChevronLeft } from '@/ui/icons';
 import { StyleSheet, View } from 'react-native';
-import type { CrowdingLevel } from '@/api/types';
+import type { CrowdingLevel } from '@/models/vehicle';
 import { strings } from '@/i18n';
 import { delayState, formatAge, formatDelay, formatVehicleDelay, freshnessOf } from '@/lib/time';
 import type { Palette } from '@/theme/tokens';

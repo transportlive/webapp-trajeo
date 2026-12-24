@@ -2,46 +2,44 @@ import { router } from 'expo-router';
 import { Footprints } from '@/ui/icons';
 import { Fragment, useEffect, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import type { PlanLeg } from '@/api/types';
+import type { PlanLeg } from '@/models/itinerary';
+import { carrierNames, useCarriers } from '@/features/carriers';
+import { ModeSummary } from '@/features/ModeSummary';
 import { EMPTY_SCENE, collection, focusMap, lineFeature, stopFeature, useMapScene } from '@/features/mapScene';
 import { network } from '@/features/network';
 import { trip } from '@/features/trip';
 import { TIGHT_TRANSFER_SECONDS } from '@/features/TripResults';
 import { strings } from '@/i18n';
-import { bboxOf, decodePolyline } from '@/lib/geo';
-import { formatHeadsign, formatStopName, kindOfRoute } from '@/lib/network';
+import { bboxOf, courseOf } from '@/lib/geo';
+import { formatHeadsign, formatStopName, platformText } from '@/lib/network';
 import { useStore } from '@/lib/store';
 import { formatClock, formatDuration } from '@/lib/time';
 import { getSignColors } from '@/theme/signColors';
 import { space } from '@/theme/tokens';
 import { usePalette, useScheme } from '@/theme/useTheme';
 import { Button } from '@/ui/Button';
+import { CarrierBadge } from '@/ui/CarrierBadge';
 import { DelayText } from '@/ui/Delay';
-import { LineSign } from '@/ui/LineSign';
-import { VehiclePicture } from '@/ui/VehiclePicture';
+import { VehicleSign } from '@/ui/VehicleSign';
 import { Divider, ListRow } from '@/ui/Rows';
 import { PeekArea } from '@/ui/Sheet';
 import { SheetHeader } from '@/ui/SheetHeader';
 import { Notice } from '@/ui/States';
-import { Txt } from '@/ui/Txt';
+import { Meta, Txt } from '@/ui/Txt';
 
 const legPoints = (leg: PlanLeg): [number, number][] =>
-  leg.shape
-    ? decodePolyline(leg.shape)
-    : [
-        [leg.from.lon, leg.from.lat],
-        [leg.to.lon, leg.to.lat],
-      ];
+  courseOf({ shape: leg.shape, stops: leg.stops.length > 1 ? leg.stops : [leg.from, leg.to] });
 
 export default function ItineraryPage() {
   const palette = usePalette();
   const scheme = useScheme();
+  const known = useCarriers();
   const itinerary = useStore(trip, (state) => state.selected);
   const routes = useStore(network, (state) => state.byId);
 
   const scene = useMemo(() => {
     if (!itinerary) return EMPTY_SCENE;
-    const rides = itinerary.legs.filter((leg) => leg.mode === 'bus');
+    const rides = itinerary.legs.filter((leg) => leg.mode !== 'walk');
     return {
       ...EMPTY_SCENE,
       lines: collection(
@@ -79,6 +77,7 @@ export default function ItineraryPage() {
     );
   }
 
+  const used = (itinerary.carriers ?? []).filter((id) => known.some((carrier) => carrier.id === id));
   return (
     <View>
       <PeekArea>
@@ -90,6 +89,7 @@ export default function ItineraryPage() {
             ].join(' · ')}
           </Txt>
         </SheetHeader>
+        <ModeSummary legs={itinerary.legs} />
       </PeekArea>
       {itinerary.legs.map((leg, index) => {
         const next = itinerary.legs[index + 1];
@@ -107,28 +107,32 @@ export default function ItineraryPage() {
           );
         }
         const route = routes.get(leg.routeId ?? '');
-        const nextRide = itinerary.legs.slice(index + 1).find((item) => item.mode === 'bus');
+        const nextRide = itinerary.legs.slice(index + 1).find((item) => item.mode !== 'walk');
         const walkBetween = next?.mode === 'walk' && nextRide ? next.arrival - next.departure : 0;
         const slack = nextRide ? nextRide.departure - leg.arrival - walkBetween : null;
+        const boarding = platformText(leg.from.platform, leg.mode);
+        const alighting = platformText(leg.to.platform, leg.mode);
         const first = leg.stops[0];
         const last = leg.stops[leg.stops.length - 1];
         return (
           <Fragment key={index}>
             <View style={styles.ride}>
-              <View style={styles.lead}>
-                <VehiclePicture kind={kindOfRoute(route)} height={36} />
-                <LineSign route={route ?? { shortName: '?', color: null }} />
+              <View style={styles.sign}>
+                <VehicleSign height={36} route={route} />
+                <CarrierBadge carrierId={leg.carrierId} />
               </View>
               <View style={styles.grow}>
                 <Txt token="bodyStrong">
                   {`${formatClock(leg.departure)} · ${formatStopName(leg.from.name ?? first?.name ?? '').stop}`}
                 </Txt>
+                {boarding ? <Txt token="label">{boarding}</Txt> : null}
                 <Txt>{strings.vehicle.towards(formatHeadsign(leg.headsign ?? route?.longName ?? ''))}</Txt>
                 <DelayText delay={leg.delay} />
-                <Txt token="meta" color="inkSecondary">
+                <Meta>
                   {strings.trip.ride(Math.max(1, leg.stops.length - 1), formatStopName(leg.to.name ?? last?.name ?? '').stop)}
-                </Txt>
+                </Meta>
                 <Txt token="bodyStrong">{`${formatClock(leg.arrival)} · ${formatStopName(leg.to.name ?? last?.name ?? '').stop}`}</Txt>
+                {alighting ? <Txt token="label">{alighting}</Txt> : null}
               </View>
             </View>
             {slack !== null && slack < TIGHT_TRANSFER_SECONDS ? (
@@ -139,17 +143,23 @@ export default function ItineraryPage() {
         );
       })}
       <ListRow title={`${formatClock(itinerary.arrival)} · ${strings.trip.arrival}`} />
-      <Button label={strings.trip.ticket} onPress={() => router.push('/tickets')} />
-      <Txt token="meta" color="inkSecondary" style={styles.note}>
+      {used.length > 1 ? (
+        <Notice text={`${strings.trip.ticketEach}. ${strings.trip.ticketEachDetail(carrierNames(used))}`} />
+      ) : null}
+      <Button
+        label={strings.trip.ticket}
+        onPress={() => router.push({ pathname: '/tickets', params: used.length ? { carriers: used.join(',') } : {} })}
+      />
+      <Meta style={styles.note}>
         {strings.trip.walking}
-      </Txt>
+      </Meta>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   ride: { flexDirection: 'row', gap: space.x3, paddingVertical: space.x3 },
+  sign: { alignItems: 'center', gap: space.x1 },
   grow: { flex: 1, gap: 2 },
-  lead: { alignItems: 'center', gap: space.x1 },
   note: { marginTop: space.x3 },
 });

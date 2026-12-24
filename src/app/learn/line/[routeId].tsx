@@ -1,23 +1,23 @@
 import { useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
-import { api } from '@/api/endpoints';
+import { api } from '@/api';
 import { openLine } from '@/features/navigation';
 import { useRoute } from '@/features/network';
 import { learning, toggleDiscovered, toggleTaken } from '@/features/preferences';
 import { strings } from '@/i18n';
-import { buildPath, decodePolyline } from '@/lib/geo';
-import { formatHeadsign, formatStopName, zoneOf } from '@/lib/network';
+import { buildPath, courseOf } from '@/lib/geo';
+import { formatHeadsign, formatStopName } from '@/lib/network';
 import { useResource } from '@/lib/resource';
 import { useStore } from '@/lib/store';
 import { formatDistance } from '@/lib/time';
 import { space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
-import { vehicleKind } from '@/ui/LineSign';
-import { VehicleLead } from '@/ui/VehicleLead';
+import { RouteTags } from '@/ui/RouteTags';
+import { VehicleSign } from '@/ui/VehicleSign';
 import { CheckRow, SectionTitle } from '@/ui/Rows';
 import { Screen } from '@/ui/Screen';
-import { ErrorNotice, Skeleton } from '@/ui/States';
-import { Txt } from '@/ui/Txt';
+import { Pending } from '@/ui/States';
+import { Meta, Txt } from '@/ui/Txt';
 
 /** Reading this page is what "discovers" a line: nobody has to ride it. */
 export default function LineCardScreen() {
@@ -27,22 +27,20 @@ export default function LineCardScreen() {
   const discovered = useStore(learning, (state) => state.discovered.includes(routeId));
   const taken = useStore(learning, (state) => state.taken.includes(routeId));
   const route = data?.route ?? cached;
-  if (!route || !data) return <Screen>{error ? <ErrorNotice error={error} onRetry={refresh} /> : <Skeleton />}</Screen>;
+  if (!route || !data) return <Screen><Pending resource={{ error, refresh }} /></Screen>;
 
   const main = data.directions[0];
   const localities = [...new Set(main?.stops.flatMap((stop) => formatStopName(stop.name).locality ?? []))];
-  const path = main ? buildPath(decodePolyline(main.shape)) : null;
+  const path = main ? buildPath(courseOf(main)) : null;
   return (
     <Screen>
       <View style={styles.header}>
-        <VehicleLead route={route} />
+        <VehicleSign large height={48} route={route} />
         <View style={styles.grow}>
           <Txt token="title" heading>
             {route.longName}
           </Txt>
-          <Txt token="meta" color="inkSecondary">
-            {[vehicleKind(route.type), zoneOf(route.id)].filter(Boolean).join(' · ')}
-          </Txt>
+          <RouteTags route={route} />
         </View>
       </View>
       {main && path ? (
@@ -65,9 +63,9 @@ export default function LineCardScreen() {
         />
       </View>
       <CheckRow label={strings.learn.taken} checked={taken} onChange={() => toggleTaken(routeId)} />
-      <Txt token="meta" color="inkSecondary">
+      <Meta>
         {strings.learn.discoveredNote}
-      </Txt>
+      </Meta>
       <Button label={strings.vehicle.seeLine} onPress={() => openLine(routeId)} style={styles.block} />
     </Screen>
   );

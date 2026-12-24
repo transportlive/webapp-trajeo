@@ -10,7 +10,7 @@ import { Button, LinkButton } from '@/ui/Button';
 import { Field } from '@/ui/Field';
 import { Screen } from '@/ui/Screen';
 import { ErrorNotice } from '@/ui/States';
-import { Txt } from '@/ui/Txt';
+import { Meta, Txt } from '@/ui/Txt';
 
 export default function SignInScreen() {
   const [email, setEmail] = useState('');
@@ -66,9 +66,9 @@ export default function SignInScreen() {
       </View>
       <LinkButton label={strings.account.toRegister} onPress={() => router.replace('/account/register')} />
       {Platform.OS === 'web' ? (
-        <Txt token="meta" color="inkSecondary">
+        <Meta>
           {strings.account.webMemory}
-        </Txt>
+        </Meta>
       ) : null}
     </Screen>
   );

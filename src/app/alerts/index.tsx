@@ -2,9 +2,10 @@ import { FlashList } from '@shopify/flash-list';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { api } from '@/api/endpoints';
-import type { Alert } from '@/api/types';
+import { api } from '@/api';
+import type { Alert } from '@/models/alert';
 import { follows, followedRouteIds } from '@/features/follows';
+import { carrierNames } from '@/features/carriers';
 import { network } from '@/features/network';
 import { strings } from '@/i18n';
 import { normalizeText } from '@/lib/network';
@@ -12,12 +13,14 @@ import { useResource } from '@/lib/resource';
 import { useStore } from '@/lib/store';
 import { space } from '@/theme/tokens';
 import { AlertRow } from '@/ui/AlertRow';
+import { CarrierBadge } from '@/ui/CarrierBadge';
+import { Chip, chipRow } from '@/ui/Chip';
 import { Field } from '@/ui/Field';
 import { Divider } from '@/ui/Rows';
 import { Screen } from '@/ui/Screen';
 import { Segmented } from '@/ui/Segmented';
-import { ErrorNotice, Notice, Skeleton } from '@/ui/States';
-import { Txt } from '@/ui/Txt';
+import { Notice, Pending } from '@/ui/States';
+import { Meta } from '@/ui/Txt';
 
 const PAGE = 200;
 const MAX_PAGES = 15;
@@ -47,6 +50,7 @@ export default function AlertsScreen() {
   const [period, setPeriod] = useState<Period>('active');
   const [filter, setFilter] = useState('');
   const [needle, setNeedle] = useState('');
+  const [carrierId, setCarrierId] = useState<string | null>(null);
   const routes = useStore(network, (state) => state.byId);
   const { data, error, refresh } = useResource(`alerts/${period}`, (signal) => loadAll(period, signal), { staleMs: 120_000 });
 
@@ -55,13 +59,18 @@ export default function AlertsScreen() {
     return () => clearTimeout(timer);
   }, [filter]);
 
+  /** Carriers that have an alert, to choose from. */
+  const present = useMemo(() => [...new Set(data?.flatMap((alert) => alert.carrierId ?? []))].sort(), [data]);
   const shown = useMemo(() => {
-    const base = scope === 'mine' ? data?.filter((alert) => alert.routeIds.some((id) => followed.has(id))) : data;
+    const base =
+      scope === 'mine'
+        ? data?.filter((alert) => alert.routeIds.some((id) => followed.has(id)))
+        : data?.filter((alert) => !carrierId || alert.carrierId === carrierId);
     if (!needle) return base;
     return base?.filter(
       (alert) => normalizeText(alert.header).includes(needle) || alert.routeIds.some((id) => normalizeText(routes.get(id)?.shortName ?? '') === needle),
     );
-  }, [data, scope, followed, needle, routes]);
+  }, [data, scope, carrierId, followed, needle, routes]);
 
   return (
     <Screen scroll={false}>
@@ -86,12 +95,20 @@ export default function AlertsScreen() {
         />
       </View>
       {scope === 'all' ? <Field label={strings.alerts.filter} value={filter} onChangeText={setFilter} autoCorrect={false} /> : null}
-      {error && !data ? <ErrorNotice error={error} onRetry={refresh} /> : null}
-      {!data && !error ? <Skeleton lines={6} /> : null}
+      {scope === 'all' && present.length > 1 ? (
+        <View role="group" accessibilityLabel={strings.carriers.title} style={chipRow}>
+          {present.map((id) => (
+            <Chip key={id} label={carrierNames([id])} selected={carrierId === id} onPress={() => setCarrierId(carrierId === id ? null : id)}>
+              <CarrierBadge carrierId={id} large />
+            </Chip>
+          ))}
+        </View>
+      ) : null}
+      <Pending resource={{ data, error, refresh }} lines={6} />
       {shown ? (
-        <Txt token="meta" color="inkSecondary">
+        <Meta>
           {strings.alerts.count(shown.length)}
-        </Txt>
+        </Meta>
       ) : null}
       {shown?.length === 0 ? (
         <Notice text={scope === 'mine' ? (followed.size === 0 ? strings.alerts.noFollow : strings.alerts.empty) : strings.alerts.emptyAll} />
@@ -104,9 +121,9 @@ export default function AlertsScreen() {
           ItemSeparatorComponent={Divider}
           ListFooterComponent={
             shown?.length ? (
-              <Txt token="meta" color="inkSecondary" style={styles.footer}>
-                {strings.alerts.source}
-              </Txt>
+              <Meta style={styles.footer}>
+                {strings.alerts.source(carrierNames(present))}
+              </Meta>
             ) : null
           }
         />

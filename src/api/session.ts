@@ -3,7 +3,7 @@ import { getDeviceId } from '@/lib/device';
 import { secureToken } from '@/lib/secureToken';
 import { createStore } from '@/lib/store';
 import { ApiError, request, setTokenProvider } from './client';
-import type { AuthResult, User } from './types';
+import type { AuthResult, User } from '@/models/user';
 
 export type SessionStatus = 'unknown' | 'signedOut' | 'signedIn';
 

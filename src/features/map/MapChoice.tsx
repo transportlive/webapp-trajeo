@@ -1,7 +1,6 @@
-import { X } from '@/ui/icons';
 import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import type { Stop } from '@/api/types';
+import type { Stop } from '@/models/stop';
 import { network } from '@/features/network';
 import { mapDriver } from '@/features/mapDriver';
 import { useNearestAddress } from '@/features/places';
@@ -14,10 +13,11 @@ import { useServiceNow } from '@/lib/clock';
 import { formatAge, formatVehicleDelay } from '@/lib/time';
 import { useStore } from '@/lib/store';
 import { space } from '@/theme/tokens';
-import { Button, ButtonRow, IconButton } from '@/ui/Button';
+import { Button, ButtonRow } from '@/ui/Button';
 import { LineSign } from '@/ui/LineSign';
-import { Divider, ListRow, SectionTitle } from '@/ui/Rows';
+import { Divided, Divider, ListRow, SectionTitle } from '@/ui/Rows';
 import { PeekArea } from '@/ui/Sheet';
+import { SheetHeader } from '@/ui/SheetHeader';
 import { Txt } from '@/ui/Txt';
 
 export type Choice = { kind: 'vehicles'; handles: number[] } | { kind: 'point'; point: LatLon & { name?: string } };
@@ -29,15 +29,9 @@ export function MapChoice({ choice, onClose, onVehicle }: { choice: Choice; onCl
   const address = useNearestAddress(choice.kind === 'point' && !choice.point.name ? choice.point : null);
   const title = choice.kind === 'vehicles' ? strings.map.overlap(choice.handles.length) : (choice.point.name ?? strings.map.pointTitle);
   const header = (
-    <View style={styles.header}>
-      <View style={styles.grow}>
-        <Txt token="title" heading>
-          {title}
-        </Txt>
-        {address ? <Txt color="inkSecondary">{address}</Txt> : null}
-      </View>
-      <IconButton label={strings.common.close} icon={X} onPress={onClose} />
-    </View>
+    <SheetHeader title={title} onClose={onClose}>
+      {address ? <Txt color="inkSecondary">{address}</Txt> : null}
+    </SheetHeader>
   );
 
   if (choice.kind === 'vehicles') {
@@ -49,15 +43,14 @@ export function MapChoice({ choice, onClose, onVehicle }: { choice: Choice; onCl
           const route = record && routeAt(record.routeIndex);
           if (!record || !route) return null;
           return (
-            <View key={handle}>
+            <Divided key={handle}>
               <ListRow
                 lead={<LineSign route={route} />}
                 title={route.longName}
-                detail={`${formatVehicleDelay(record.delay)} · ${formatAge(now - record.positionTime)}`}
+                detail={`${formatVehicleDelay(record.delay)} · ${record.estimated ? strings.vehicle.estimatedShort : formatAge(now - record.positionTime)}`}
                 onPress={() => onVehicle(handle)}
               />
-              <Divider />
-            </View>
+            </Divided>
           );
         })}
       </View>
@@ -96,7 +89,5 @@ export function MapChoice({ choice, onClose, onVehicle }: { choice: Choice; onCl
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: space.x2, minHeight: 48, marginBottom: space.x2 },
-  grow: { flex: 1 },
   gap: { height: space.x3 },
 });

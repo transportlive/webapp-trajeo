@@ -2,15 +2,18 @@ import { router } from 'expo-router';
 import { ArrowUpDown, Ticket } from '@/ui/icons';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { api } from '@/api/endpoints';
+import { api } from '@/api';
 import { patiently } from '@/api/retry';
-import type { Itinerary } from '@/api/types';
+import type { Itinerary } from '@/models/itinerary';
+import { carrierNames, useCarriers, useTripFilter } from '@/features/carriers';
 import { locate } from '@/features/location';
 import { preferences } from '@/features/preferences';
+import { TripOptions } from '@/features/TripOptions';
 import { ItineraryRow, distinction } from '@/features/TripResults';
 import { brusselsTime, setTripPlace, trip } from '@/features/trip';
 import { strings } from '@/i18n';
 import { serviceNow, useServiceNow } from '@/lib/clock';
+import { isFiltered } from '@/lib/networkFilter';
 import { useStore } from '@/lib/store';
 import { formatClock, formatDistance } from '@/lib/time';
 import { radius, size, space } from '@/theme/tokens';
@@ -22,7 +25,7 @@ import { Divider, ListRow, SectionTitle } from '@/ui/Rows';
 import { Screen } from '@/ui/Screen';
 import { Segmented } from '@/ui/Segmented';
 import { ErrorNotice, Notice, Skeleton } from '@/ui/States';
-import { Txt } from '@/ui/Txt';
+import { Meta, Txt } from '@/ui/Txt';
 
 const WALK_CHOICES = [500, 1000, 2000] as const;
 const LATER_SECONDS = 1800;
@@ -51,6 +54,10 @@ export default function TripScreen() {
   const now = useServiceNow(15_000);
   const { from, to, when, result } = useStore(trip, (state) => state);
   const maxWalkMeters = useStore(preferences, (state) => state.maxWalkMeters);
+  const filter = useTripFilter();
+  // An older server does not know these two.
+  const options = isFiltered(filter) ? filter : null;
+  const names = carrierNames(useCarriers().filter((carrier) => carrier.available).map(({ id }) => id));
   const [busy, setBusy] = useState(false);
   const [locating, setLocating] = useState(false);
   const [notLocated, setNotLocated] = useState(false);
@@ -65,7 +72,7 @@ export default function TripScreen() {
     setAsked({ time, arriveBy });
     try {
       const planned = await patiently(() =>
-        api.plan({ from: { lat: from.lat, lon: from.lon }, to: { lat: to.lat, lon: to.lon }, time, arriveBy, maxWalkMeters }),
+        api.plan({ from: { lat: from.lat, lon: from.lon }, to: { lat: to.lat, lon: to.lon }, time, arriveBy, maxWalkMeters, ...options }),
       );
       trip.set({ result: planned });
     } catch (caught) {
@@ -159,6 +166,7 @@ export default function TripScreen() {
           options={WALK_CHOICES.map((value) => ({ value, label: formatDistance(value) }))}
         />
       </View>
+      <TripOptions />
       <Button
         label={strings.trip.search}
         kind="primary"
@@ -170,7 +178,7 @@ export default function TripScreen() {
 
       {error ? <ErrorNotice error={error} onRetry={() => void search()} /> : null}
       {busy && !itineraries ? <Skeleton lines={3} /> : null}
-      {itineraries?.length === 0 ? <Notice text={strings.trip.none} /> : null}
+      {itineraries?.length === 0 ? <Notice text={options ? `${strings.trip.none} ${strings.trip.narrow}` : strings.trip.none} /> : null}
       {itineraries?.length ? (
         <View style={styles.block}>
           {itineraries.slice(0, 3).map((itinerary, index) => (
@@ -186,18 +194,18 @@ export default function TripScreen() {
             <Button label={strings.trip.earlier} disabled={busy || !asked} onPress={() => asked && void plan(asked.time - LATER_SECONDS, asked.arriveBy)} />
             <Button label={strings.trip.later} disabled={busy || !asked} onPress={() => asked && void plan(asked.time + LATER_SECONDS, asked.arriveBy)} />
           </ButtonRow>
-          <Txt token="meta" color="inkSecondary" style={styles.block}>
+          <Meta style={styles.block}>
             {`${result?.ranking === 'latestDeparture' ? strings.trip.rankingLatest : strings.trip.ranking} ${strings.trip.walking}`}
-          </Txt>
+          </Meta>
         </View>
       ) : null}
 
       <SectionTitle>{strings.trip.ticket}</SectionTitle>
       <Divider />
       <TicketRow />
-      <Txt token="meta" color="inkSecondary" style={styles.block}>
-        {`${strings.trip.scope} ${strings.trip.privacy}`}
-      </Txt>
+      <Meta style={styles.block}>
+        {`${strings.trip.scope(names)} ${strings.trip.privacy}`}
+      </Meta>
     </Screen>
   );
 }
@@ -207,8 +215,8 @@ function TicketRow() {
   return (
     <ListRow
       lead={<Ticket size={size.icon} strokeWidth={1.75} color={palette.ink} />}
-      title={strings.ticket.openSite}
-      detail={strings.ticket.leaving}
+      title={strings.ticket.choose}
+      detail={strings.ticket.each}
       onPress={() => router.push('/tickets')}
     />
   );

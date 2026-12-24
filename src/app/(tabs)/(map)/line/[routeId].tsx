@@ -1,36 +1,38 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { api } from '@/api/endpoints';
-import type { Vehicle } from '@/api/types';
+import { api } from '@/api';
+import type { Vehicle } from '@/models/vehicle';
+import { useCarrier } from '@/features/carriers';
 import { serverConfig } from '@/features/config';
 import { mapDriver } from '@/features/mapDriver';
 import { collection, focusMap, lineFeature, stopFeature, useMapScene } from '@/features/mapScene';
-import { network, useRoute } from '@/features/network';
+import { useRoute, useSharedNumber } from '@/features/network';
 import { PastLink } from '@/features/PastLink';
 import { StopTimeline } from '@/features/StopTimeline';
 import type { TimelineStop } from '@/features/StopTimeline';
 import { strings } from '@/i18n';
 import type { ShapePath } from '@/lib/geo';
-import { bboxOf, buildPath, decodePolyline, projectOnPath } from '@/lib/geo';
-import { formatHeadsign, formatStopName, zoneOf } from '@/lib/network';
+import { bboxOf, buildPath, courseOf, decodePolyline, projectOnPath } from '@/lib/geo';
+import { formatHeadsign, formatStopName } from '@/lib/network';
 import { useResource } from '@/lib/resource';
 import { useStore } from '@/lib/store';
 import { delayState, formatVehicleDelay } from '@/lib/time';
 import { getSignColors } from '@/theme/signColors';
 import { space } from '@/theme/tokens';
 import { useScheme } from '@/theme/useTheme';
-import { AlertRow } from '@/ui/AlertRow';
+import { AlertList } from '@/ui/AlertRow';
 import { Button, ButtonRow, LinkButton } from '@/ui/Button';
 import { FollowButton } from '@/ui/FollowButton';
-import { vehicleKind } from '@/ui/LineSign';
-import { VehicleLead } from '@/ui/VehicleLead';
-import { Divider, SectionTitle } from '@/ui/Rows';
+import { RouteTags } from '@/ui/RouteTags';
+import { SheetPending } from '@/ui/SheetPending';
+import { VehicleSign } from '@/ui/VehicleSign';
+import { SectionTitle } from '@/ui/Rows';
 import { Segmented } from '@/ui/Segmented';
 import { PeekArea } from '@/ui/Sheet';
 import { SheetHeader } from '@/ui/SheetHeader';
 import { ErrorNotice, Skeleton } from '@/ui/States';
-import { Txt } from '@/ui/Txt';
+import { Meta, Txt } from '@/ui/Txt';
 
 /** Index of the stop each vehicle is at or heading to. */
 function vehiclesByStop(vehicles: Vehicle[], path: ShapePath, stopAlongs: number[]): Map<number, Vehicle[]> {
@@ -55,15 +57,18 @@ export default function LinePage() {
     pollMs: 15_000,
   });
   const photosEnabled = useStore(serverConfig, (state) => state.config?.photosEnabled ?? false);
-  const sameNumber = useStore(network, (state) => state.numbers.get(cached?.shortName ?? '') ?? 1);
+  const sameNumber = useSharedNumber(cached);
+  const carrier = useCarrier(cached?.carrierId);
   const route = detail.data?.route ?? cached;
   const directions = detail.data?.directions;
   const current = directions?.[Math.min(direction, directions.length - 1)];
 
-  const shapes = useMemo(() => directions?.map((item) => decodePolyline(item.shape)) ?? [], [directions]);
+  const shapes = useMemo(() => directions?.map(courseOf) ?? [], [directions]);
+  // Vehicles glide along a published shape only, not along the straight lines that stand for it.
   useEffect(() => {
-    if (shapes.length) mapDriver.setShapes(routeId, shapes);
-  }, [routeId, shapes]);
+    const published = directions?.flatMap((item) => (item.shape ? [decodePolyline(item.shape)] : [])) ?? [];
+    if (published.length) mapDriver.setShapes(routeId, published);
+  }, [routeId, directions]);
 
   const shape = shapes[Math.min(direction, shapes.length - 1)];
   const scene = useMemo(() => {
@@ -117,14 +122,7 @@ export default function LinePage() {
     });
   }, [current, shape, vehicles]);
 
-  if (!route) {
-    return (
-      <PeekArea>
-        <SheetHeader title={detail.error ? strings.line.title : strings.common.loading} />
-        {detail.error ? <ErrorNotice error={detail.error} onRetry={detail.refresh} /> : <Skeleton lines={3} />}
-      </PeekArea>
-    );
-  }
+  if (!route) return <SheetPending title={strings.line.title} resource={detail} />;
 
   const count = vehicles?.length ?? detail.data?.liveVehicles ?? null;
   const measured = vehicles?.filter((vehicle) => vehicle.delay !== null) ?? [];
@@ -133,10 +131,8 @@ export default function LinePage() {
   return (
     <View>
       <PeekArea>
-        <SheetHeader title={route.longName} lead={<VehicleLead route={route} />}>
-          <Txt token="meta" color="inkSecondary">
-            {[route.type !== 3 && vehicleKind(route.type), zoneOf(route.id)].filter(Boolean).join(' · ')}
-          </Txt>
+        <SheetHeader title={route.longName} lead={<VehicleSign large height={48} route={route} />}>
+          <RouteTags route={route} />
           <Txt token="meta">
             {/* No answer is not the same as no vehicle. */}
             {count === null ? null : count === 0 ? strings.line.none : [strings.line.live(count), measured.length > 0 && strings.line.onTime(onTime)].filter(Boolean).join(' · ')}
@@ -152,12 +148,7 @@ export default function LinePage() {
       </PeekArea>
 
       {detail.error && !detail.data ? <ErrorNotice error={detail.error} onRetry={detail.refresh} /> : null}
-      {detail.data?.alerts.map((alert) => (
-        <View key={alert.id}>
-          <AlertRow alert={alert} showLines={false} />
-          <Divider />
-        </View>
-      ))}
+      <AlertList alerts={detail.data?.alerts} showLines={false} />
 
       {directions && directions.length > 1 ? (
         <View style={styles.block}>
@@ -182,13 +173,13 @@ export default function LinePage() {
       ) : detail.error ? null : (
         <Skeleton lines={6} />
       )}
-      <Txt token="meta" color="inkSecondary" style={styles.block}>
-        {strings.line.variant}
-      </Txt>
+      <Meta style={styles.block}>
+        {[strings.line.variant, current && !current.shape && strings.line.noShape].filter(Boolean).join(' ')}
+      </Meta>
       {sameNumber > 1 ? (
-        <Txt token="meta" color="inkSecondary" style={styles.block}>
-          {strings.line.sharedNumber(sameNumber)}
-        </Txt>
+        <Meta style={styles.block}>
+          {strings.line.sharedNumber(route.shortName, sameNumber, carrier?.shortName)}
+        </Meta>
       ) : null}
       <PastLink label={strings.line.past} routeId={routeId} />
       {photosEnabled ? (

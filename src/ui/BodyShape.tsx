@@ -1,5 +1,5 @@
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
-import type { BusBody } from '@/api/types';
+import type { BusBody } from '@/models/vehicle';
 import { usePalette } from '@/theme/useTheme';
 
 /** Points per metre of the real vehicle: the three pictures keep their relative lengths. */

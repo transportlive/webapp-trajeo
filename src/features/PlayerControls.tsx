@@ -11,7 +11,7 @@ import { space } from '@/theme/tokens';
 import { Button, ButtonRow } from '@/ui/Button';
 import { Segmented } from '@/ui/Segmented';
 import { ErrorNotice, Notice } from '@/ui/States';
-import { Txt } from '@/ui/Txt';
+import { Meta, Txt } from '@/ui/Txt';
 
 export function stepPlayer(seconds: number) {
   const { at } = pastState.get();
@@ -31,9 +31,9 @@ export function PlayerControls({ min, max, context }: { min: number; max: number
       <Txt token="signXL" style={{ opacity: loading ? 0.6 : 1 }}>
         {at === null ? '--:--' : formatClock(at)}
       </Txt>
-      <Txt token="meta" color="inkSecondary">
+      <Meta>
         {[at !== null && formatDay(at), context, at !== null && !gap && !loading && strings.past.vehicles(vehicles), strings.past.approximate].filter(Boolean).join(' · ')}
-      </Txt>
+      </Meta>
       {at !== null && range ? (
         <TimeSlider min={min} max={max} value={at} onStart={() => pastPlayer.pause()} onChange={(value) => pastPlayer.seek(value)} />
       ) : null}

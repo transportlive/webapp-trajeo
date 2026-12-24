@@ -96,3 +96,11 @@ npm run export:web
 ```
 
 186 tests unitaires et 27 parcours sans interface. Les parcours utilisent l'API factice et un fond de carte vide. La CI les lance, mais elle n'a pas encore tourné.
+
+## Plusieurs transporteurs (24 décembre 2026)
+
+Contrat 1.2, avec l'API de développement : le vrai serveur à quatre transporteurs n'a pas encore été essayé avec l'app.
+
+- 214 tests unitaires et 35 parcours de bout en bout. Nouveaux : filtre, positions estimées, trains et voies, trajet sur deux réseaux, cinquième transporteur inconnu, transporteur muet, bloc sans retards, reprise des anciens identifiants.
+- Charge : 4 900 véhicules, pays entier à l'écran, au repos pendant 30 s : image médiane 16,7 ms, 2,7 % du fil principal, mémoire stable à 19 Mo. Processeur ralenti 4 fois : 4,5 %. Dans ce second cas, les premières secondes de déplacement de la carte sont saccadées (117 ms par image), puis reviennent à 17 ms.
+- Ces mesures sont faites sur ce Mac, dans Brave sans interface. Aucun téléphone n'a été essayé.

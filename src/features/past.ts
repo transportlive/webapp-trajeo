@@ -1,6 +1,7 @@
-import { api } from '@/api/endpoints';
+import { api } from '@/api';
 import { patiently } from '@/api/retry';
-import type { HistoryRange, ZoneRequest } from '@/api/types';
+import type { HistoryRange } from '@/models/history';
+import type { ZoneRequest } from '@/models/zone';
 import { mapDriver } from '@/features/mapDriver';
 import type { Bbox } from '@/lib/geo';
 import { bboxArea, bboxContains, padBbox } from '@/lib/geo';

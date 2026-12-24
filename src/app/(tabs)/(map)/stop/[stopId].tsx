@@ -1,29 +1,30 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { api } from '@/api/endpoints';
+import { api } from '@/api';
 import { userLocation } from '@/features/location';
 import { EMPTY_SCENE, collection, focusMap, stopFeature, useMapScene } from '@/features/mapScene';
 import { setTripPlace } from '@/features/trip';
-import { openDeparture, placeText } from '@/features/stops/NearbyStops';
+import { departureKey, openDeparture, placeText } from '@/features/stops/NearbyStops';
 import { strings } from '@/i18n';
 import { useServiceNow } from '@/lib/clock';
-import { formatStopName } from '@/lib/network';
+import { formatStopName, kindsText, platformText } from '@/lib/network';
 import { useResource } from '@/lib/resource';
 import { useStore } from '@/lib/store';
-import { radius, space } from '@/theme/tokens';
-import { usePalette } from '@/theme/useTheme';
-import { AlertRow } from '@/ui/AlertRow';
+import { space } from '@/theme/tokens';
+import { AlertList } from '@/ui/AlertRow';
 import { Button, ButtonRow, LinkButton } from '@/ui/Button';
+import { CarrierBadge } from '@/ui/CarrierBadge';
+import { Chip, chipRow } from '@/ui/Chip';
 import { FollowButton } from '@/ui/FollowButton';
 import { LineSign } from '@/ui/LineSign';
-import { Pressy } from '@/ui/Pressy';
-import { DepartureRow, Divider, SectionTitle } from '@/ui/Rows';
+import { DepartureRow, Divided, SectionTitle } from '@/ui/Rows';
 import { Segmented } from '@/ui/Segmented';
 import { PeekArea } from '@/ui/Sheet';
 import { SheetHeader } from '@/ui/SheetHeader';
-import { ErrorNotice, Notice, Skeleton } from '@/ui/States';
-import { Txt } from '@/ui/Txt';
+import { SheetPending } from '@/ui/SheetPending';
+import { Notice, Pending } from '@/ui/States';
+import { Meta, Txt } from '@/ui/Txt';
 
 const PAGE = 12;
 /** Beyond this many platforms the choice would not fit on a phone. */
@@ -31,7 +32,6 @@ const MAX_PLATFORM_TABS = 4;
 
 export default function StopPage() {
   const { stopId } = useLocalSearchParams<{ stopId: string }>();
-  const palette = usePalette();
   const now = useServiceNow();
   const [platform, setPlatform] = useState('');
   const [routeFilter, setRouteFilter] = useState<string | null>(null);
@@ -64,18 +64,14 @@ export default function StopPage() {
     return () => clearTimeout(timer);
   }, [stop]);
 
-  if (!stop) {
-    return (
-      <PeekArea>
-        <SheetHeader title={detail.error ? strings.stop.title : strings.common.loading} />
-        {detail.error ? <ErrorNotice error={detail.error} onRetry={detail.refresh} /> : <Skeleton lines={3} />}
-      </PeekArea>
-    );
-  }
+  if (!stop) return <SheetPending title={strings.stop.title} resource={detail} />;
 
   const { stop: name, locality } = formatStopName(stop.name);
   const platforms = detail.data!.platforms;
-  const named = platforms.filter((item) => item.platform);
+  const trains = stop.kinds?.length === 1 && stop.kinds[0] === 'train';
+  const named = platforms
+    .filter((item) => item.platform)
+    .sort((a, b) => a.platform!.localeCompare(b.platform!, 'fr', { numeric: true }));
   const wheelchair = platform ? (platforms.find((item) => item.id === platform)?.wheelchair ?? 0) : stop.wheelchair;
   const routes = detail.data!.routes;
   const items = departures.data?.items.filter((item) => !routeFilter || item.routeId === routeFilter);
@@ -84,9 +80,13 @@ export default function StopPage() {
     <View>
       <PeekArea>
         <SheetHeader title={name}>
-          <Txt token="meta" color="inkSecondary">
+          <Meta>
             {[locality, position && placeText(position, stop)].filter(Boolean).join(' · ')}
-          </Txt>
+          </Meta>
+          <View style={styles.tags}>
+            <CarrierBadge carrierId={stop.carrierId} />
+            <Meta>{kindsText(stop.kinds)}</Meta>
+          </View>
           <Txt token="meta">{strings.stop.accessible[wheelchair]}</Txt>
         </SheetHeader>
         <ButtonRow>
@@ -101,12 +101,7 @@ export default function StopPage() {
         </ButtonRow>
       </PeekArea>
 
-      {detail.data!.alerts.map((alert) => (
-        <View key={alert.id}>
-          <AlertRow alert={alert} />
-          <Divider />
-        </View>
-      ))}
+      <AlertList alerts={detail.data!.alerts} />
 
       <SectionTitle>{strings.stop.departures}</SectionTitle>
       {named.length > 1 && named.length <= MAX_PLATFORM_TABS ? (
@@ -115,50 +110,41 @@ export default function StopPage() {
           value={platform}
           onChange={setPlatform}
           options={[
-            { value: '', label: strings.stop.allPlatforms },
-            ...named.map((item) => ({ value: item.id, label: strings.stop.platform(item.platform!) })),
+            { value: '', label: trains ? strings.stop.allTracks : strings.stop.allPlatforms },
+            ...named.map((item) => ({ value: item.id, label: platformText(item.platform, trains ? 'train' : 'bus')! })),
           ]}
         />
       ) : null}
       {routes.length > 4 ? (
-        <View accessibilityLabel={strings.stop.filter} style={styles.filters}>
+        <View accessibilityLabel={strings.stop.filter} style={chipRow}>
           {routes.map((route) => {
             const active = routeFilter === route.id;
             return (
-              <Pressy
-                key={route.id}
-                accessibilityLabel={`${strings.stop.filter} ${route.shortName}, ${route.longName}`}
-                accessibilityState={{ selected: active }}
-                onPress={() => setRouteFilter(active ? null : route.id)}
-                style={[styles.filter, { borderColor: active ? palette.accent : 'transparent' }]}
-              >
+              <Chip key={route.id} label={`${strings.stop.filter} ${route.shortName}, ${route.longName}`} selected={active} onPress={() => setRouteFilter(active ? null : route.id)}>
                 <LineSign route={route} />
-              </Pressy>
+              </Chip>
             );
           })}
         </View>
       ) : null}
-      {departures.error && !departures.data ? <ErrorNotice error={departures.error} onRetry={departures.refresh} /> : null}
-      {!items && !departures.error ? <Skeleton lines={5} /> : null}
+      <Pending resource={departures} lines={5} />
       {items?.length === 0 ? <Notice text={strings.stop.none} /> : null}
       {items?.map((departure) => (
-        <View key={`${departure.tripId}/${departure.stopId}/${departure.scheduled}`}>
-          <DepartureRow departure={departure} now={now} onPress={openDeparture} />
-          <Divider />
-        </View>
+        <Divided key={departureKey(departure)}>
+          <DepartureRow showSource departure={departure} now={now} onPress={openDeparture} />
+        </Divided>
       ))}
       {departures.data && departures.data.items.length >= limit && limit < PAGE * 4 ? (
         <LinkButton label={strings.common.more} onPress={() => setLimit(limit + PAGE)} />
       ) : null}
-      <Txt token="meta" color="inkSecondary" style={styles.note}>
+      <Meta style={styles.note}>
         {strings.stop.accessSource}
-      </Txt>
+      </Meta>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: space.x1, marginVertical: space.x2 },
-  filter: { minWidth: 48, minHeight: 48, padding: 5, borderWidth: 2, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center' },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.x2 },
   note: { marginTop: space.x4 },
 });

@@ -17,7 +17,7 @@ import { Pressy } from '@/ui/Pressy';
 import { Divider, ListRow, SectionTitle } from '@/ui/Rows';
 import { PeekArea, useSheet } from '@/ui/Sheet';
 import { Notice } from '@/ui/States';
-import { Txt } from '@/ui/Txt';
+import { Meta, Txt } from '@/ui/Txt';
 
 const SHORT_SCREEN = 700;
 
@@ -52,9 +52,9 @@ export default function HomeSheet() {
           <MascotNote height={short ? 56 : 88}>
             <Txt token="heading">{strings.map.welcome}</Txt>
             {short ? null : (
-              <Txt token="meta" color="inkSecondary">
+              <Meta>
                 {strings.map.welcomeText}
-              </Txt>
+              </Meta>
             )}
           </MascotNote>
         )}

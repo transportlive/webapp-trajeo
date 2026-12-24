@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { Linking, Platform, View } from 'react-native';
-import { api } from '@/api/endpoints';
+import { api } from '@/api';
 import { session } from '@/api/session';
 import { APP_VERSION } from '@/config';
 import { serverConfig } from '@/features/config';
@@ -11,7 +11,7 @@ import { space } from '@/theme/tokens';
 import { Button, ButtonRow, LinkButton } from '@/ui/Button';
 import { Divider, ListRow, SectionTitle, SwitchRow } from '@/ui/Rows';
 import { Screen } from '@/ui/Screen';
-import { Txt } from '@/ui/Txt';
+import { Meta, Txt } from '@/ui/Txt';
 
 function setGamification(value: boolean, signedIn: boolean) {
   preferences.set({ gamification: value });
@@ -68,18 +68,18 @@ export default function ProfileScreen() {
       <Divider />
       <SwitchRow label={strings.profile.gamification} value={gamification} onChange={(value) => setGamification(value, signedIn)} />
       <Divider />
-      <Txt token="meta" color="inkSecondary" style={{ marginTop: space.x2 }}>
+      <Meta style={{ marginTop: space.x2 }}>
         {strings.profile.theme}
-      </Txt>
+      </Meta>
       {Platform.OS === 'web' ? null : <LinkButton label={strings.location.openSettings} onPress={() => void Linking.openSettings()} />}
       <View style={{ marginTop: space.x4 }}>
         <Divider />
         <ListRow title={strings.profile.legal} onPress={() => router.push('/legal')} />
         <Divider />
       </View>
-      <Txt token="meta" color="inkSecondary" style={{ marginTop: space.x4 }}>
+      <Meta style={{ marginTop: space.x4 }}>
         {`${strings.independence}\n${strings.profile.version(APP_VERSION)}`}
-      </Txt>
+      </Meta>
     </Screen>
   );
 }

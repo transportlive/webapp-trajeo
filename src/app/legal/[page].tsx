@@ -3,18 +3,17 @@ import { ExternalLink } from '@/ui/icons';
 import { StyleSheet, View } from 'react-native';
 import { MAP_ATTRIBUTION, PUBLISHER, TERMS_VERSION } from '@/config';
 import type { PublisherIdentity } from '@/config';
-import { serverConfig } from '@/features/config';
+import { NetworkAttributions } from '@/features/Attributions';
 import { openOutside } from '@/features/navigation';
 import { useAddressAttribution } from '@/features/places';
 import { strings } from '@/i18n';
-import { legalPages } from '@/i18n/legal.fr';
-import { useStore } from '@/lib/store';
+import { legalPages } from '@/i18n/fr/legalPages';
 import { space } from '@/theme/tokens';
 import { LinkButton } from '@/ui/Button';
 import { SectionTitle } from '@/ui/Rows';
 import { Screen } from '@/ui/Screen';
 import { Notice } from '@/ui/States';
-import { Txt } from '@/ui/Txt';
+import { Meta, Txt } from '@/ui/Txt';
 
 const FIELDS = Object.keys(strings.legal.fields) as (keyof PublisherIdentity)[];
 const OPTIONAL: (keyof PublisherIdentity)[] = ['vatNumber'];
@@ -38,16 +37,12 @@ function Publisher() {
 }
 
 function Sources() {
-  const attribution = useStore(serverConfig, (state) => state.config?.attribution);
   const addresses = useAddressAttribution();
   return (
     <View>
       <SectionTitle>{strings.sources.feed}</SectionTitle>
-      <Txt>{attribution?.text ?? strings.sources.feedFallback}</Txt>
+      <NetworkAttributions />
       <Txt>{strings.sources.modified}</Txt>
-      {attribution?.url ? (
-        <LinkButton label={attribution.license} role="link" icon={ExternalLink} hint={strings.common.opensOutside} onPress={() => void openOutside(attribution.url)} />
-      ) : null}
       <SectionTitle>{strings.sources.addresses}</SectionTitle>
       <Txt>{addresses}</Txt>
       <SectionTitle>{strings.sources.basemap}</SectionTitle>
@@ -90,9 +85,9 @@ export default function LegalPageScreen() {
         </View>
       ))}
       {slug === 'sources' ? null : (
-        <Txt token="meta" color="inkSecondary" style={styles.paragraph}>
+        <Meta style={styles.paragraph}>
           {strings.legal.version(TERMS_VERSION)}
-        </Txt>
+        </Meta>
       )}
     </Screen>
   );

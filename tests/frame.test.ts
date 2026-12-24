@@ -14,6 +14,7 @@ const vehicle: VehicleRecord = {
   crowding: 3,
   atStop: true,
   stale: false,
+  estimated: false,
   body: 'articulated',
 };
 const frame: LiveFrame = { kind: 'delta', feedTime: 1_798_054_620, vehicles: [vehicle], removed: [7, 4_000_000_000] };
@@ -44,9 +45,16 @@ describe('decodeFrame', () => {
       removed: [],
       vehicles: [
         { handle: 42, lat: 50.46, lon: -4.86, routeIndex: 65_535, delay: null, positionTime: 990, bearing: null, speedKmh: null, body: 'articulated',
-          crowding: 0, atStop: false, stale: true },
+          crowding: 0, atStop: false, stale: true, estimated: false },
       ],
     });
+  });
+
+  it('reads bit 4 as an estimated position, apart from the body', () => {
+    const [read] = decodeFrame(encodeFrame({ ...frame, vehicles: [{ ...vehicle, estimated: true, atStop: false, speedKmh: null }] })).vehicles;
+    expect(read).toMatchObject({ estimated: true, stale: false, body: 'articulated', speedKmh: null });
+    const bytes = new Uint8Array(encodeFrame({ ...frame, vehicles: [{ ...vehicle, estimated: true, atStop: false, body: 'unknown' }] }));
+    expect(bytes[12 + 23]).toBe(16);
   });
 
   it('refuses unknown versions and wrong lengths', () => {

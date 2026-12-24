@@ -1,6 +1,6 @@
 import { Bookmark, BookmarkCheck } from '@/ui/icons';
 import { router } from 'expo-router';
-import type { FollowKind } from '@/api/types';
+import type { FollowKind } from '@/models/favorite';
 import { useFollow } from '@/features/follows';
 import { strings } from '@/i18n';
 import { Button } from './Button';

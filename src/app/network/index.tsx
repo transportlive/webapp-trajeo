@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { api } from '@/api/endpoints';
+import { api } from '@/api';
+import { CarrierStatusList } from '@/features/CarrierStatusList';
 import { mapDriver } from '@/features/mapDriver';
 import { network } from '@/features/network';
 import { strings } from '@/i18n';
@@ -14,8 +15,8 @@ import { fonts, radius, space } from '@/theme/tokens';
 import { usePalette } from '@/theme/useTheme';
 import { Divider, ListRow, SectionTitle } from '@/ui/Rows';
 import { Screen } from '@/ui/Screen';
-import { ErrorNotice, Notice, Skeleton } from '@/ui/States';
-import { Txt } from '@/ui/Txt';
+import { Notice, Pending } from '@/ui/States';
+import { Meta, Txt } from '@/ui/Txt';
 
 export default function NetworkScreen() {
   const palette = usePalette();
@@ -53,8 +54,7 @@ export default function NetworkScreen() {
   return (
     <Screen>
       {mode === 'replay' ? <Notice text={strings.map.replay} /> : null}
-      {stats.error && !data ? <ErrorNotice error={stats.error} onRetry={stats.refresh} /> : null}
-      {!data && !stats.error ? <Skeleton lines={4} /> : null}
+      <Pending resource={stats} />
       {data ? (
         <View>
           <View accessible>
@@ -83,11 +83,13 @@ export default function NetworkScreen() {
             <Divider />
             <ListRow title={strings.network.table.routes} trail={<Txt token="bodyStrong">{data.activeRoutes.toLocaleString('fr-BE')}</Txt>} />
           </View>
-          <Txt token="meta" color="inkSecondary">
+          <Meta>
             {strings.network.measured(data.measured, data.onTimeDefinitionSeconds)}
-          </Txt>
+          </Meta>
         </View>
       ) : null}
+
+      <CarrierStatusList />
 
       <SectionTitle>{strings.network.understand}</SectionTitle>
       <Txt color="inkSecondary">{line ? strings.network.stepsLive(line) : strings.network.noVehicle}</Txt>
@@ -100,17 +102,17 @@ export default function NetworkScreen() {
             <View style={styles.grow}>
               <Txt token="bodyStrong">{step}</Txt>
               {moments[index] ? (
-                <Txt token="meta" color="inkSecondary">
+                <Meta>
                   {moments[index]}
-                </Txt>
+                </Meta>
               ) : null}
             </View>
           </View>
         ))}
       </View>
-      <Txt token="meta" color="inkSecondary">
+      <Meta>
         {strings.network.delayNote}
-      </Txt>
+      </Meta>
 
       <View style={styles.links}>
         <Divider />

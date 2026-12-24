@@ -2,7 +2,7 @@ import type { LiveFrame, VehicleRecord } from '@/live/frame';
 import { VehicleTracks, frameIntervalMs, headingAlong } from '@/live/tracks';
 
 const record = (patch: Partial<VehicleRecord>): VehicleRecord => ({
-  handle: 1, lat: 50, lon: 5, routeIndex: 0, delay: 0, positionTime: 1000, bearing: null, speedKmh: null, crowding: 0, atStop: false, stale: false, body: 'unknown', ...patch,
+  handle: 1, lat: 50, lon: 5, routeIndex: 0, delay: 0, positionTime: 1000, bearing: null, speedKmh: null, crowding: 0, atStop: false, stale: false, estimated: false, body: 'unknown', ...patch,
 });
 const frame = (vehicles: VehicleRecord[], kind: LiveFrame['kind'] = 'delta', removed: number[] = []): LiveFrame => ({ kind, feedTime: 1000, vehicles, removed });
 
