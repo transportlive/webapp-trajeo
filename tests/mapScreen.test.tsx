@@ -69,7 +69,7 @@ describe('the stream while a vehicle is open', () => {
 });
 
 describe('a press on the map', () => {
-  const press = { lat: 50, lon: 5, stopId: 'S', detourId: 'D', vehicles: [1, 2, 3] };
+  const press = { lat: 50, lon: 5, stopId: 'S', detourId: 'D', vehicles: [1, 2, 3], sections: [7] };
   it('opens a vehicle before a stop, and asks which one only from close', () => {
     jest.spyOn(mapDriver, 'positionOf').mockImplementation((handle) => (handle === 3 ? null : vehicle(handle, 0)));
     expect(pressTarget(press, 8)).toEqual({ kind: 'zoom' });
@@ -77,7 +77,8 @@ describe('a press on the map', () => {
     expect(pressTarget({ ...press, vehicles: [3, 2] }, 14)).toEqual({ kind: 'vehicle', handle: 2 });
     expect(pressTarget({ ...press, vehicles: [3] }, 14)).toEqual({ kind: 'stop', stopId: 'S' });
     expect(pressTarget({ ...press, vehicles: [], stopId: null }, 14)).toEqual({ kind: 'detour', id: 'D' });
-    expect(pressTarget({ ...press, vehicles: [], stopId: null, detourId: null }, 14)).toBeNull();
+    expect(pressTarget({ ...press, vehicles: [], stopId: null, detourId: null }, 14)).toEqual({ kind: 'traffic', ids: [7] });
+    expect(pressTarget({ ...press, vehicles: [], stopId: null, detourId: null, sections: [] }, 14)).toBeNull();
   });
 });
 
@@ -87,7 +88,7 @@ describe('LiveMap', () => {
     const nothing = () => {};
     const props: LiveMapProps = {
       mapStyle: { version: 8, sources: {}, layers: [] }, palette: palettes.light, scheme: 'light', three: null, initialView: { center: { lat: 50, lon: 5 }, zoom: 8 }, zone: null, signScale: 1,
-      overlays: { lines: EMPTY_COLLECTION, stops: EMPTY_COLLECTION, user: EMPTY_COLLECTION }, accessibilityLabel: '1 vehicle',
+      overlays: { lines: EMPTY_COLLECTION, stops: EMPTY_COLLECTION, user: EMPTY_COLLECTION, traffic: EMPTY_COLLECTION }, accessibilityLabel: '1 vehicle',
       onViewChange: nothing, onUserMove: nothing, onCameraStep: nothing, onZoneDrag: nothing, onPress: nothing, onLongPress: nothing,
     };
     const { rerender } = await render(<LiveMap {...props} ref={attach} />);

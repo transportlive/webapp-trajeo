@@ -1,9 +1,10 @@
 import type { LayerSpecification } from '@maplibre/maplibre-gl-style-spec';
 import type { Palette } from '@/theme/tokens';
 import { onSign } from '@/theme/tokens';
+import { buildTrafficLayers } from './traffic';
 import { detourLayers } from './detourLayers';
 
-export const SOURCES = { lines: 'app-lines', stops: 'app-stops', user: 'app-user', zone: 'app-zone', vehicles: 'app-vehicles' } as const;
+export const SOURCES = { lines: 'app-lines', stops: 'app-stops', user: 'app-user', zone: 'app-zone', traffic: 'app-traffic', vehicles: 'app-vehicles' } as const;
 export const VEHICLE_LAYERS = ['vehicle-dot', 'vehicle-diamond', 'vehicle-wedge', 'vehicle-sign', 'vehicle-selected', 'vehicle-picture', 'vehicle-picture-sign', 'vehicle-picture-selected', 'vehicle-picture-selected-sign'];
 /** From this zoom on, a picture of the vehicle stands above its sign. */
 export const PICTURE_ZOOM = 13;
@@ -151,6 +152,7 @@ export function buildLayers(palette: Palette, signScale: number): Record<SourceK
         paint: { 'circle-radius': 11, 'circle-color': palette.raised, 'circle-stroke-width': 3, 'circle-stroke-color': palette.accent },
       },
     ],
+    traffic: buildTrafficLayers(palette),
     lines: [
       {
         id: 'line-casing',

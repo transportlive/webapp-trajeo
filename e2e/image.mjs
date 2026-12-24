@@ -4,15 +4,14 @@
  * REAL_MAP=1 loads the base map from the internet instead of a stub.
  */
 import assert from 'node:assert/strict';
-import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createServer, request as forward } from 'node:http';
-import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
-import { CORS, findBrowser, until } from './browser.mjs';
+import { CORS, findBrowser, freePort, startMock, until } from './browser.mjs';
 
 const image = process.argv[2];
 assert.ok(image, 'usage: node e2e/image.mjs <image>');
-const MOCK_PORT = 8098;
+const MOCK_PORT = await freePort();
 const API = `http://localhost:${MOCK_PORT}`;
 const docker = (...args) => execFileSync('docker', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const HARDENED = ['--read-only', '--tmpfs', '/tmp', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges', '--cpus', '1', '--memory', '64m'];
@@ -169,8 +168,7 @@ async function check(base, api, id) {
 }
 
 try {
-  mock = spawn('node', ['tools/mock/server.ts'], { cwd: fileURLToPath(new URL('..', import.meta.url)), env: { ...process.env, PORT: String(MOCK_PORT) }, stdio: 'ignore' });
-  await until(() => fetch(`${API}/v1/config`).then((response) => response.ok, () => false), 'mock API');
+  mock = await startMock(MOCK_PORT);
   browser = await chromium.launch({ executablePath: findBrowser(), headless: true, args: ['--enable-unsafe-swiftshader'] });
 
   const apart = start(API);

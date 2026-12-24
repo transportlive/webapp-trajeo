@@ -13,6 +13,7 @@ import { liveStatus, mapDriver } from '@/features/mapDriver';
 import { focusMap } from '@/features/mapScene';
 import { pastState } from '@/features/past';
 import { preferences } from '@/features/preferences';
+import { TrafficNotice } from '@/features/traffic/TrafficParts';
 import { view3d } from '@/features/view3d';
 import { strings } from '@/i18n';
 import { useServiceNow } from '@/lib/clock';
@@ -243,6 +244,7 @@ export function MapChrome({ view, mapHeight, isPast, hasPast, pastTitle, onPastC
               <Txt token="label">{strings.map.basemapFailed}</Txt>
             </View>
           ) : null}
+          {panel === 'layers' ? null : <TrafficNotice style={[styles.message, floating]} />}
           {three && view && view.zoom < BODIES_MIN_ZOOM ? (
             <View accessibilityLiveRegion="polite" style={[styles.message, floating]}>
               <Txt token="label">{strings.map.zoomFor3D}</Txt>

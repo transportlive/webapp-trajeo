@@ -23,6 +23,7 @@ import { collection, focusMap, scene } from '@/features/mapScene';
 import { goBack, setMapOnTop } from '@/features/navigation';
 import { wantedPoint } from '@/features/picker';
 import { preferences } from '@/features/preferences';
+import { useTraffic } from '@/features/traffic/state';
 import { setView3D, view3d } from '@/features/view3d';
 import { setRadius, startZone, zoneDraft } from '@/features/zone';
 import { strings } from '@/i18n';
@@ -173,6 +174,7 @@ export default function MapLayout() {
   }, []);
 
   const ambientStops = useAmbientStops(view, showStops && !isPast && current.stops === null);
+  const traffic = useTraffic(view, visible && !isPast);
   const user = useMemo(
     () =>
       position && !isPast
@@ -182,8 +184,8 @@ export default function MapLayout() {
   );
   const detours = useDetourOverlay(view, current, isPast);
   const overlays = useMemo(
-    () => ({ lines: withFeatures(current.lines, detours.lines), stops: withFeatures(current.stops ?? ambientStops, detours.stops), user }),
-    [current.lines, current.stops, ambientStops, detours, user],
+    () => ({ lines: withFeatures(current.lines, detours.lines), stops: withFeatures(current.stops ?? ambientStops, detours.stops), user, traffic }),
+    [current.lines, current.stops, ambientStops, detours, user, traffic],
   );
 
   // The chosen point is shown as the centre of a circle without size.
@@ -278,7 +280,7 @@ export default function MapLayout() {
                 const target = pressTarget(press, zoom);
                 if (target?.kind === 'zoom') {
                   map.current?.moveTo({ lat: press.lat, lon: press.lon, zoom: zoom + 2.5, durationMs: cameraMs });
-                } else if (target?.kind === 'vehicles') {
+                } else if (target?.kind === 'vehicles' || target?.kind === 'traffic') {
                   openChoice(target);
                 } else if (target?.kind === 'vehicle') {
                   openVehicle(target.handle);

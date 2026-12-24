@@ -60,9 +60,10 @@ test('broken addresses give a page, not a crash', async () => {
 
 // decode-uri-component 0.2.2, shipped by expo-router, takes 8 seconds on a third of this: the exception
 // of tools/check-advisories.mjs holds as long as the app does not decode its addresses with it.
+// This one, three times longer, would hold the page for minutes: a slow machine still tells the two apart.
 test('a link made to block the decoding opens like another', async () => {
   const { page, errors, close } = await open(`/stop/none?name=${'%ff'.repeat(3000)}`);
-  await page.getByText(/n’existe/).first().waitFor({ timeout: 3000 });
+  await page.getByText(/n’existe/).first().waitFor({ timeout: 30_000 });
   assert.deepEqual(errors, []);
   await close();
 });

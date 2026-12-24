@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useMapFilter } from '@/features/carriers';
 import { NetworkFilterChips } from '@/features/NetworkFilterChips';
 import { preferences } from '@/features/preferences';
+import { TrafficSwitch } from '@/features/traffic/TrafficParts';
 import { strings } from '@/i18n';
 import { NO_FILTER, isFiltered } from '@/lib/networkFilter';
 import { useStore } from '@/lib/store';
@@ -52,6 +53,7 @@ export function LayersPanel({ onClose, maxHeight, children }: { onClose: () => v
       <SwitchRow label={strings.map.lateOnly} value={lateOnly} onChange={(value) => preferences.set({ lateOnly: value })} />
       <SwitchRow label={strings.map.followedOnly} value={followedOnly} onChange={(value) => preferences.set({ followedOnly: value })} />
       <SwitchRow label={strings.map.stops} value={showStops} onChange={(value) => preferences.set({ showStops: value })} />
+      <TrafficSwitch onLeave={onClose} />
       <SwitchRow label={strings.detour.layer} value={showDetours} onChange={(value) => preferences.set({ showDetours: value })} />
       <LinkButton
         label={strings.detour.all}

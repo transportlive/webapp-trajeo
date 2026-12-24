@@ -44,19 +44,28 @@ async function checkLayout(page, { width, height }, toggle) {
   }
 }
 
-/** Nothing of the panel answers to the keyboard. */
-async function tabStops(page) {
-  const names = [];
+/** The part of the page that scrolls in the panel or the sheet, whatever it holds. */
+async function contentOf(page) {
+  const content = await field(page).evaluateHandle((element) => {
+    let part = element;
+    while (part && !/auto|scroll/.test(getComputedStyle(part).overflowY)) part = part.parentElement;
+    return part;
+  });
+  assert.ok(await content.evaluate((part) => part?.querySelectorAll('[tabindex="0"], button, a[href]').length > 2), 'the panel holds nothing to press');
+  return content;
+}
+
+/** The keyboard goes through the whole page without entering the hidden content. */
+async function checkUnreachable(page, content) {
+  assert.ok(await content.evaluate((part) => part.isConnected));
+  let reached = 0;
   for (let i = 0; i < 25; i += 1) {
     await page.keyboard.press('Tab');
-    names.push(
-      await page.evaluate(() => {
-        const { activeElement: element, body } = document;
-        return element && element !== body ? (element.getAttribute('aria-label') ?? element.textContent) : '';
-      }),
-    );
+    const [inside, somewhere] = await content.evaluate((part) => [part.contains(document.activeElement), document.activeElement !== document.body]);
+    assert.equal(inside, false, 'the hidden content takes the focus');
+    reached += Number(somewhere);
   }
-  return names;
+  assert.ok(reached > 5, 'the keyboard went nowhere');
 }
 
 for (const viewport of [DESKTOP, TABLET]) {
@@ -65,6 +74,7 @@ for (const viewport of [DESKTOP, TABLET]) {
     await field(page).waitFor();
     await page.locator('canvas.maplibregl-canvas').waitFor();
     await checkLayout(page, viewport, hide(page));
+    const content = await contentOf(page);
     const before = await canvasBox(page);
     const { lastView } = await prefs(page);
     assert.equal(await hide(page).getAttribute('aria-expanded'), 'true');
@@ -79,7 +89,7 @@ for (const viewport of [DESKTOP, TABLET]) {
     await page.waitForTimeout(500);
     const after = (await prefs(page)).lastView;
     assert.ok(Math.abs(after.center.lat - lastView.center.lat) < 1e-4 && Math.abs(after.center.lon - lastView.center.lon) < 1e-4, 'the centre moved');
-    assert.ok(!(await tabStops(page)).some((name) => /centre de la carte|zone/i.test(name)));
+    await checkUnreachable(page, content);
 
     // Remembered, and the search is one button away.
     await page.reload();
@@ -137,12 +147,13 @@ test('the sheet of a phone goes down to its handle, by button, keyboard or finge
     const handle = page.getByRole('slider', { name: 'Fiche' });
     await handle.waitFor();
     await checkLayout(page, viewport, hide(page));
+    const content = await contentOf(page);
     await hide(page).click();
     await field(page).waitFor({ state: 'hidden' });
     const bar = await page.getByRole('tablist').boundingBox();
     await until(async () => bar.y - (await handle.boundingBox()).y < 40, 'only the handle is left');
     await checkLayout(page, viewport, show(page));
-    assert.ok(!(await tabStops(page)).some((name) => /centre de la carte|zone/i.test(name)));
+    await checkUnreachable(page, content);
     await handle.press('ArrowUp');
     await hide(page).waitFor();
     await page.waitForTimeout(600);

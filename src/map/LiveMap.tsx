@@ -8,6 +8,7 @@ import type { AppLayer } from './layers';
 import { DETOUR_LAYERS, SOURCES, STOP_LAYERS, VEHICLE_LAYERS, buildLayers } from './layers';
 import { pictureAssets } from './pictures';
 import { spriteAssets } from './spriteAssets';
+import { TRAFFIC_LAYERS, touchedSections } from './traffic';
 import type { LiveMapProps, MapCamera, MapPadding } from './types';
 import { EMPTY_COLLECTION, HIT_RADIUS, MAX_ZOOM, MAX_ZOOM_3D } from './types';
 import { zoneFeatures } from './zone';
@@ -135,10 +136,11 @@ export function LiveMap({
       [x - HIT_RADIUS, y - HIT_RADIUS],
       [x + HIT_RADIUS, y + HIT_RADIUS],
     ];
-    const [buses, stops, detours] = await Promise.all([
+    const [buses, stops, detours, streets] = await Promise.all([
       map.current?.queryRenderedFeatures(box, { layers: [...VEHICLE_LAYERS, ...(three?.VEHICLE_3D_LAYERS ?? [])] }) ?? [],
       map.current?.queryRenderedFeatures(box, { layers: STOP_LAYERS }) ?? [],
       map.current?.queryRenderedFeatures(box, { layers: DETOUR_LAYERS }) ?? [],
+      map.current?.queryRenderedFeatures(box, { layers: TRAFFIC_LAYERS }) ?? [],
     ]);
     const distance = (feature: GeoJSON.Feature) => {
       // A body answers with its outline: it is under the finger, nothing is nearer.
@@ -152,7 +154,7 @@ export function LiveMap({
       lat,
       lon,
       vehicles: [...new Set(handles)],
-      stopId: (stop?.properties?.id as string) ?? null,
+      stopId: (stop?.properties?.id as string) ?? null, sections: touchedSections(streets, { lat, lon }),
       detourId: (detours[0]?.properties?.detour as string) ?? null,
     });
   };
@@ -208,6 +210,9 @@ export function LiveMap({
         <Images images={{ ...spriteAssets, ...pictureAssets }} />
         <GeoJSONSource id={SOURCES.zone} data={zoneData}>
           {renderLayers(layers.zone)}
+        </GeoJSONSource>
+        <GeoJSONSource id={SOURCES.traffic} data={overlays.traffic}>
+          {renderLayers(layers.traffic)}
         </GeoJSONSource>
         <GeoJSONSource id={SOURCES.lines} data={overlays.lines}>
           {renderLayers(layers.lines)}

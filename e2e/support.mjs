@@ -5,7 +5,7 @@
  * E2E_BROWSER gives the path of the browser when it is not found alone.
  */
 import assert from 'node:assert/strict';
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -13,12 +13,12 @@ import { extname, join, normalize } from 'node:path';
 import { after, before } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
-import { CORS, findBrowser, until } from './browser.mjs';
+import { CORS, findBrowser, freePort, startMock, until } from './browser.mjs';
 
 export { CORS, until };
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const MOCK_PORT = 8097;
+const MOCK_PORT = await freePort();
 export const API = `http://localhost:${MOCK_PORT}`;
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json' };
 
@@ -87,8 +87,7 @@ before(async () => {
     env: { ...process.env, EXPO_PUBLIC_API_URL: API, EXPO_PUBLIC_LOCAL_BUILD: '1', CI: '1' },
     stdio: 'ignore',
   });
-  mock = spawn('node', ['tools/mock/server.ts'], { cwd: root, env: { ...process.env, PORT: String(MOCK_PORT) }, stdio: 'ignore' });
-  await until(() => fetch(`${API}/v1/config`).then((response) => response.ok, () => false), 'mock API');
+  mock = await startMock(MOCK_PORT);
   site = await serve(dist);
   base = `http://localhost:${site.address().port}`;
   browser = await chromium.launch({ executablePath, headless: true, args: ['--enable-unsafe-swiftshader'] });

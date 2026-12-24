@@ -28,6 +28,8 @@ export interface MapPress extends LatLon {
   vehicles: number[];
   stopId: string | null;
   detourId: string | null;
+  /** Sections of the traffic layer, nearest first. */
+  sections: number[];
 }
 
 export interface MapPadding {
@@ -41,6 +43,7 @@ export interface MapOverlays {
   lines: FeatureCollection;
   stops: FeatureCollection;
   user: FeatureCollection;
+  traffic: FeatureCollection;
 }
 
 export interface LiveMapProps {

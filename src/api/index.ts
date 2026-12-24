@@ -15,6 +15,7 @@ import { photosApi } from './photos';
 import { plannerApi } from './planner';
 import { reportsApi } from './reports';
 import { statisticsApi } from './statistics';
+import { trafficApi } from './traffic';
 import { vehiclesApi } from './vehicles';
 import { zonesApi } from './zones';
 
@@ -37,6 +38,7 @@ export const api = {
   ...plannerApi,
   ...reportsApi,
   ...statisticsApi,
+  ...trafficApi,
   ...vehiclesApi,
   ...zonesApi,
 };

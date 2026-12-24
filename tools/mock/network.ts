@@ -6,7 +6,7 @@ import type { Answer, Call } from './http.ts';
 import { Failure, fold, inside, jsonOf, pageOf, parseBbox, parseRoutes } from './http.ts';
 import { vehicleDetail, vehiclesAt } from './live.ts';
 import { plan } from './planner.ts';
-import { PHOTOS, TERMS, V11, feedTime, now } from './settings.ts';
+import { PHOTOS, TERMS, TRAFFIC, V11, feedTime, now } from './settings.ts';
 import { SILENT, carriers } from './carriers.ts';
 import { patterns, platformIdsOf, platforms, routeById, routes, stations, stopById, version } from './data.ts';
 import { accepts, filterOf, readFilter } from './filter.ts';
@@ -65,6 +65,7 @@ export async function networkRoutes(call: Call): Promise<Answer | undefined> {
           serverTime: now(),
           feedMode: 'replay',
           photosEnabled: PHOTOS,
+          trafficEnabled: V11 ? TRAFFIC !== 'none' : undefined,
           history: { retentionDays: 30, stepSeconds: 30, delayMinutes: 0 },
           termsVersion: TERMS,
           photoLicenseVersion: TERMS,

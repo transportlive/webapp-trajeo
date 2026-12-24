@@ -5,6 +5,7 @@ import { network } from '@/features/network';
 import { mapDriver } from '@/features/mapDriver';
 import { useNearestAddress } from '@/features/places';
 import { setTripPlace } from '@/features/trip';
+import { TouchedStreets } from '@/features/traffic/TrafficParts';
 import { startZone } from '@/features/zone';
 import { NearbyStops } from '@/features/stops/NearbyStops';
 import { strings } from '@/i18n';
@@ -20,10 +21,21 @@ import { PeekArea } from '@/ui/Sheet';
 import { SheetHeader } from '@/ui/SheetHeader';
 import { Txt } from '@/ui/Txt';
 
-export type Choice = { kind: 'vehicles'; handles: number[] } | { kind: 'point'; point: LatLon & { name?: string } };
+export type Choice = { kind: 'vehicles'; handles: number[] } | { kind: 'point'; point: LatLon & { name?: string } } | { kind: 'traffic'; ids: number[] };
+
+interface MapChoiceProps<T extends Choice> {
+  choice: T;
+  onClose: () => void;
+  onVehicle: (handle: number) => void;
+}
+
+export function MapChoice({ choice, ...props }: MapChoiceProps<Choice>) {
+  if (choice.kind === 'traffic') return <TouchedStreets ids={choice.ids} onClose={props.onClose} />;
+  return <PlaceChoice choice={choice} {...props} />;
+}
 
 /** Several vehicles under the finger, or a point held on the map. */
-export function MapChoice({ choice, onClose, onVehicle }: { choice: Choice; onClose: () => void; onVehicle: (handle: number) => void }) {
+function PlaceChoice({ choice, onClose, onVehicle }: MapChoiceProps<Exclude<Choice, { kind: 'traffic' }>>) {
   const now = useServiceNow();
   const routeAt = useStore(network, (state) => state.at);
   const address = useNearestAddress(choice.kind === 'point' && !choice.point.name ? choice.point : null);

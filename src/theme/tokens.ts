@@ -29,6 +29,9 @@ const light = {
   mapWater: '#C3D7E0',
   mapForest: '#DDE6DC',
   mapRoad: '#FFFFFF',
+  trafficFree: '#2C8A57',
+  trafficSlow: '#C25E00',
+  trafficJammed: '#B80F14',
 };
 
 export type Palette = typeof light;
@@ -59,6 +62,9 @@ const dark: Palette = {
   mapWater: '#0F2530',
   mapForest: '#1B2822',
   mapRoad: '#30393D',
+  trafficFree: '#4FA377',
+  trafficSlow: '#FFB04D',
+  trafficJammed: '#FF5F52',
 };
 
 export const palettes: Record<Scheme, Palette> = { light, dark };

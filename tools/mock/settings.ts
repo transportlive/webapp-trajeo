@@ -6,6 +6,8 @@ export const TERMS = '2026-12';
 export const V11 = process.env.MOCK_V11 !== '0';
 /** Who can be watched in the past: `all`, `general` (no zone film) or `none`. */
 export const FILM = process.env.MOCK_FILM ?? 'all';
+/** `none` is a server without the traffic layer, `first` its first days. */
+export const TRAFFIC = process.env.MOCK_TRAFFIC ?? 'all';
 export const HISTORY_SECONDS = 30 * 86_400;
 
 export const now = () => Math.floor(Date.now() / 1000);

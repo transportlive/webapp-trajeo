@@ -9,6 +9,7 @@ import { DETOUR_LAYERS, SOURCES, STOP_LAYERS, VEHICLE_LAYERS, buildLayers } from
 import { PICTURE_RATIO, webPictures } from './pictures.web';
 import { SPRITE_RATIO, drawSprites } from './sprites';
 import { loadLibrary } from './library.web';
+import { TRAFFIC_LAYERS, touchedSections } from './traffic';
 import type { LiveMapProps, MapCamera } from './types';
 import { EMPTY_COLLECTION, HIT_RADIUS, MAX_ZOOM, MAX_ZOOM_3D } from './types';
 import { distanceToEdge, zoneFeatures } from './zone';
@@ -38,6 +39,7 @@ function composeStyle({ props, vehicles, vehicles3D }: LiveState): StyleSpecific
     sources: {
       ...mapStyle.sources,
       [SOURCES.zone]: source(zoneFeatures(zone)),
+      [SOURCES.traffic]: source(overlays.traffic),
       [SOURCES.lines]: source(overlays.lines),
       [SOURCES.stops]: source(overlays.stops),
       [SOURCES.user]: source(overlays.user),
@@ -46,7 +48,7 @@ function composeStyle({ props, vehicles, vehicles3D }: LiveState): StyleSpecific
     },
     layers: insertOverlays(
       three && bodies ? three.insertLayers3D(mapStyle.layers, bodies, scheme) : mapStyle.layers,
-      [...layers.zone, ...layers.lines],
+      [...layers.zone, ...layers.traffic, ...layers.lines],
       bodies?.ground[0]?.id,
     ).concat(
       layers.stops,
@@ -320,6 +322,7 @@ export function LiveMap(props: LiveMapProps) {
             ? [Number(touched.properties.h)]
             : [...new Set(nearestFirst([...VEHICLE_LAYERS, ...bodies]).map((item) => Number(item.h)))],
           stopId: (nearestFirst(STOP_LAYERS)[0]?.id as string | undefined) ?? null,
+          sections: touchedSections(target.queryRenderedFeatures(box, { layers: TRAFFIC_LAYERS.filter((id) => target.getLayer(id)) }), { lat: event.lngLat.lat, lon: event.lngLat.lng }),
           detourId: (nearestFirst(DETOUR_LAYERS)[0]?.detour as string | undefined) ?? null,
         });
       });
@@ -347,6 +350,7 @@ export function LiveMap(props: LiveMapProps) {
       if (previous.overlays.lines !== overlays.lines) setData(SOURCES.lines, overlays.lines);
       if (previous.overlays.stops !== overlays.stops) setData(SOURCES.stops, overlays.stops);
       if (previous.overlays.user !== overlays.user) setData(SOURCES.user, overlays.user);
+      if (previous.overlays.traffic !== overlays.traffic) setData(SOURCES.traffic, overlays.traffic);
       if (previous.zone !== zone) setData(SOURCES.zone, zoneFeatures(zone));
     }
     if (threeBefore !== three) {

@@ -4,6 +4,8 @@ export interface Config {
   serverTime: number;
   feedMode: 'live' | 'replay';
   photosEnabled: boolean;
+  /** The traffic layer, a beta, is offered. */
+  trafficEnabled?: boolean;
   history: { retentionDays: number; stepSeconds: number; delayMinutes?: number };
   termsVersion: string;
   photoLicenseVersion: string;
