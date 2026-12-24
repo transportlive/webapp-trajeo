@@ -1,0 +1,21 @@
+# Sample headers for a static host that reads this file (Netlify, Cloudflare Pages): copy it into dist/.
+# Replace api.example.org by the host of EXPO_PUBLIC_API_URL, twice: the live feed uses wss.
+# With another base map (EXPO_PUBLIC_MAP_STYLE_*), replace tiles.openfreemap.org too.
+# style-src needs 'unsafe-inline': react-native-web writes its styles in the page.
+# The e2e tests run the app under this very policy.
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://api.example.org https://tiles.openfreemap.org; font-src 'self'; connect-src 'self' https://api.example.org wss://api.example.org https://tiles.openfreemap.org; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Permissions-Policy: geolocation=(self), camera=(self), microphone=(), payment=(), usb=()
+  Cross-Origin-Opener-Policy: same-origin
+  Strict-Transport-Security: max-age=31536000
+
+# Hashed names never change.
+/_expo/static/*
+  Cache-Control: public, max-age=31536000, immutable
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/index.html
+  Cache-Control: no-cache

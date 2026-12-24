@@ -1,0 +1,8 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "web", "runtimeExecutable": "npm", "runtimeArgs": ["run", "web"], "port": 8081 },
+    { "name": "web-mock", "runtimeExecutable": "npm", "runtimeArgs": ["run", "web:mock"], "port": 8081 },
+    { "name": "mock-api", "runtimeExecutable": "npm", "runtimeArgs": ["run", "mock"], "port": 8090 }
+  ]
+}
