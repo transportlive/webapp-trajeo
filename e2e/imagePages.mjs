@@ -42,8 +42,8 @@ export async function checkPublic(image, docker, hardened) {
     container = docker('run', '-d', ...hardened, ...settings.flatMap((setting) => ['-e', setting]), '-p', '127.0.0.1::8080', image);
     const base = `http://localhost:${docker('port', container, '8080/tcp').split(':').pop()}`;
     await until(() => fetch(`${base}/healthz`).then((response) => response.ok, () => false), 'the public site');
-    const get = async (path) => {
-      const response = await fetch(base + path, { headers: { cookie: 'private=1', authorization: 'Bearer none' } });
+    const get = async (path, more = {}) => {
+      const response = await fetch(base + path, { headers: { cookie: 'private=1', authorization: 'Bearer none', ...more } });
       return { status: response.status, headers: response.headers, robots: response.headers.get('x-robots-tag'), text: await response.text() };
     };
 
@@ -53,12 +53,29 @@ export async function checkPublic(image, docker, hardened) {
     assert.equal(home.text.match(/<h1>/g).length, 1);
     assert.ok(home.text.includes(`<link rel="canonical" href="${SITE}/" />`) && !home.text.includes('@SITE@') && !home.text.includes('@APP@'));
     assert.match(home.headers.get('content-security-policy'), /connect-src 'self' https:\/\/site\.example\.org\/api\/ wss:\/\/site\.example\.org\/api\/ /);
+    for (const [query, wanted, title, expected] of [
+      ['', undefined, /^Bus, trams, métros/, 'fr'],
+      ['', 'nl-BE,nl;q=0.9,fr;q=0.8', /^Bussen, trams/, 'nl'],
+      ['', 'de-DE,de;q=0.9,en;q=0.8,fr;q=0.7', /^Buses, trams/, 'en'],
+      ['?lang=nl', 'fr-BE,fr', /^Bussen, trams/, 'nl'],
+      ['?lang=../index', 'de', /^Bus, trams, métros/, 'fr'],
+    ]) {
+      // A name of a language is asked for by hand: fetch adds "*" by itself.
+      const answer = await get(`/${query}`, { 'accept-language': wanted ?? '*' });
+      assert.match(answer.text.match(/<title>(.*)<\/title>/)[1], title, `${query} ${wanted}`);
+      assert.ok(answer.text.includes(`<html lang="${expected}"`));
+      assert.match(answer.headers.get('vary'), /Accept-Language/);
+      assert.equal(answer.headers.get('x-frame-options'), home.headers.get('x-frame-options'));
+      // The same four links on each, those of the public pages in return.
+      for (const [code, path] of [['fr', '/fr/'], ['nl', '/nl/'], ['en', '/en/'], ['x-default', '/']]) assert.ok(answer.text.includes(`<link rel="alternate" hreflang="${code}" href="${SITE}${path}" />`), code);
+      assert.equal(JSON.parse(answer.text.match(/ld\+json">(.*)<\/script>/)[1])['@graph'].length, 2);
+    }
     for (const path of ['/stop/any', '/account', '/photos/mine', '/search?q=x', '/legal/mentions']) {
       const screen = await get(path);
       assert.deepEqual([screen.status, screen.robots], [200, 'noindex'], path);
       assert.doesNotMatch(screen.text, /canonical|id="intro"/);
     }
-    for (const path of ['/unknown', '/FR/', '/pages/fr/', '/api/v1/me', '/home.html', '/wp-login.php']) assert.equal((await get(path)).status, 404, path);
+    for (const path of ['/unknown', '/FR/', '/pages/fr/', '/api/v1/me', '/home.html', '/home.fr.html', '/wp-login.php']) assert.equal((await get(path)).status, 404, path);
     for (const path of ['/share.jpg', '/logo-64.png', '/favicon.ico']) assert.deepEqual([(await get(path)).status, (await get(path)).robots], [200, null], path);
 
     asked.length = 0;
