@@ -14,6 +14,7 @@ import { adminRoutes } from './admin.ts';
 import { addressRoutes } from './addresses.ts';
 import { boardRoutes } from './boards.ts';
 import { carrierRoutes } from './carrierRoutes.ts';
+import { commuteAlertRoutes } from './commuteAlerts.ts';
 import { contributionRoutes } from './contributions.ts';
 import { detourRoutes } from './detours.ts';
 import { historyRoutes } from './history.ts';
@@ -32,9 +33,9 @@ import { trafficRoutes } from './traffic.ts';
 import { recoveryRoutes } from './recovery.ts';
 import { serveLive, vehiclesAt } from './live.ts';
 
-const MODULES = [networkRoutes, carrierRoutes, accountRoutes, photoRoutes, reportRoutes, historyRoutes, addressRoutes, boardRoutes, openDataRoutes, networkStatisticsRoutes, developerRoutes, detourRoutes, trafficRoutes, contributionRoutes, displayRoutes, televisionRoutes, adminRoutes, recoveryRoutes];
+const MODULES = [networkRoutes, carrierRoutes, accountRoutes, photoRoutes, reportRoutes, historyRoutes, addressRoutes, boardRoutes, openDataRoutes, networkStatisticsRoutes, developerRoutes, detourRoutes, trafficRoutes, contributionRoutes, displayRoutes, televisionRoutes, adminRoutes, recoveryRoutes, commuteAlertRoutes];
 /** What a server of the first version answers to. */
-const FIRST_MODULES = MODULES.filter((routes) => routes !== addressRoutes && routes !== carrierRoutes && routes !== boardRoutes && routes !== networkStatisticsRoutes && routes !== developerRoutes && routes !== detourRoutes && routes !== trafficRoutes && routes !== contributionRoutes && routes !== displayRoutes && routes !== televisionRoutes && routes !== adminRoutes && routes !== recoveryRoutes);
+const FIRST_MODULES = MODULES.filter((routes) => routes !== addressRoutes && routes !== carrierRoutes && routes !== boardRoutes && routes !== networkStatisticsRoutes && routes !== developerRoutes && routes !== detourRoutes && routes !== trafficRoutes && routes !== contributionRoutes && routes !== displayRoutes && routes !== televisionRoutes && routes !== adminRoutes && routes !== recoveryRoutes && routes !== commuteAlertRoutes);
 
 export async function handle(request: IncomingMessage, url: URL): Promise<Answer> {
   const { searchParams: params } = url;

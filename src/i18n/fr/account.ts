@@ -55,7 +55,6 @@ export const account = {
     channel: 'Retards et suppressions',
     pushEnable: 'Activer les notifications',
     pushDenied: 'Notifications refusées. Le suivi reste actif dans l’app. Vous pouvez les autoriser dans les réglages de l’appareil.',
-    pushWeb: "Les notifications n’existent que dans l’app iOS et Android.",
     pushFailed: "L’activation a échoué. Réessayez plus tard.",
     pushFull: 'Vous avez déjà activé les notifications sur 10 appareils. Désactivez-les sur l’un d’eux pour ajouter celui-ci.',
     limits: 'Une notification par course et par motif, quatre par jour et par ligne au plus. Jamais de lieu dans le texte affiché sur l’écran verrouillé.',

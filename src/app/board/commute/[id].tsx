@@ -3,8 +3,12 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { api } from '@/api';
 import type { Commute } from '@/models/commute';
+import type { CommuteRule } from '@/models/commuteAlert';
 import { useCommutes } from '@/features/board';
 import { ForMembers } from '@/features/board/ForMembers';
+import { useCommuteAlerts } from '@/features/commuteAlerts';
+import { AlertFields, formError, formOf, settingsOf } from '@/features/commuteAlerts/AlertFields';
+import { useCarriers } from '@/features/carriers';
 import { goBack } from '@/features/navigation';
 import { picked } from '@/features/picker';
 import { groupText } from '@/features/transit/LineFilter';
@@ -40,16 +44,23 @@ export default function CommuteScreen() {
 function CommutePage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { items, error, refresh, save, remove } = useCommutes();
+  const alerts = useCommuteAlerts();
   const known = items?.find((item) => item.id === id);
+  // The form starts from what is saved: it waits for it, but not for a server that does not answer.
+  if (known && !alerts.rules && !alerts.error) return <Screen><Skeleton lines={4} /></Screen>;
   if (id !== 'new' && !known) {
     return <Screen>{error ? <ErrorNotice error={error} onRetry={refresh} /> : items ? <Notice text={strings.errors.byCode.not_found} /> : <Skeleton lines={4} />}</Screen>;
   }
-  return <CommuteForm key={id} known={known} onSave={(body) => save(known?.id ?? null, body)} onDelete={known ? () => remove(known.id) : undefined} />;
+  const rule = alerts.rules?.find((item) => item.commuteId === id);
+  return <CommuteForm key={id} known={known} rule={rule} setRule={alerts.error ? null : alerts.setRule} onSave={(savedId, body) => save(known?.id ?? savedId, body)} onDelete={known ? () => remove(known.id) : undefined} />;
 }
 
-function CommuteForm({ known, onSave, onDelete }: {
+function CommuteForm({ known, rule, setRule, onSave, onDelete }: {
   known?: Commute;
-  onSave: (body: Omit<Commute, 'id'>) => Promise<unknown>;
+  rule: CommuteRule | undefined;
+  /** Null: this server has no such alert, or does not answer. */
+  setRule: ReturnType<typeof useCommuteAlerts>['setRule'] | null;
+  onSave: (savedId: string | null, body: Omit<Commute, 'id'>) => Promise<Commute>;
   onDelete?: () => Promise<void>;
 }) {
   useEffect(() => picked.set({ route: null, stop: null, stopTo: null }), []);
@@ -62,6 +73,9 @@ function CommuteForm({ known, onSave, onDelete }: {
   const [days, setDays] = useState(known?.days ?? [1, 2, 3, 4, 5]);
   const [between, setBetween] = useState<[string, string]>(known?.between ?? ['07:00', '08:30']);
   const [routeIds, setRouteIds] = useState<string[]>(known?.routeIds ?? []);
+  const [alert, setAlert] = useState(() => formOf(rule));
+  /** Saved, when only the alert was refused: a second try must not add the journey twice. */
+  const [saved, setSaved] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -73,6 +87,11 @@ function CommuteForm({ known, onSave, onDelete }: {
 
   const chosen = shared.length ? routeIds.filter((routeId) => shared.some((route) => route.id === routeId)) : routeIds;
   const tooMany = chosen.length > MAX_ROUTES;
+
+  const alertError = formError(alert, between);
+  const allCarriers = useCarriers();
+  // An operator that publishes no delay says nothing of its cancelled trips either.
+  const mute = allCarriers.filter(({ id, capabilities }) => !capabilities.delays && shared.some((route) => route.carrierId === id && (!chosen.length || chosen.includes(route.id))));
 
   const run = async (action: () => Promise<unknown>) => {
     setBusy(true);
@@ -87,17 +106,20 @@ function CommuteForm({ known, onSave, onDelete }: {
   };
   const submit = () => {
     if (!fromId || !toId) return;
-    return run(() =>
-      onSave({
+    return run(async () => {
+      const body = {
         name: name.trim(),
         fromStopId: fromId,
         toStopId: toId,
         // Lines that do not link the two stops any more are dropped.
         routeIds: chosen,
         days,
-        between: [twoDigits(between[0]), twoDigits(between[1])],
-      }),
-    );
+        between: [twoDigits(between[0]), twoDigits(between[1])] as [string, string],
+      };
+      const commuteId = (await onSave(saved, body)).id;
+      setSaved(commuteId);
+      if (setRule && (alert.on || rule)) await setRule(commuteId, alert.on ? settingsOf(alert) : null);
+    });
   };
 
   return (
@@ -153,12 +175,14 @@ function CommuteForm({ known, onSave, onDelete }: {
         {strings.commute.betweenNote}
       </Meta>
 
+      {setRule ? <AlertFields form={alert} onChange={setAlert} between={between} mute={mute.map(({ shortName }) => shortName).join(', ')} /> : null}
+
       {error ? <ErrorNotice error={error} full={strings.commute.full} /> : null}
       <Button
         label={strings.common.save}
         kind="primary"
         busy={busy}
-        disabled={!name.trim() || !fromId || !toId || same || days.length === 0 || tooMany || timeError !== null}
+        disabled={!name.trim() || !fromId || !toId || same || days.length === 0 || tooMany || timeError !== null || alertError !== null}
         onPress={() => void submit()}
       />
       {onDelete && known ? (

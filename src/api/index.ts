@@ -6,6 +6,7 @@ import { apiTokensApi } from './apiTokens';
 import { boardsApi } from './boards';
 import { carriersApi } from './carriers';
 import { configApi } from './config';
+import { commuteAlertsApi } from './commuteAlerts';
 import { contributionsApi } from './contributions';
 import { dashboardApi } from './dashboard';
 import { departuresApi } from './departures';
@@ -33,6 +34,7 @@ export const api = {
   ...apiTokensApi,
   ...boardsApi,
   ...carriersApi,
+  ...commuteAlertsApi,
   ...configApi,
   ...contributionsApi,
   ...dashboardApi,

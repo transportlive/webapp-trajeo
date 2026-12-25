@@ -13,6 +13,8 @@ export interface Config {
   photoLicenseVersion: string;
   minimumAge: number;
   mapStyleUrl?: string | null;
+  /** Key that a browser needs to receive notifications. Null: none are sent there. */
+  webPushKey?: string | null;
   attribution: { text: string; url: string; license: string; datasetDate: string };
   /** Sent from version 1.1 on. */
   attributions?: Attribution[];
