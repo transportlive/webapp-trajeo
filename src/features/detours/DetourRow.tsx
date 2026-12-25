@@ -16,6 +16,7 @@ import { Meta, Txt } from '@/ui/Txt';
 import { TITLES, detourRouteIds, detourSummary, routesOf, useLines } from './texts';
 
 const MAX_SIGNS = 5;
+const MAX_STOPS = 3;
 
 export const openDetour = (id: string) => openOnMap({ pathname: '/detour/[id]', params: { id } });
 
@@ -72,14 +73,30 @@ export function DetourRow({ detour, showLines = true }: { detour: Detour; showLi
   );
 }
 
+const namesOf = (item: AnnouncedDetour) => [...new Set(item.stops.map((stop) => stop.name))];
+const wordsOf = ({ notice }: AnnouncedDetour) => notice.description || notice.header;
+
+/** An operator writes one notice for each stop, often in the same words: those that would read the same are one. */
+export function mergeNotices(items: AnnouncedDetour[]): AnnouncedDetour[] {
+  const merged = new Map<string, AnnouncedDetour>();
+  for (const item of items) {
+    const key = JSON.stringify([item.notice.carrierId, wordsOf(item), namesOf(item)]);
+    const known = merged.get(key);
+    merged.set(key, known ? { ...known, routeIds: [...new Set([...known.routeIds, ...item.routeIds])] } : item);
+  }
+  return [...merged.values()];
+}
+
 export function AnnouncedRow({ item, showLines = true }: { item: AnnouncedDetour; showLines?: boolean }) {
   const byId = useLines();
   const { carrierId } = item.notice;
   const carrier = useCarrier(carrierId)?.shortName ?? carrierId;
+  const stops = namesOf(item);
   return (
     <Row
       title={strings.detour.announcedBy(carrier)}
-      detail={item.notice.description || item.notice.header}
+      detail={wordsOf(item)}
+      note={stops.length ? strings.detour.atStops(stops.slice(0, MAX_STOPS), Math.max(0, stops.length - MAX_STOPS)) : null}
       routes={showLines ? routesOf(item.routeIds, byId) : undefined}
       onPress={() => router.push({ pathname: '/alerts/[id]', params: { id: item.notice.alertId } })}
     />

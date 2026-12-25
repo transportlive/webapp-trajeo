@@ -5,6 +5,8 @@ import { StyleSheet, View } from 'react-native';
 import { api } from '@/api';
 import { session } from '@/api/session';
 import type { Vehicle } from '@/models/vehicle';
+import type { Disruption } from '@/models/disruption';
+import { loadDisruptions } from '@/features/alerts';
 import { describeDays, follows, followSync, removeFollow, saveFollow } from '@/features/follows';
 import type { Follow } from '@/features/follows';
 import { openLine, openStop } from '@/features/navigation';
@@ -30,17 +32,30 @@ const UNDO_MS = 6_000;
 const edit = (follow: Follow) =>
   router.push({ pathname: '/follow/[kind]/[id]', params: { kind: follow.kind, id: follow.id, name: follow.name } });
 
-function lineState(vehicles: Vehicle[] | undefined): string {
-  if (!vehicles) return strings.common.loading;
-  if (vehicles.length === 0) return strings.following.noBus;
+/** Null: nobody could say what the operator announces. */
+type Known = Disruption | null | undefined;
+
+/** Calm is only said of a line whose alerts, cancellations and delays are all known. */
+export function lineState(vehicles: Vehicle[] | undefined, disruption: Known): string {
+  if (!vehicles || disruption === undefined) return strings.common.loading;
+  const texts = strings.following;
   const late = vehicles.filter((vehicle) => ['late', 'veryLate'].includes(delayState(vehicle.delay))).length;
-  return late > 0 ? strings.following.late(late) : strings.following.calm;
+  const news = [
+    disruption?.alerts ? texts.alertsNow(disruption.alerts) : null,
+    disruption?.cancelled ? texts.cancelled(disruption.cancelled) : null,
+    late ? texts.late(late) : null,
+  ].filter(Boolean);
+  if (vehicles.length === 0) return [...news, texts.noBus].join(' · ');
+  if (news.length) return news.join(' · ');
+  const measured = vehicles.every((vehicle) => delayState(vehicle.delay) !== 'unknown');
+  if (measured && disruption) return texts.calm;
+  return [texts.running(vehicles.length), measured ? null : texts.delayUnknown].filter(Boolean).join(', ');
 }
 
 const windowText = ({ notify, unknown }: Follow) =>
   unknown ? strings.following.unknown : strings.following.window(describeDays(notify.days), notify.from, notify.to);
 
-function FollowedLine({ follow, vehicles, onRemove }: { follow: Follow; vehicles: Vehicle[] | undefined; onRemove: () => void }) {
+function FollowedLine({ follow, vehicles, disruption, onRemove }: { follow: Follow; vehicles: Vehicle[] | undefined; disruption: Known; onRemove: () => void }) {
   const route = useStore(network, (state) => state.byId.get(follow.id));
   const area = useSharedNumber(route) > 1 ? route?.area : null;
   const own = vehicles?.filter((vehicle) => vehicle.routeId === follow.id);
@@ -50,7 +65,7 @@ function FollowedLine({ follow, vehicles, onRemove }: { follow: Follow; vehicles
         <ListRow
           lead={<LineSign route={route ?? { shortName: follow.name.split(' · ')[0] || '?', color: null }} />}
           title={route?.longName ?? follow.name}
-          detail={[area, lineState(own), windowText(follow)].filter(Boolean).join('\n')}
+          detail={[area, lineState(own, disruption), windowText(follow)].filter(Boolean).join('\n')}
           onPress={() => openLine(follow.id)}
           chevron={false}
           actions={[
@@ -104,6 +119,12 @@ export default function FollowingScreen() {
     pollMs: 30_000,
   });
 
+  const disruptions = useResource(ids.length ? `followed-disruptions/${ids.join()}` : null, (signal) => loadDisruptions(ids, signal), { staleMs: 30_000, pollMs: 60_000 });
+  const disruptionOf = (id: string): Known => {
+    if (disruptions.data === undefined) return disruptions.error ? null : undefined;
+    return disruptions.data?.get(id) ?? null;
+  };
+
   useEffect(() => {
     if (!undo) return;
     const timer = setTimeout(() => setUndo(null), UNDO_MS);
@@ -143,6 +164,7 @@ export default function FollowingScreen() {
           <FollowedLine
             follow={follow}
             vehicles={vehicles.data?.items}
+            disruption={disruptionOf(follow.id)}
             onRemove={() => {
               removeFollow(follow.kind, follow.id);
               setUndo(follow);

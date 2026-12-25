@@ -123,6 +123,14 @@ export async function networkRoutes(call: Call): Promise<Answer | undefined> {
       );
       return { json: { feedTime: feedTime(), ...pageOf(items, params) } };
     }
+    case 'GET /v1/disruptions': {
+      const wanted = (params.get('routes') ?? '').split(',').filter(Boolean);
+      if (!wanted.length || wanted.length > 50) throw new Failure(400, 'bad_request');
+      const items = wanted
+        .filter((routeId) => routeById.has(routeId))
+        .map((routeId) => ({ routeId, alerts: alerts.filter((alert) => alert.active && alert.routeIds.includes(routeId)).length, cancelled: 0 }));
+      return { json: { feedTime: feedTime(), items } };
+    }
     case 'POST /v1/plan': {
       const body = await jsonOf(request);
       if (typeof body.from?.lat !== 'number' || typeof body.to?.lat !== 'number') throw new Failure(400, 'bad_request');
@@ -137,6 +145,11 @@ export async function networkRoutes(call: Call): Promise<Answer | undefined> {
         },
       };
     }
+  }
+  if (resource === 'alerts' && request.method === 'GET') {
+    const alert = alerts.find((item) => item.id === id);
+    if (!alert) throw new Failure(404, 'not_found');
+    return { json: alert };
   }
   if (resource === 'vehicles' && request.method === 'GET') return { json: vehicleDetail(Number(id)) };
   if (resource === 'routes' && request.method === 'GET') {

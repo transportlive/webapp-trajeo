@@ -3,8 +3,9 @@ import { ExternalLink } from '@/ui/icons';
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { api } from '@/api';
-import type { Alert } from '@/models/alert';
+import { findAlert } from '@/features/alerts';
 import { openLine, openOutside, openStop } from '@/features/navigation';
+import { usePageTitle } from '@/lib/pageTitle';
 import { useCarrier } from '@/features/carriers';
 import { StopRow } from '@/features/stops/StopRow';
 import { network } from '@/features/network';
@@ -23,19 +24,6 @@ import { Meta, Txt } from '@/ui/Txt';
 
 const MAX_STOPS = 20;
 
-/** There is no endpoint for one alert: look through the pages until it shows up. */
-async function findAlert(id: string, signal: AbortSignal): Promise<Alert | null> {
-  let cursor: string | undefined;
-  for (let page = 0; page < 15; page++) {
-    const result = await api.alerts({ state: 'all', cursor, limit: 200 }, signal);
-    const found = result.items.find((alert) => alert.id === id);
-    if (found) return found;
-    if (!result.nextCursor) return null;
-    cursor = result.nextCursor;
-  }
-  return null;
-}
-
 function AlertStop({ stopId }: { stopId: string }) {
   const { data } = useResource(`stop/${stopId}`, (signal) => api.stop(stopId, signal), { staleMs: 3_600_000 });
   if (!data) return null;
@@ -47,6 +35,7 @@ export default function AlertScreen() {
   const { data, error, refresh, updatedAt } = useResource(`alert/${id}`, (signal) => findAlert(id, signal), { staleMs: 120_000 });
   const byId = useStore(network, (state) => state.byId);
   const carrier = useCarrier(data?.carrierId);
+  usePageTitle(data?.header);
   const routes = useMemo(() => data?.routeIds.flatMap((routeId) => byId.get(routeId) ?? []) ?? [], [data, byId]);
 
   if (!data) {
