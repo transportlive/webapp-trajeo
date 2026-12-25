@@ -165,6 +165,8 @@ export default function RootLayout() {
           <Stack.Screen name="board/add" options={{ title: strings.board.addTitle }} />
           <Stack.Screen name="board/places" options={{ title: strings.board.places }} />
           <Stack.Screen name="board/commute/[id]" options={{ title: strings.commute.editTitle }} />
+          <Stack.Screen name="board/alerts/index" options={{ title: strings.commuteAlert.title }} />
+          <Stack.Screen name="board/alerts/[id]" options={{ title: strings.commuteAlert.title }} />
           <Stack.Screen name="photos/[routeId]" options={{ title: strings.photos.title }} />
           <Stack.Screen name="photos/new" options={{ title: strings.photoNew.title }} />
           <Stack.Screen name="photos/mine" options={{ title: strings.photos.mine }} />

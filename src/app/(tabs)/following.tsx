@@ -7,6 +7,7 @@ import { session } from '@/api/session';
 import type { Vehicle } from '@/models/vehicle';
 import type { Disruption } from '@/models/disruption';
 import { loadDisruptions } from '@/features/alerts';
+import { WatchedCommutes } from '@/features/commuteAlerts/WatchedCommutes';
 import { describeDays, follows, followSync, removeFollow, saveFollow } from '@/features/follows';
 import type { Follow } from '@/features/follows';
 import { openLine, openStop } from '@/features/navigation';
@@ -178,6 +179,7 @@ export default function FollowingScreen() {
           <FollowedStop follow={follow} now={now} />
         </Divided>
       ))}
+      {signedIn ? <WatchedCommutes /> : null}
       {/* Offered to those who have an account, never as a lure to the others. */}
       {signedIn ? (
         <>
