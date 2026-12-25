@@ -50,7 +50,7 @@ export const general: Translated<typeof fr> = {
     tooMany: (seconds) => `Te veel vragen in korte tijd. Probeer opnieuw over ${wait(seconds)}.`,
     waiting: 'De server heeft het erg druk. De app probeert het vanzelf opnieuw.',
     generic: 'Het laden is mislukt.',
-    network: 'De server antwoordt niet. Controleer uw verbinding.',
+    network: 'De server reageert niet. Controleer uw verbinding.',
     offline: (time) => (time ? `Offline. Gegevens van ${time}.` : 'Offline.'),
     feedStale: (time) => `Geen nieuwe posities sinds ${time}.`,
     notFound: 'Deze pagina bestaat niet of niet meer.',
@@ -102,8 +102,8 @@ export const general: Translated<typeof fr> = {
   },
   legal: {
     title: 'Juridische informatie',
-    missing: 'Aan te vullen door de uitgever voor de publicatie.',
-    version: (date) => `Versie van ${date}. Deze tekst moet voor de publicatie nog door een advocaat worden nagekeken.`,
+    missing: 'Aan te vullen door de uitgever vóór de publicatie.',
+    version: (date) => `Versie van ${date}. Deze tekst moet vóór de publicatie nog door een advocaat worden nagekeken.`,
     translated: 'Dit is een vertaling. De Franse versie heeft voorrang zolang een advocaat deze tekst niet heeft gelezen.',
     fields: {
       name: 'Uitgever',

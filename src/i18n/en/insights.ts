@@ -31,7 +31,7 @@ export const insights: Translated<typeof fr> = {
     limits: (days) => `History limited to ${plural(days, 'day', 'days')}. Neither the speed nor the vehicle is given, to protect the drivers.`,
   },
   stats: {
-    readHint: 'Touch the chart to read a value.',
+    readHint: 'Tap the chart to read a value.',
     chartHint: 'Chart. Change the value to read each point, or open the table.',
     showTable: 'View as a table',
     hideTable: 'Hide the table',
@@ -83,7 +83,7 @@ export const insights: Translated<typeof fr> = {
     title: 'Observe an area',
     open: 'Observe an area',
     openDetail: 'Past passages and delays inside a circle of your choice',
-    how: 'Touch the map to place the circle, then drag its edge or set the radius.',
+    how: 'Tap the map to place the circle, then drag its edge or set the radius.',
     center: 'Place at the centre of the map',
     mine: 'Place at my location',
     search: 'Find a place',

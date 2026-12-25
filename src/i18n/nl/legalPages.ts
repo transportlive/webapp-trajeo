@@ -49,7 +49,7 @@ export const legalPages: LegalPage[] = [
       {
         title: 'Uw positie',
         paragraphs: [
-          'We vragen ze alleen als u een functie aanraakt die ze nodig heeft, en nooit op de achtergrond.',
+          'We vragen ze alleen als u een functie gebruikt die ze nodig heeft, en nooit op de achtergrond.',
           'In uw buurt: de app vraagt de server naar de haltes in een gebied van twee tot drie kilometer breed, met afgeronde grenzen, zonder uw exacte punt te sturen en zonder te zeggen wie u bent.',
           'Reis: vertrek en aankomst worden verstuurd voor de berekening en daarna vergeten. Rechtsgrond: de dienst die u vraagt.',
           'Adres zoeken: de getypte tekst gaat naar onze server, met een punt dat op ongeveer een kilometer is afgerond om de resultaten te rangschikken. De tekst wordt niet bewaard en niet aan derden doorgegeven.',
@@ -87,7 +87,7 @@ export const legalPages: LegalPage[] = [
         ],
       },
       {
-        title: 'Meldingen',
+        title: 'Pushmeldingen',
         paragraphs: [
           'Ze gaan via de diensten van Apple of Google. De tekst noemt de lijn en de vertraging, nooit een plaats die met u te maken heeft.',
           'U kunt ze op elk moment weigeren of uitzetten in de instellingen van het toestel.',

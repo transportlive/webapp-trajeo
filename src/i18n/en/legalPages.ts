@@ -49,7 +49,7 @@ export const legalPages: LegalPage[] = [
       {
         title: 'Your location',
         paragraphs: [
-          'It is only requested when you touch a feature that needs it, and never in the background.',
+          'It is only requested when you use a feature that needs it, and never in the background.',
           'Around you: the app asks the server for the stops in an area two to three kilometres wide, with rounded limits, without sending your exact position or identifying you.',
           'Journeys: the start and the destination are sent for the calculation, then forgotten. Legal basis: the service you ask for.',
           'Address search: the text you type is sent to our server, with a point rounded to about one kilometre to sort the results. It is neither kept nor passed on to a third party.',

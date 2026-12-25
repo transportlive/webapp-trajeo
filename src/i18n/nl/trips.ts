@@ -38,7 +38,7 @@ export const trips: Translated<typeof fr> = {
     changePlatform: (platform) => (platform ? `Naar een ander perron: ${platform}` : 'Naar een ander perron'),
     changePlatformShort: (platform) => (platform ? `ander perron (${platform})` : 'ander perron'),
     destination: 'de bestemming',
-    ride: (count, stop) => `${plural(count, 'halte', 'haltes')} · uitstappen in ${stop}`,
+    ride: (count, stop) => `${plural(count, 'halte', 'haltes')} · uitstappen aan ${stop}`,
     arrival: 'Aankomst',
     tight: (min) => `${min} min om over te stappen: dat is krap`,
     scope: (names) => `Gecombineerde reizen${names ? ` met ${names}` : ''}.`,

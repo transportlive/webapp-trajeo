@@ -39,7 +39,7 @@ export const learnPages: LearnPage[] = [
   },
   {
     slug: 'pourquoi-plusieurs-lignes-25',
-    title: 'Why there are several lines 25',
+    title: 'Why there is more than one line 25',
     summary: 'A number is not always enough.',
     paragraphs: [
       'Each operator numbers its own lines, and the same network can use a number again in another area. There is a line 25 near Liège, another one near Dinant and another one near Charleroi.',

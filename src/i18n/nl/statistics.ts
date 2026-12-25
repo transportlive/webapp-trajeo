@@ -54,7 +54,7 @@ export const statistics: Translated<typeof fr> = {
     compare: 'Vergelijken',
     comparePrevious: { day: 'Een week eerder', week: 'Vorige week', month: 'Vorige maand', year: 'Vorig jaar' },
     compareYears: { day: 'Dezelfde dag van dezelfde week, jaar na jaar', week: 'Dezelfde week, jaar na jaar', month: 'Dezelfde maand, jaar na jaar', year: 'Jaar na jaar' },
-    compareHint: 'Raak een periode aan om ze op de grafieken te leggen.',
+    compareHint: 'Tik op een periode om ze op de grafieken te leggen.',
     compareStop: 'Niet meer op de grafieken leggen',
     compareOpen: (period) => `Ga naar: ${period}`,
     shown: 'getoond',

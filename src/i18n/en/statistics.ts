@@ -54,7 +54,7 @@ export const statistics: Translated<typeof fr> = {
     compare: 'Compare',
     comparePrevious: { day: 'A week earlier', week: 'Previous week', month: 'Previous month', year: 'Previous year' },
     compareYears: { day: 'The same day of the same week, year by year', week: 'The same week, year by year', month: 'The same month, year by year', year: 'Year by year' },
-    compareHint: 'Touch a period to lay it over the charts.',
+    compareHint: 'Tap a period to lay it over the charts.',
     compareStop: 'Remove from the charts',
     compareOpen: (period) => `Go to: ${period}`,
     shown: 'shown',

@@ -49,7 +49,7 @@ export const learnPages: LearnPage[] = [
   },
   {
     slug: 'd-ou-viennent-les-donnees',
-    title: 'Waar komen de gegevens vandaan',
+    title: 'Waar de gegevens vandaan komen',
     summary: 'Van de antenne van het voertuig tot uw scherm.',
     paragraphs: [
       'Veel voertuigen meten hun positie. Hun vervoerder publiceert ze als open data, samen met de dienstregeling en de meldingen.',
@@ -74,7 +74,7 @@ export const learnPages: LearnPage[] = [
     title: 'Hoe een vertraging ontstaat',
     summary: 'Ze groeit en krimpt van halte tot halte.',
     paragraphs: [
-      'Een vertraging begint vaak klein: een verkeerslicht, veel mensen die opstappen, een werf. Ze komt bij die van de vorige halte.',
+      'Een vertraging begint vaak klein: een verkeerslicht, veel mensen die opstappen, wegenwerken. Ze komt bij die van de vorige halte.',
       'Ze kan ook kleiner worden: er zit wat speling in de dienstregeling, en een voertuig dat te vroeg is, wacht.',
       'De app rondt de vertraging naar beneden af. Als we meer vertraging tonen dan er is, zou u uw vertrek kunnen missen.',
     ],

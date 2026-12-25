@@ -104,7 +104,7 @@ export const roles: Translated<typeof fr> = {
     turns: 'In turn',
     turnsHint: 'In turn: French, Dutch and English, twenty seconds each.',
     preview: 'Preview',
-    previewHint: 'With the data of now.',
+    previewHint: 'With current data.',
     previewEmpty: 'Complete the choices above to see the preview.',
     saved: 'Screen saved.',
     create: 'Create the screen',
@@ -122,7 +122,7 @@ export const roles: Translated<typeof fr> = {
     once: 'Copy this link now: it will not be shown again. Anyone who has it can see this screen, and nothing else in your account.',
     copyLink: 'Copy the link',
     openLink: 'Open the screen',
-    howTo: 'Open the link in the browser of the television, then touch the screen to fill it. A link that nobody uses for a year is deleted.',
+    howTo: 'Open the link in the browser of the television, then tap the screen to show it full screen. A link that nobody uses for a year is deleted.',
     unknownStop: 'Unknown stop',
   },
   display: {

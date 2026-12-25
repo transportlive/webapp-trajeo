@@ -23,7 +23,7 @@ export const map: Translated<typeof fr> = {
     zoomIn: 'Zoom in',
     zoomOut: 'Zoom out',
     welcome: `Welcome to ${APP_NAME}`,
-    welcomeText: 'Trains, metros, trams and buses in Belgium. Touch a vehicle to see its line, its delay and its next stops.',
+    welcomeText: 'Trains, metros, trams and buses in Belgium. Tap a vehicle to see its line, its delay and its next stops.',
     nearMe: 'Look around me',
     nearby: 'Stops nearby',
     centerStops: 'Stops at the centre of the map',

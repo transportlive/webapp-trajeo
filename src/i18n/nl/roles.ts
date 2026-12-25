@@ -15,7 +15,7 @@ export const roles: Translated<typeof fr> = {
     merchantHint: 'Een zaak kan de volgende vertrekken op een scherm tonen. U kunt dit ook later kiezen.',
     administrationHint: 'Werkt u voor een overheid of een vervoerder? Maak uw account en doe daarna een aanvraag bij “Soort account”.',
     what: {
-      user: 'Meldingen, volgen, overzicht van uw lijnen en reizen.',
+      user: 'Pushmeldingen, volgen, overzicht van uw lijnen en reizen.',
       merchant: 'Extra: tot 5 schermen met de volgende vertrekken, voor uw etalage of uw toonbank.',
       administration: 'Extra: tot 20 schermen en controleborden, om een net, lijnen, haltes of een stelplaats op te volgen.',
       admin: 'Beheer van de accounts en gebruiksstatistieken. Dit soort account wordt op de server toegekend, nooit in de app.',
@@ -125,7 +125,7 @@ export const roles: Translated<typeof fr> = {
     once: 'Kopieer deze link nu: hij wordt niet meer getoond. Iedereen die hem heeft, kan dit scherm zien, en niets anders van uw account.',
     copyLink: 'Link kopiëren',
     openLink: 'Scherm openen',
-    howTo: 'Open de link in de browser van de televisie en raak het scherm aan voor een volledig scherm. Een link die een jaar lang niet wordt gebruikt, wordt verwijderd.',
+    howTo: 'Open de link in de browser van de televisie en tik op het scherm om het schermvullend te tonen. Een link die een jaar lang niet wordt gebruikt, wordt verwijderd.',
     unknownStop: 'Onbekende halte',
   },
   display: {
@@ -133,7 +133,7 @@ export const roles: Translated<typeof fr> = {
     endedDetail: 'De link is uitgeschakeld of vervangen. Vraag een nieuwe aan de persoon die dit scherm beheert.',
     noSecret: 'Deze link is niet volledig. Kopieer hem helemaal.',
     starting: 'De vertrekken worden geladen',
-    noNetwork: 'De server antwoordt niet. We proberen het vanzelf opnieuw.',
+    noNetwork: 'De server reageert niet. We proberen het vanzelf opnieuw.',
     old: (time) => `Geen verbinding: gegevens van ${time}`,
     oldTimetable: (time) => `Geen verbinding sinds ${time}: geplande tijden, niet live`,
     exhausted: 'Al te lang geen verbinding om nog vertrekken te tonen.',

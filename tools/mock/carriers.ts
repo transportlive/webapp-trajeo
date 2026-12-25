@@ -38,7 +38,7 @@ const all: Carrier[] = [
     shortName: 'De Lijn',
     color: 'FFDD00',
     textColor: '333333',
-    region: 'Flandre',
+    region: 'Vlaanderen',
     kinds: ['tram', 'bus'],
     website: 'https://www.delijn.be',
     languages: ['nl'],
