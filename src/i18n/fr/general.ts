@@ -1,4 +1,5 @@
 import { APP_NAME } from '@/config';
+import { byKey } from '../types';
 import { wait } from './words';
 
 export const general = {
@@ -24,6 +25,9 @@ export const general = {
     minutes: (min: number) => `${min} min`,
     inMinutes: (text: string) => (text === 'maintenant' ? 'maintenant' : /min$/.test(text) ? `dans ${text}` : `à ${text}`),
     scheduled: 'prévu',
+    hour: (hour: number) => `${hour} h`,
+    /** "1 h 05" */
+    duration: (hours: number, minutes: string) => `${hours} h ${minutes}`,
   },
   delay: {
     onTime: "à l’heure",
@@ -52,7 +56,7 @@ export const general = {
     notFound: "Cette page n’existe pas ou n’existe plus.",
     openMap: 'Ouvrir la carte',
     crashed: "Cet écran a rencontré une erreur.",
-    byCode: {
+    byCode: byKey({
       bad_request: 'Certaines informations ne sont pas valides. Vérifiez les champs.',
       unauthorized: 'Votre session est terminée. Reconnectez-vous.',
       invalid_credentials: 'E-mail ou mot de passe incorrect.',
@@ -83,7 +87,7 @@ export const general = {
       unknown_stop: 'Un arrêt choisi n’existe plus. Retirez-le, puis réessayez.',
       link_ended: 'Ce lien ne fonctionne plus.',
       internal: 'Le serveur a rencontré une erreur. Réessayez.',
-    } as Record<string, string>,
+    }),
   },
   sources: {
     title: 'Sources et licences',
@@ -100,6 +104,8 @@ export const general = {
     title: 'Informations légales',
     missing: 'À compléter par l’éditeur avant toute publication.',
     version: (date: string) => `Version du ${date}. Texte à faire valider par un avocat avant publication.`,
+    /** Above the legal pages of the other languages, until a lawyer has read them. */
+    translated: '',
     fields: {
       name: 'Éditeur',
       address: 'Adresse',

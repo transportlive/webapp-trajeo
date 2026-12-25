@@ -1,4 +1,5 @@
 import { APP_NAME } from '@/config';
+import { byKey } from '../types';
 import { plural } from './words';
 
 export const trips = {
@@ -73,11 +74,15 @@ export const trips = {
     openSite: (name: string) => `Site officiel ${name}`,
     noPayment: `${APP_NAME} ne reçoit ni votre paiement ni votre titre.`,
     products: 'Tarifs indicatifs',
+    /** The server writes these names in French. */
+    product: (name: string) => name,
     productsNote: (name: string, date: string) => `Tarifs relevés le ${date}. Seul le prix affiché par ${name} fait foi.`,
     offline: "L’achat demande une connexion.",
     until: (date: string) => `jusqu’au ${date}`,
     next: (date: string) => `Dès le ${date}`,
     zone: 'Réseau',
+    /** By the name that the server gives. */
+    regions: byKey({ Wallonie: 'Wallonie', Bruxelles: 'Bruxelles', Belgique: 'Belgique', Vlaanderen: 'Flandre' }),
   },
   places: {
     home: 'Domicile',

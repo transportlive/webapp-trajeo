@@ -1,3 +1,4 @@
+import { byKey } from '../types';
 import { plural } from './words';
 
 /** Kinds of accounts, boards of the screens, and the pages of the admins. */
@@ -87,7 +88,7 @@ export const roles = {
     depotNote: 'Les données ouvertes ne disent pas quelles lignes dépendent d’un dépôt. Donnez un lieu et un rayon, puis choisissez les lignes vous-même.',
     watchedStops: 'Arrêts à afficher (facultatif)',
     widgets: 'Ce que montre la vigie',
-    widgetNames: {
+    widgetNames: byKey({
       vehicles: ['Véhicules en service', 'Combien, et chez quel transporteur'],
       delays: ['Retards', 'À l’heure, en retard, et les lignes les plus touchées'],
       cancelled: ['Courses supprimées', 'Celles d’aujourd’hui et les prochaines'],
@@ -95,10 +96,13 @@ export const roles = {
       alerts: ['Alertes', 'Messages des transporteurs'],
       departures: ['Prochains départs', 'Aux arrêts choisis, ou près du lieu'],
       punctuality: ['Ponctualité', 'Sept derniers jours comptés, pour des transporteurs ou des lignes choisis'],
-    } as Record<string, [string, string]>,
+    }),
     noDriver: 'Une vigie montre des totaux et des lignes. Elle ne suit ni un véhicule ni un conducteur.',
     theme: 'Apparence',
     themes: { auto: 'Comme l’appareil', light: 'Claire', dark: 'Sombre' },
+    language: 'Langue de l’écran',
+    turns: 'À tour de rôle',
+    turnsHint: 'À tour de rôle : français, néerlandais et anglais, vingt secondes chacun.',
     preview: 'Aperçu',
     previewHint: 'Avec les données de maintenant.',
     previewEmpty: 'Complétez les choix ci-dessus pour voir l’aperçu.',
@@ -239,7 +243,7 @@ export const roles = {
     noLog: 'Rien dans le journal.',
     operator: 'Commande du serveur',
     gone: 'compte supprimé',
-    actions: {
+    actions: byKey({
       'kind:user': 'passé en compte personnel',
       'kind:merchant': 'passé en compte commerçant',
       'kind:administration': 'passé en compte administration',
@@ -250,7 +254,7 @@ export const roles = {
       'request:accepted': 'demande acceptée',
       'request:refused': 'demande refusée',
       'password:refused': 'mot de passe refusé',
-    } as Record<string, string>,
+    }),
     opened: (count: number) => `${plural(count, 'compte ouvert', 'comptes ouverts')} dans la journée`,
     by: (name: string, date: string) => `Par ${name}, ${date}`,
   },

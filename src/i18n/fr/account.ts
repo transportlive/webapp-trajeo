@@ -1,3 +1,4 @@
+import { byKey } from '../types';
 import { plural } from './words';
 
 export const account = {
@@ -78,6 +79,8 @@ export const account = {
     stops: 'Arrêts concernés',
     moreLines: (count: number) => `+ ${plural(count, 'ligne', 'lignes')}`,
     source: (names: string) => `Source : ${names || 'le transporteur'}. Texte repris sans modification.`,
+    /** The operator wrote it in this language only. */
+    otherLanguage: byKey({ fr: 'Le transporteur ne publie ce texte qu’en français.', nl: 'Le transporteur ne publie ce texte qu’en néerlandais.', de: 'Le transporteur ne publie ce texte qu’en allemand.', en: 'Le transporteur ne publie ce texte qu’en anglais.' }),
     openSource: (name: string | undefined) => (name ? `Lire sur le site ${name}` : 'Lire sur le site du transporteur'),
     gone: "Cette alerte n’est plus disponible.",
     count: (count: number) => plural(count, 'alerte', 'alertes'),
@@ -105,7 +108,7 @@ export const account = {
       'Ne courez pas, ne traversez pas et ne filmez pas pour un signalement.',
     ] as const,
   },
-  badges: {
+  badges: byKey({
     first_help: ['Premier coup de main', 'Un signalement confirmé'],
     second_voice: ["À deux, c’est sûr", "10 signalements d’autres voyageurs confirmés"],
     seats_left: ['Bonne nouvelle', '10 signalements « places assises » confirmés'],
@@ -115,7 +118,7 @@ export const account = {
     every_network: ['Tour des réseaux', 'Une ligne découverte chez chaque transporteur'],
     terminus: ['Bout de ligne', '10 lignes découvertes'],
     open_hand: ['Données en main', "Fiche « D’où viennent les données » lue"],
-  } as Record<string, [string, string]>,
+  }),
   photos: {
     title: 'Photos de la ligne',
     none: 'Pas encore de photo pour cette ligne.',
@@ -195,6 +198,8 @@ export const account = {
     myPhotos: 'Mes photos',
     data: 'État des réseaux, données ouvertes',
     settings: 'Réglages',
+    language: 'Langue',
+    languageFailed: 'Cette langue n’a pas pu être chargée. Réessayez avec une connexion.',
     zoomButtons: 'Boutons de zoom sur la carte',
     gamification: 'Afficher points et badges',
     theme: "L’apparence claire ou sombre suit votre appareil.",

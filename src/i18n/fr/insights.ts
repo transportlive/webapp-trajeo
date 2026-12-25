@@ -1,4 +1,5 @@
 import { APP_NAME } from '@/config';
+import { byKey } from '../types';
 import { about, plural } from './words';
 
 export const insights = {
@@ -105,6 +106,7 @@ export const insights = {
     filmBack: 'Revenir aux chiffres',
     filmStart: 'Début (HH:MM)',
     filmGo: 'Aller à cette heure',
+    moment: (day: string, time: string) => `${day} à ${time}`,
     filmLimits: (from: string, to: string) => `Choisissez un début entre le ${from} et le ${to}.`,
     filmNote: 'Le film avance par fenêtres de 30 minutes.',
     previousWindow: '30 min avant',
@@ -162,7 +164,7 @@ export const insights = {
     needStop: 'Choisir un arrêt',
     otherRoute: 'Une autre ligne',
     otherStop: 'Un autre arrêt',
-    types: {
+    types: byKey({
       routePunctuality: ['Ponctualité d’une ligne', 'Part de passages à l’heure par jour, à côté de la moyenne du réseau'],
       routeByHour: ['Retard selon l’heure', 'Les heures où une ligne est la plus régulière'],
       stopReliability: ['Fiabilité d’un arrêt', 'Heures réelles comparées à l’horaire'],
@@ -171,7 +173,7 @@ export const insights = {
       crowdingByHour: ['Affluence selon l’heure', 'Ce que les voyageurs ont signalé sur une ligne'],
       disruptions: ['Perturbations', 'Alertes et suppressions sur vos lignes suivies'],
       contributions: ['Mes contributions', 'Vos signalements, vos confirmations et vos points'],
-    } as Record<string, [string, string]>,
+    }),
     missing: {
       routePunctuality: (count: number) => `Trop peu de passages mesurés (${count}). Il en faut au moins 5 : essayez une période plus longue.`,
       reports: (count: number) => `Trop peu de signalements (${count}). Ce bloc se remplit quand des voyageurs indiquent l’affluence.`,
@@ -255,6 +257,8 @@ export const insights = {
     license: 'Licence',
     updated: 'Mis à jour',
     download: 'Télécharger',
+    kilobytes: (count: string) => `${count} ko`,
+    megabytes: (count: string) => `${count} Mo`,
     punctuality: {
       title: (month: string) => `Ponctualité par ligne, arrêt et heure, ${month}`,
       method:
