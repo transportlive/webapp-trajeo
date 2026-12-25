@@ -5,7 +5,7 @@ import { api } from '@/api';
 import { session } from '@/api/session';
 import { ownsBoards, useKind, wrongPassword } from '@/features/accounts/kind';
 import { forgetAccount, renewPassword, signOutHere } from '@/features/account';
-import { push } from '@/features/push';
+import { forgetPush } from '@/features/push';
 import { openInTabs } from '@/features/navigation';
 import { strings } from '@/i18n';
 import { saveTextFile } from '@/lib/saveFile';
@@ -176,7 +176,7 @@ export default function AccountScreen() {
                 void run('delete', async () => {
                   await api.deleteMe(deletePassword);
                   // The server forgot this device with the account.
-                  push.set({ token: null });
+                  forgetPush();
                   await forgetAccount();
                   openInTabs('/following');
                 })

@@ -73,6 +73,7 @@ export const legalPages: LegalPage[] = typeset([
         paragraphs: [
           "Nous conservons votre e-mail, votre mot de passe sous forme hachée, votre pseudonyme, la version des conditions acceptée, vos suivis, vos points et vos photos. Base légale : le contrat qui nous lie.",
           'Si vous les créez, nous conservons aussi vos zones, vos trajets habituels et la composition de votre tableau. Ils peuvent révéler où vous vivez ou travaillez : vous seul les voyez, vous pouvez les supprimer un par un, et ils partent avec le compte.',
+          'Si vous demandez une alerte pour un trajet, le serveur compare son prochain départ à ce que le transporteur annonce. Il garde vos réglages, et chaque alerte pendant 48 heures : le départ, vos deux arrêts et le trajet proposé à la place. Base légale : le service que vous demandez. Cela ne nous dit pas si vous avez voyagé.',
           'Les chiffres du tableau décrivent le réseau. Nous ne notons jamais les véhicules que vous prenez.',
           "Votre date de naissance vérifie l’âge minimum de 13 ans, puis elle est effacée.",
           'À l’inscription et à la connexion, l’app envoie un identifiant aléatoire. Il reconnaît votre appareil, pour ne pas vous bloquer quand quelqu’un d’autre essaie de deviner votre mot de passe.',
@@ -100,8 +101,10 @@ export const legalPages: LegalPage[] = typeset([
       {
         title: 'Notifications',
         paragraphs: [
-          "Elles passent par les services d’Apple ou de Google. Leur texte cite la ligne et le retard, jamais un lieu qui vous est propre.",
-          "Vous pouvez les refuser ou les couper à tout moment dans les réglages de l’appareil.",
+          'Elles sont inactives tant que vous ne les demandez pas. Leur texte cite la ligne, l’heure et le retard, jamais un lieu qui vous est propre, sauf si vous demandez qu’il nomme vos arrêts.',
+          'Dans l’app, elles passent par les services d’Apple ou de Google. Sur le site, elles passent par le service de votre navigateur (Google, Mozilla, Apple ou Microsoft) : le texte est chiffré, ce service ne peut pas le lire. Il sait quand un message part et vers quel navigateur. Nous gardons l’adresse que ce service donne à votre navigateur.',
+          'Nous l’effaçons quand vous vous déconnectez, quand vous arrêtez les notifications, avec votre compte, et au plus tard 30 jours après votre dernière connexion.',
+          'Vous pouvez aussi les couper à tout moment dans les réglages de l’appareil ou du navigateur.',
         ],
       },
       {

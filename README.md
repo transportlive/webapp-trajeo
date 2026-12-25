@@ -54,6 +54,7 @@ npm run android
 - [ ] Versions des conditions et de la licence photo : `src/config.ts` doit porter les mêmes que le serveur, sinon l'inscription est refusée.
 - [ ] Droits sur la mascotte (`assets/brand/mascot-source.webp`), qui sert aussi de logo.
 - [ ] Notifications : identifiants APNs et Firebase, côté serveur et dans le build.
+- [ ] Notifications du site : une clé côté serveur (`WEB_PUSH_PRIVATE_KEY`, voir son README) et rien ici. `public/sw.js` ne fait que les afficher : pas de cache. Sur iPhone, il faut d'abord ajouter le site à l'écran d'accueil.
 - [ ] Photos : elles restent masquées tant que le serveur ne les active pas. Il faut un modérateur ; ses écrans ne sont pas dans cette app.
 
 ## Publier le web
