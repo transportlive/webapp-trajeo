@@ -60,6 +60,7 @@ export default function SignInScreen() {
         onSubmitEditing={() => void submit()}
       />
       {error ? <ErrorNotice error={error} /> : null}
+      <LinkButton label={strings.mail.forgotten} onPress={() => router.push('/account/forgotten')} />
       <View style={{ gap: space.x2 }}>
         <Button label={strings.account.submitSignIn} kind="primary" busy={busy} disabled={!ready} onPress={() => void submit()} />
         <Button label={strings.account.skip} onPress={() => goBack('/')} />

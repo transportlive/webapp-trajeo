@@ -18,3 +18,4 @@ import './panel.mjs';
 import './displays.mjs';
 import './televisions.mjs';
 import './admin.mjs';
+import './mail.mjs';

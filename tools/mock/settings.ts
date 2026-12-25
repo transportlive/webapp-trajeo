@@ -8,6 +8,8 @@ export const V11 = process.env.MOCK_V11 !== '0';
 export const FILM = process.env.MOCK_FILM ?? 'all';
 /** `none` is a server without the traffic layer, `first` its first days. */
 export const TRAFFIC = process.env.MOCK_TRAFFIC ?? 'all';
+/** `none` is a server that sends no e-mail. */
+export const MAIL = process.env.MOCK_MAIL !== 'none';
 export const HISTORY_SECONDS = 30 * 86_400;
 
 export const now = () => Math.floor(Date.now() / 1000);

@@ -25,6 +25,7 @@ import { loadRoutes } from '@/features/network';
 import { finishLeaving, keepPushToken, listenToNotifications } from '@/features/push';
 import { strings } from '@/i18n';
 import { keepInsideApp } from '@/lib/browserHistory';
+import { keepSecretsOut, takeMailSecret } from '@/lib/mailLink';
 import { useStore } from '@/lib/store';
 import { mapCode } from '@/map/library';
 import { fonts, palettes, size } from '@/theme/tokens';
@@ -36,6 +37,8 @@ import { Screen } from '@/ui/Screen';
 import { Notice } from '@/ui/States';
 
 keepInsideApp();
+if (Platform.OS === 'web' && typeof window !== 'undefined') keepSecretsOut();
+takeMailSecret();
 
 const FONTS = {
   SofiaSans_400Regular,
@@ -155,6 +158,9 @@ export default function RootLayout() {
           <Stack.Screen name="progress" options={{ title: strings.progress.title }} />
           <Stack.Screen name="account/sign-in" options={{ title: strings.account.signInTitle }} />
           <Stack.Screen name="account/register" options={{ title: strings.account.registerTitle }} />
+          <Stack.Screen name="account/forgotten" options={{ title: strings.mail.forgottenTitle }} />
+          <Stack.Screen name="account/reset" options={{ title: strings.mail.resetTitle }} />
+          <Stack.Screen name="account/confirm" options={{ title: strings.mail.confirmTitle }} />
           <Stack.Screen name="account/index" options={{ title: strings.account.manageTitle }} />
           <Stack.Screen name="account/kind" options={{ title: strings.kinds.title }} />
           <Stack.Screen name="boards/index" options={{ title: strings.screens.entry }} />

@@ -74,6 +74,7 @@ export const legalPages: LegalPage[] = typeset([
           "Nous conservons votre e-mail, votre mot de passe sous forme hachée, votre pseudonyme, la version des conditions acceptée, vos suivis, vos points et vos photos. Base légale : le contrat qui nous lie.",
           'Si vous les créez, nous conservons aussi vos zones, vos trajets habituels et la composition de votre tableau. Ils peuvent révéler où vous vivez ou travaillez : vous seul les voyez, vous pouvez les supprimer un par un, et ils partent avec le compte.',
           'Les chiffres du tableau décrivent le réseau. Nous ne notons jamais les véhicules que vous prenez.',
+          'Votre adresse reçoit seulement des messages de service : lien pour un mot de passe oublié, confirmation de l’adresse, avis de sécurité, réponse à votre demande, décision sur votre compte. Jamais de publicité, ni image, ni suivi. Un prestataire, Infomaniak, en Suisse, les achemine pour nous. Notre serveur efface un message dès qu’il est parti, ou au plus tard après trois jours, et garde un jour une empreinte de l’adresse pour ne pas remplir votre boîte.',
           "Votre date de naissance vérifie l’âge minimum de 13 ans, puis elle est effacée.",
           'À l’inscription et à la connexion, l’app envoie un identifiant aléatoire. Il reconnaît votre appareil, pour ne pas vous bloquer quand quelqu’un d’autre essaie de deviner votre mot de passe.',
           "Durée : la vie de votre compte. Le lien entre un signalement et votre compte est supprimé après 30 jours.",
@@ -93,7 +94,7 @@ export const legalPages: LegalPage[] = typeset([
         title: 'Gestion des comptes',
         paragraphs: [
           'Un administrateur voit votre e-mail, votre pseudonyme, le type de votre compte, sa date de création et le nombre de vos écrans. Il ne voit ni mot de passe, ni jeton, ni suivi, ni lieu, ni trajet. Les listes masquent votre e-mail ; seule la page de votre compte le montre en entier.',
-          'Il peut changer le type d’un compte, le suspendre ou le supprimer. Chaque action et son motif sont notés dans un journal pendant un an. Vous les trouvez dans l’export de vos données. Base légale : notre intérêt légitime à protéger le service et à contrôler ces accès.',
+          'Il peut changer le type d’un compte, le suspendre ou le supprimer. Chaque action et son motif sont notés dans un journal pendant un an. Vous les trouvez dans l’export de vos données. Quand l’envoi d’e-mails est ouvert, vous recevez aussi un message, avec le motif si votre adresse est confirmée. Base légale : notre intérêt légitime à protéger le service et à contrôler ces accès.',
           'Si votre compte est suspendu, écrivez à contact@trajeo.be pour connaître le motif, recevoir une copie de vos données ou les faire supprimer.',
           'Les statistiques d’utilisation sont des totaux par jour, gardés deux ans, sans lien avec une personne.',
         ],

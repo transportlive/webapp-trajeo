@@ -2,7 +2,10 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { api } from '@/api';
 import { useResource, writeResource } from '@/api/resource';
+import { session } from '@/api/session';
+import { useMailEnabled } from '@/features/config';
 import { strings } from '@/i18n';
+import { useStore } from '@/lib/store';
 import { formatClock, formatDate } from '@/lib/time';
 import type { AdministrationRequest } from '@/models/administrationRequest';
 import { space } from '@/theme/tokens';
@@ -10,6 +13,7 @@ import { Button } from '@/ui/Button';
 import { Field } from '@/ui/Field';
 import { ErrorNotice, Notice, Pending } from '@/ui/States';
 import { Meta, Txt } from '@/ui/Txt';
+import { AddressState } from './AddressState';
 
 const texts = strings.kinds;
 const KEY = 'me/administration-request';
@@ -76,14 +80,21 @@ function State({ request, onAgain }: { request: AdministrationRequest; onAgain: 
 export function AdministrationRequestPart() {
   const own = useResource(KEY, api.administrationRequest, { staleMs: 0 });
   const [again, setAgain] = useState(false);
+  const mailEnabled = useMailEnabled();
+  const user = useStore(session, (state) => state.user);
   const request = own.data?.request;
   const openFrom = own.data?.openFrom ?? null;
   return (
     <View style={styles.part}>
       <Txt>{texts.askIntro}</Txt>
-      <Meta>{texts.noMail}</Meta>
+      <Meta>{mailEnabled ? strings.mail.answerByMail : texts.noMail}</Meta>
       <Pending resource={own} lines={2} />
-      {own.data ? request && !again ? <State request={request} onAgain={() => setAgain(true)} /> : openFrom !== null ? <Notice text={texts.tooNew(`${formatDate(openFrom)}, ${formatClock(openFrom)}`)} /> : <Form onSent={() => setAgain(false)} /> : null}
+      {own.data ? request && !again ? <State request={request} onAgain={() => setAgain(true)} /> : openFrom !== null ? <Notice text={texts.tooNew(`${formatDate(openFrom)}, ${formatClock(openFrom)}`)} /> : mailEnabled && user?.emailVerified === false ? (
+        <>
+          <Notice text={strings.mail.needsProof} />
+          <AddressState user={user} />
+        </>
+      ) : <Form onSent={() => setAgain(false)} /> : null}
     </View>
   );
 }

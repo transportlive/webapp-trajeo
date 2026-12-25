@@ -9,6 +9,7 @@ import { emptyBoards } from './boards.ts';
 import type { OwnBoard } from './displays.ts';
 import type { Answer, Call } from './http.ts';
 import { Failure, jsonOf } from './http.ts';
+import { sendLink } from './recovery.ts';
 import { now } from './settings.ts';
 
 const LEVELS: [string, number][] = [['passenger', 0], ['regular', 40], ['landmark', 150], ['connector', 400], ['lookout', 1000]];
@@ -20,6 +21,8 @@ export interface Account {
   favorites: Map<string, Favorite>;
   /** Tokens of the notifications. */
   devices: Set<string>;
+  /** Ids of the devices that signed in. */
+  knownDevices: Set<string>;
   points: number;
   boards: Boards;
   apiTokens: ApiToken[];
@@ -45,6 +48,18 @@ function openSession(account: Account) {
   accessTokens.set(accessToken, { account, until: now() + 900 });
   refreshTokens.set(refreshToken, account);
   return { accessToken, refreshToken, expiresIn: 900, user: account.user };
+}
+
+export function replacePassword(account: Account, password: string) {
+  account.password = hashPassword(password, account.salt);
+  account.apiTokens.length = 0;
+  endSessions(account);
+  return openSession(account);
+}
+/** Its owner took the address back. */
+export function freeAddress(account: Account) {
+  accounts.delete(account.user.email);
+  account.user.email = '';
 }
 
 export const allAccounts = () => [...accounts.values()];
@@ -94,9 +109,10 @@ export async function accountRoutes(call: Call): Promise<Answer | undefined> {
       if (accounts.has(body.email)) throw new Failure(409, 'email_taken');
       if (body.kind && !['user', 'merchant'].includes(body.kind)) throw new Failure(400, 'bad_request');
       const salt = randomBytes(16);
-      const user: User = { id: randomUUID(), email: body.email, displayName: body.displayName, role: MODERATOR.test(body.email) ? 'moderator' : 'user', kind: ADMIN.test(body.email) ? 'admin' : (body.kind ?? 'user'), createdAt: now(), termsVersion: body.termsVersion, gamification: true };
-      const account: Account = { user, salt, password: hashPassword(body.password, salt), favorites: new Map(), devices: new Set(), points: 0, boards: emptyBoards(), apiTokens: [], suspended: null, screens: [], asked: null };
+      const user: User = { id: randomUUID(), email: body.email, displayName: body.displayName, role: MODERATOR.test(body.email) ? 'moderator' : 'user', kind: ADMIN.test(body.email) ? 'admin' : (body.kind ?? 'user'), createdAt: now(), termsVersion: body.termsVersion, gamification: true, emailVerified: false, language: body.language ?? 'fr' };
+      const account: Account = { user, salt, password: hashPassword(body.password, salt), favorites: new Map(), devices: new Set(), knownDevices: new Set([String(request.headers['x-device-id'])]), points: 0, boards: emptyBoards(), apiTokens: [], suspended: null, screens: [], asked: null };
       accounts.set(body.email, account);
+      sendLink(account, 'address');
       return { status: 201, json: openSession(account) };
     }
     case 'POST /v1/auth/login': {
@@ -127,15 +143,16 @@ export async function accountRoutes(call: Call): Promise<Answer | undefined> {
         if (accounts.has(body.email)) throw new Failure(409, 'email_taken');
         accounts.delete(account.user.email);
         account.user.email = body.email;
+        account.user.emailVerified = false;
+        sendLink(account, 'address');
         accounts.set(body.email, account);
       }
       if (body.displayName !== undefined) account.user.displayName = body.displayName;
       if (body.gamification !== undefined) account.user.gamification = body.gamification;
+      if (body.language !== undefined) account.user.language = body.language;
       if (body.newPassword === undefined) return { json: account.user };
-      account.password = hashPassword(body.newPassword, account.salt);
-      account.apiTokens.length = 0;
-      endSessions(account);
-      return { json: { ...account.user, session: openSession(account) } };
+      const session = replacePassword(account, body.newPassword);
+      return { json: { ...account.user, session } };
     }
     case 'DELETE /v1/me': {
       const account = requireAccount(request);
