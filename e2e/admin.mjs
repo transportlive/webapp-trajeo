@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { API, goTo, newPassword, open, register } from './support.mjs';
+import { API, confirmAddress, goTo, newPassword, open, register } from './support.mjs';
 
 const MISSING = 'Cette page n’existe pas ou n’existe plus.';
 
@@ -8,6 +8,9 @@ test('an administration asks, an admin decides, a watch is made, then the accoun
   const person = await open('/profile');
   const { page } = person;
   await register(page, 'town@example.test', newPassword());
+  await goTo(page, '/account/kind');
+  await page.getByText(/Confirmez d’abord l’adresse/).waitFor();
+  await confirmAddress(page, 'town@example.test');
   await goTo(page, '/account/kind');
   const field = (name) => page.getByLabel(name, { exact: true });
   await field('Organisation').fill('Ville de Test');
