@@ -2,16 +2,15 @@ import { router, useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { api } from '@/api';
-import { session } from '@/api/session';
 import type { Widget } from '@/models/widget';
-import { MAX_WIDGETS, boardView, isUnsupported, moveWidget, useBoard } from '@/features/board';
+import { MAX_WIDGETS, boardView, isSameWidget, isUnsupported, moveWidget, useBoard } from '@/features/board';
 import { WidgetBlock, useWidgetSubject } from '@/features/board/WidgetBlock';
-import { useFilm } from '@/features/film';
+import { ForMembers } from '@/features/board/ForMembers';
 import { strings } from '@/i18n';
 import { useResource } from '@/api/resource';
 import { useStore } from '@/lib/store';
 import { space } from '@/theme/tokens';
-import { Button, ButtonRow, IconButton, LinkButton } from '@/ui/Button';
+import { Button, IconButton, LinkButton } from '@/ui/Button';
 import { MascotNote } from '@/ui/MascotNote';
 import { Divided, Divider, ListRow } from '@/ui/Rows';
 import { Screen } from '@/ui/Screen';
@@ -20,32 +19,7 @@ import { ErrorNotice, Notice, Skeleton } from '@/ui/States';
 import { Meta, Txt } from '@/ui/Txt';
 import { ArrowDown, ArrowUp, X } from '@/ui/icons';
 
-function SignedOut() {
-  const film = useFilm();
-  return (
-    <Screen>
-      <MascotNote>
-        <Txt token="heading">{strings.board.signedOut}</Txt>
-      </MascotNote>
-      <View style={styles.list}>
-        {strings.board.signedOutList.map((text) => (
-          <Divided key={text}>
-            <ListRow title={text} />
-          </Divided>
-        ))}
-      </View>
-      <Txt color="inkSecondary" style={styles.block}>
-        {strings.board.signedOutFree(film !== 'none')}
-      </Txt>
-      <View style={styles.block}>
-        <ButtonRow>
-          <Button label={strings.profile.signIn} onPress={() => router.push('/account/sign-in')} />
-          <Button label={strings.profile.register} onPress={() => router.push('/account/register')} />
-        </ButtonRow>
-      </View>
-    </Screen>
-  );
-}
+const UNDO_MS = 6_000;
 
 function EditRow({ widget, first, last, onMove, onRemove }: {
   widget: Widget;
@@ -70,15 +44,27 @@ function EditRow({ widget, first, last, onMove, onRemove }: {
 }
 
 export default function BoardScreen() {
-  const status = useStore(session, (state) => state.status);
+  return (
+    <ForMembers>
+      <Board />
+    </ForMembers>
+  );
+}
+
+function Board() {
   const period = useStore(boardView, (state) => state.period);
   const board = useBoard();
-  const data = useResource(status === 'signedIn' ? `me/board-data/${period}` : null, (signal) => api.dashboardData(period, signal), { staleMs: 120_000 });
+  const data = useResource(`me/board-data/${period}`, (signal) => api.dashboardData(period, signal), { staleMs: 120_000 });
   const [editing, setEditing] = useState(false);
   /** Shown at once; the server follows. */
   const [draft, setDraft] = useState<Widget[] | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
-  const [undo, setUndo] = useState<{ widgets: Widget[]; title: string } | null>(null);
+  const [undo, setUndo] = useState<{ widget: Widget; index: number; title: string } | null>(null);
+  useEffect(() => {
+    if (!undo) return;
+    const timer = setTimeout(() => setUndo(null), UNDO_MS);
+    return () => clearTimeout(timer);
+  }, [undo]);
 
   const focused = useIsFocused();
   const ids = board.widgets?.map((widget) => widget.id).sort().join();
@@ -88,14 +74,6 @@ export default function BoardScreen() {
     if (focused && ids !== undefined) refresh(false);
   }, [focused, ids, refresh]);
 
-  if (status === 'unknown') {
-    return (
-      <Screen>
-        <Skeleton />
-      </Screen>
-    );
-  }
-  if (status !== 'signedIn') return <SignedOut />;
   if (board.unsupported || isUnsupported(data.error)) {
     return (
       <Screen>
@@ -133,7 +111,8 @@ export default function BoardScreen() {
           text={strings.board.removed(undo.title)}
           action={strings.following.undo}
           onAction={() => {
-            void save(undo.widgets);
+            // Into the list of now: something may have been added since.
+            if (widgets && !widgets.some((widget) => isSameWidget(widget, undo.widget))) void save([...widgets.slice(0, undo.index), undo.widget, ...widgets.slice(undo.index)]);
             setUndo(null);
           }}
         />
@@ -160,7 +139,7 @@ export default function BoardScreen() {
               last={index === widgets.length - 1}
               onMove={(delta) => void save(moveWidget(widgets, widget.id, delta))}
               onRemove={() => {
-                setUndo({ widgets, title: strings.board.types[widget.type]?.[0] ?? widget.type });
+                setUndo({ widget, index, title: strings.board.types[widget.type]?.[0] ?? widget.type });
                 void save(widgets.filter((other) => other.id !== widget.id));
               }}
             />

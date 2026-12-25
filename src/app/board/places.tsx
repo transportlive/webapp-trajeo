@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { Zone } from '@/models/zone';
 import { MAX_COMMUTES, useCommutes, useZones } from '@/features/board';
+import { ForMembers } from '@/features/board/ForMembers';
 import { describeDays } from '@/features/follows';
 import { openInTabs } from '@/features/navigation';
 import { startZone } from '@/features/zone';
@@ -16,8 +17,16 @@ import { ErrorNotice, Notice, Skeleton } from '@/ui/States';
 import { Txt } from '@/ui/Txt';
 import { Trash2 } from '@/ui/icons';
 
-/** Zones and commutes typed in by the user. */
 export default function BoardPlacesScreen() {
+  return (
+    <ForMembers>
+      <BoardPlaces />
+    </ForMembers>
+  );
+}
+
+/** Zones and commutes typed in by the user. */
+function BoardPlaces() {
   const zones = useZones();
   const commutes = useCommutes();
   const [deleting, setDeleting] = useState<Zone | null>(null);

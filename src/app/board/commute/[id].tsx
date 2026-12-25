@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { api } from '@/api';
 import type { Commute } from '@/models/commute';
 import { useCommutes } from '@/features/board';
+import { ForMembers } from '@/features/board/ForMembers';
 import { goBack } from '@/features/navigation';
 import { picked } from '@/features/picker';
 import { groupText } from '@/features/transit/LineFilter';
@@ -29,6 +30,14 @@ const twoDigits = (time: string) => time.trim().replace(/[h.]/, ':').padStart(5,
 const useStation = (id: string | null) => useResourceFor(id, (known) => `stop/${known}`, api.stop, { staleMs: 3_600_000 });
 
 export default function CommuteScreen() {
+  return (
+    <ForMembers>
+      <CommutePage />
+    </ForMembers>
+  );
+}
+
+function CommutePage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { items, error, refresh, save, remove } = useCommutes();
   const known = items?.find((item) => item.id === id);
