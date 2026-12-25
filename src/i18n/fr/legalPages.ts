@@ -91,8 +91,9 @@ export const legalPages: LegalPage[] = typeset([
       {
         title: 'Gestion des comptes',
         paragraphs: [
-          'Un administrateur voit votre e-mail, votre pseudonyme, le type de votre compte, sa date de création et le nombre de vos écrans. Il ne voit ni mot de passe, ni jeton, ni suivi, ni lieu, ni trajet.',
+          'Un administrateur voit votre e-mail, votre pseudonyme, le type de votre compte, sa date de création et le nombre de vos écrans. Il ne voit ni mot de passe, ni jeton, ni suivi, ni lieu, ni trajet. Les listes masquent votre e-mail ; seule la page de votre compte le montre en entier.',
           'Il peut changer le type d’un compte, le suspendre ou le supprimer. Chaque action et son motif sont notés dans un journal pendant un an. Vous les trouvez dans l’export de vos données. Base légale : notre intérêt légitime à protéger le service et à contrôler ces accès.',
+          'Si votre compte est suspendu, écrivez à contact@trajeo.be pour connaître le motif, recevoir une copie de vos données ou les faire supprimer.',
           'Les statistiques d’utilisation sont des totaux par jour, gardés deux ans, sans lien avec une personne.',
         ],
       },

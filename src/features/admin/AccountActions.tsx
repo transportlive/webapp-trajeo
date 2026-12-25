@@ -17,13 +17,14 @@ import { Meta, Txt } from '@/ui/Txt';
 const texts = strings.admin;
 /** There is no word for the last one: an admin is made on the server only. */
 const GIVEN: AccountKind[] = ['user', 'merchant', 'administration'];
-type Task = 'kind' | 'suspend' | 'delete';
+type Task = 'kind' | 'suspend' | 'reactivate' | 'delete';
 
-/** A reason and the password of the admin, for each act that takes something from somebody. */
-function ActForm({ note, danger, ready = true, act, onDone, onCancel, children }: {
+/** The password of the admin for each act, and a reason for those that take something from somebody. */
+function ActForm({ note, danger, ready = true, explained = true, act, onDone, onCancel, children }: {
   note?: string;
   danger?: boolean;
   ready?: boolean;
+  explained?: boolean;
   act: (act: Act) => Promise<void>;
   onDone: () => void;
   onCancel: () => void;
@@ -49,11 +50,11 @@ function ActForm({ note, danger, ready = true, act, onDone, onCancel, children }
     <View style={styles.form}>
       {note ? <Txt>{note}</Txt> : null}
       {children}
-      <Field label={texts.reason} hint={texts.reasonHint} value={reason} onChangeText={setReason} maxLength={500} multiline />
+      {explained ? <Field label={texts.reason} hint={texts.reasonHint} value={reason} onChangeText={setReason} maxLength={500} multiline /> : null}
       <Field label={texts.confirmPassword} value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" />
       {error ? wrongPassword(error) ? <Notice text={strings.account.wrongPassword} tone="danger" /> : <ErrorNotice error={error} /> : null}
       <ButtonRow>
-        <Button label={texts.confirm} kind={danger ? 'danger' : 'primary'} busy={busy} disabled={!ready || !reason.trim() || !password} onPress={() => void run()} />
+        <Button label={texts.confirm} kind={danger ? 'danger' : 'primary'} busy={busy} disabled={!ready || (explained && !reason.trim()) || !password} onPress={() => void run()} />
         <Button label={strings.common.cancel} onPress={onCancel} />
       </ButtonRow>
     </View>
@@ -63,8 +64,6 @@ function ActForm({ note, danger, ready = true, act, onDone, onCancel, children }
 export function AccountActions({ account, onChanged, onDeleted }: { account: AccountSummary; onChanged: (detail: AccountDetail) => void; onDeleted: () => void }) {
   const [task, setTask] = useState<Task | null>(null);
   const [kind, setKind] = useState(account.kind);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<unknown>(null);
   const [done, setDone] = useState(false);
   const finish = () => {
     setTask(null);
@@ -73,32 +72,18 @@ export function AccountActions({ account, onChanged, onDeleted }: { account: Acc
   const open = (next: Task) => {
     setTask(next);
     setDone(false);
-    setError(null);
   };
   const cancel = () => setTask(null);
-  const reactivate = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      onChanged(await api.reactivateAccount(account.id));
-      finish();
-    } catch (caught) {
-      setError(caught);
-    }
-    setBusy(false);
-  };
   const { id } = account;
   if (account.kind === 'admin') return <Meta>{texts.adminHere}</Meta>;
   return (
     <>
       <View accessibilityLiveRegion="polite">{done ? <Notice text={texts.done} tone="ok" /> : null}</View>
-      {error ? <ErrorNotice error={error} /> : null}
       {task === null ? (
         <View style={styles.form}>
-          {account.suspendedAt === null ? null : <Meta>{texts.reactivateNote}</Meta>}
           <ButtonRow>
             <Button label={texts.changeKind} onPress={() => open('kind')} />
-            {account.suspendedAt === null ? <Button label={texts.suspend} onPress={() => open('suspend')} /> : <Button label={texts.reactivate} busy={busy} onPress={() => void reactivate()} />}
+            {account.suspendedAt === null ? <Button label={texts.suspend} onPress={() => open('suspend')} /> : <Button label={texts.reactivate} onPress={() => open('reactivate')} />}
             <Button label={texts.delete} kind="danger" onPress={() => open('delete')} />
           </ButtonRow>
         </View>
@@ -115,6 +100,12 @@ export function AccountActions({ account, onChanged, onDeleted }: { account: Acc
         <>
           <SectionTitle>{texts.suspend}</SectionTitle>
           <ActForm note={texts.suspendNote} danger act={async (act) => onChanged(await api.suspendAccount(id, act))} onDone={finish} onCancel={cancel} />
+        </>
+      ) : null}
+      {task === 'reactivate' ? (
+        <>
+          <SectionTitle>{texts.reactivate}</SectionTitle>
+          <ActForm note={texts.reactivateNote} explained={false} act={async ({ currentPassword }) => onChanged(await api.reactivateAccount(id, currentPassword))} onDone={finish} onCancel={cancel} />
         </>
       ) : null}
       {task === 'delete' ? (

@@ -28,11 +28,11 @@ function Boards({ allowed, watch }: { allowed: boolean; watch: boolean }) {
       <Pending resource={list} lines={3} />
       {items && allowed ? <Txt token="bodyStrong">{items.length ? texts.count(items.length, limit) : texts.none}</Txt> : null}
       {items?.length && !allowed ? <Notice text={texts.paused} /> : null}
-      {items?.map((board) => (
+      {items?.map((board, index) => (
         <Divided key={board.id}>
           <ListRow
             title={board.name}
-            detail={[texts.types[board.content.type], stateOf(board)].join(' · ')}
+            detail={[texts.types[board.content.type], allowed && index >= limit ? texts.tooMany(limit) : stateOf(board)].join(' · ')}
             onPress={() => router.push({ pathname: '/boards/[id]', params: { id: board.id } })}
           />
         </Divided>

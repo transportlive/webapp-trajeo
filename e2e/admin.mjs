@@ -29,6 +29,8 @@ test('an administration asks, an admin decides, a watch is made, then the accoun
   await admin.getByText(/<img src=x/).waitFor();
   assert.equal(await admin.locator('img[src="x"]').count(), 0);
   await admin.getByRole('button', { name: 'Accepter' }).click();
+  await admin.getByLabel('Votre mot de passe', { exact: true }).fill(password);
+  await admin.getByRole('button', { name: 'Accepter la demande' }).click();
   await admin.getByText('Aucune demande ici.').waitFor();
 
   await goTo(page, '/account/kind');
@@ -44,12 +46,13 @@ test('an administration asks, an admin decides, a watch is made, then the accoun
   await goTo(admin, '/admin/statistics');
   await admin.getByText('Nouveaux comptes par jour').waitFor();
   await goTo(admin, '/admin/accounts');
-  await admin.getByRole('button', { name: /town@example\.test/ }).click();
+  await admin.getByRole('button', { name: /to\*\*\*@example\.test/ }).click();
   await admin.getByRole('button', { name: 'Suspendre' }).click();
   await admin.getByLabel('Motif', { exact: true }).fill('Essai');
   await admin.getByLabel('Votre mot de passe', { exact: true }).fill(password);
   await admin.getByRole('button', { name: 'Confirmer' }).click();
   await admin.getByText(/^Suspendu depuis le/).waitFor();
+  await admin.getByText('town@example.test', { exact: true }).waitFor();
   // What an admin asks for goes in no address.
   assert.ok(!boss.requests.some((url) => /example\.test|ville\.test/.test(url)));
   await goTo(admin, '/admin/log');
@@ -58,6 +61,12 @@ test('an administration asks, an admin decides, a watch is made, then the accoun
 
   await goTo(page, '/boards');
   await page.getByRole('button', { name: 'Se connecter' }).waitFor();
+  await goTo(admin, '/admin/accounts');
+  await admin.getByRole('button', { name: /to\*\*\*@example\.test/ }).click();
+  await admin.getByRole('button', { name: 'Réactiver' }).click();
+  await admin.getByLabel('Votre mot de passe', { exact: true }).fill(password);
+  await admin.getByRole('button', { name: 'Confirmer' }).click();
+  await admin.getByRole('button', { name: 'Suspendre' }).waitFor();
   assert.deepEqual([...person.errors, ...boss.errors], []);
   await person.close();
   await boss.close();

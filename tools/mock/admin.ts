@@ -1,6 +1,7 @@
 import type { AccountSummary, LogEntry, UsageStatistics } from '../../src/models/admin.ts';
 import type { AdministrationRequest } from '../../src/models/administrationRequest.ts';
 import type { AccountKind } from '../../src/models/user.ts';
+import { randomUUID } from 'node:crypto';
 import type { Account } from './accounts.ts';
 import { accountByEmail, allAccounts, checkPassword, endSessions, removeAccount, requireAccount } from './accounts.ts';
 import type { Answer, Call } from './http.ts';
@@ -8,6 +9,8 @@ import { Failure, jsonOf, pageOf } from './http.ts';
 import { now } from './settings.ts';
 
 const DAY = 86_400;
+/** On a real server a new account waits for three days; here, only the ones with this address. */
+const TOO_NEW = /^new@/;
 const log: LogEntry[] = [];
 
 const summary = ({ user, suspended, screens }: Account): AccountSummary => ({
@@ -24,6 +27,8 @@ const summary = ({ user, suspended, screens }: Account): AccountSummary => ({
 function write(admin: Account, account: Account, action: string, reason: string) {
   log.unshift({ at: now(), admin: admin.user.id, adminName: admin.user.displayName, account: account.user.id, accountName: account.user.displayName, action, reason });
 }
+/** As in a list: a page of accounts does not give every address. */
+const masked = (email: string) => email.replace(/^(.{0,2})[^@]*/, '$1***');
 const detail = (account: Account) => ({ account: summary(account), log: log.filter((entry) => entry.account === account.user.id) });
 const waiting = () => allAccounts().filter(({ asked }) => asked?.state === 'new').length;
 
@@ -36,7 +41,7 @@ function statistics(count: number): UsageStatistics {
     return {
       date: new Date((now() - (count - 1 - index) * DAY) * 1000).toISOString().slice(0, 10),
       newAccounts: Math.round(3 * wave),
-      activeAccounts: Math.round(20 + 8 * wave),
+      activeAccounts: index === count - 1 ? null : Math.round(20 + 8 * wave),
       requests: Math.round(30_000 + 9_000 * wave),
       errors: index % 9 === 4 ? 2 : 0,
       mostLiveConnections: Math.round(40 + 15 * wave),
@@ -62,16 +67,25 @@ async function ownRequest({ request }: Call): Promise<Answer> {
     account.asked = null;
     return { status: 204 };
   }
+  const openFrom = TOO_NEW.test(user.email) ? user.createdAt + 3 * DAY : null;
   if (request.method === 'PUT') {
+    if (openFrom) throw new Failure(403, 'account_too_new');
     if (account.asked?.state === 'new' || user.kind === 'administration' || user.kind === 'admin') throw new Failure(409, 'request_waiting');
     const { organisation, position, email, reason } = await jsonOf(request);
     if (![organisation, position, reason].every((text) => String(text ?? '').trim()) || !String(email).includes('@')) throw new Failure(400, 'invalid_field');
-    account.asked = { organisation, position, email, reason, createdAt: now(), state: 'new', decidedAt: null, answer: '' };
+    account.asked = { organisation, position, email, reason, requestId: randomUUID(), createdAt: now(), state: 'new', decidedAt: null, answer: '' };
   }
-  return { json: { request: account.asked } };
+  return { json: { request: account.asked, openFrom } };
 }
 
-const asAsked = (account: Account, asked: AdministrationRequest) => ({ ...asked, id: account.user.id, displayName: account.user.displayName, accountEmail: account.user.email });
+const asAsked = (account: Account, asked: AdministrationRequest) => ({ ...asked, id: account.user.id, displayName: account.user.displayName, accountEmail: masked(account.user.email) });
+
+function decide(admin: Account, account: Account, state: 'accepted' | 'refused', answer: string) {
+  if (!account.asked) return;
+  account.asked = { ...account.asked, state, decidedAt: now(), answer };
+  if (state === 'accepted') account.user.kind = 'administration';
+  write(admin, account, `request:${state}`, '');
+}
 
 export async function adminRoutes(call: Call): Promise<Answer | undefined> {
   const { request, key, path, params } = call;
@@ -99,27 +113,36 @@ export async function adminRoutes(call: Call): Promise<Answer | undefined> {
     const { query = '', kind, suspended, cursor } = await jsonOf(request);
     const text = String(query).toLowerCase();
     const found = allAccounts().map(summary).filter((item) => (`${item.email} ${item.displayName}`.toLowerCase().includes(text) || item.id === query) && (!kind || item.kind === kind) && (!suspended || item.suspendedAt !== null));
-    return { json: pageOf(found.reverse(), new URLSearchParams(cursor ? { cursor } : {})) };
+    return { json: pageOf(found.reverse().map((item) => ({ ...item, email: masked(item.email) })), new URLSearchParams(cursor ? { cursor } : {})) };
+  }
+  if (key === 'POST /v1/admin/refusals') {
+    const { requestIds, answer } = await jsonOf(request);
+    if (!String(answer ?? '').trim()) throw new Failure(400, 'invalid_field');
+    const found = allAccounts().filter(({ asked }) => asked?.state === 'new' && requestIds.includes(asked.requestId));
+    for (const one of found) decide(admin, one, 'refused', answer);
+    return { json: { refused: found.length } };
   }
   const account = allAccounts().find(({ user }) => user.id === path[3]);
   if (!account) throw new Failure(404, 'not_found');
   if (path[2] === 'requests') {
-    const { decision, answer = '' } = await jsonOf(request);
+    const body = await jsonOf(request);
+    const { decision, answer = '', requestId } = body;
     if (account.asked?.state !== 'new') throw new Failure(404, 'not_found');
     if (decision === 'refused' && !String(answer).trim()) throw new Failure(400, 'invalid_field');
-    account.asked = { ...account.asked, state: decision, decidedAt: now(), answer };
-    if (decision === 'accepted') account.user.kind = 'administration';
-    write(admin, account, `request:${decision}`, answer);
+    if (account.asked.requestId !== requestId) throw new Failure(409, 'request_changed');
+    if (decision === 'accepted') checkPassword(admin, body);
+    decide(admin, account, decision, answer);
     return { status: 204 };
   }
   if (request.method === 'GET') return { json: detail(account) };
+  const body = await jsonOf(request);
+  checkPassword(admin, body);
+  if (account.user.kind === 'admin' && account !== admin) throw new Failure(403, 'other_admin');
   if (path[4] === 'suspension' && request.method === 'DELETE') {
     account.suspended = null;
     write(admin, account, 'reactivated', '');
     return { json: detail(account) };
   }
-  const body = await jsonOf(request);
-  checkPassword(admin, body);
   if (!String(body.reason ?? '').trim()) throw new Failure(400, 'invalid_field');
   if (account.user.kind === 'admin' && allAccounts().filter(({ user }) => user.kind === 'admin').length === 1) throw new Failure(409, 'last_admin');
   if (path[4] === 'kind') {

@@ -55,8 +55,6 @@ function Statistics() {
   const [days, setDays] = useState(30);
   const usage = useResource(`me/admin/statistics/${days}`, (signal) => api.usageStatistics(days, signal), { staleMs: 0, pollMs: 60_000 });
   const list = usage.data?.days ?? [];
-  const marks = list.map(({ date }) => ({ label: formatIsoDay(date) }));
-  const ticks = list.length > 1 ? [marks[0].label, marks[marks.length - 1].label] : marks.map(({ label }) => label);
   return (
     <>
       <Meta>{texts.totalsOnly}</Meta>
@@ -67,9 +65,15 @@ function Statistics() {
           <View style={styles.period}>
             <Segmented label={texts.period} value={days} options={PERIODS.map((value) => ({ value, label: texts.days(value) }))} onChange={setDays} />
           </View>
-          {CHARTS.map((name) => (
-            <Chart key={name} title={texts.charts[name]} kind="bars" marks={marks} series={[{ name: texts.count, values: list.map((day) => day[name]) }]} format={count} scale={scale} head={texts.day} ticks={ticks} />
-          ))}
+          {CHARTS.map((name) => {
+            // Today has no count of active accounts yet.
+            const shown = list.filter((day) => day[name] !== null);
+            const marks = shown.map(({ date }) => ({ label: formatIsoDay(date) }));
+            const ticks = marks.length > 1 ? [marks[0].label, marks[marks.length - 1].label] : marks.map(({ label }) => label);
+            return marks.length ? (
+              <Chart key={name} title={texts.charts[name]} kind="bars" marks={marks} series={[{ name: texts.count, values: shown.map((day) => day[name]) }]} format={count} scale={scale} head={texts.day} ticks={ticks} />
+            ) : null;
+          })}
           <Meta>{texts.sampled}</Meta>
         </>
       ) : null}

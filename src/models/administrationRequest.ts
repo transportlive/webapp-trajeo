@@ -18,12 +18,17 @@ export interface AdministrationRequest extends AdministrationForm {
 
 export interface OwnAdministrationRequest {
   request: AdministrationRequest | null;
+  /** When the account is old enough to ask; null when it is. */
+  openFrom?: number | null;
 }
 
 /** For an admin. `id` is the one of the account. */
 export interface AskedRequest extends AdministrationRequest {
   id: string;
+  /** Another one for each request that a person sends. */
+  requestId: string;
   displayName: string;
+  /** Masked. */
   accountEmail: string;
 }
 

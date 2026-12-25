@@ -3,6 +3,7 @@ import type { AccountKind } from './user';
 /** All that an admin sees of an account. */
 export interface AccountSummary {
   id: string;
+  /** Masked in a list, whole on the page of the account. */
   email: string;
   displayName: string;
   kind: AccountKind;
@@ -22,11 +23,13 @@ export interface LogEntry {
   at: number;
   /** Id of an account, or `operator` for a command of the server. */
   admin: string;
-  /** Null when the account is gone. */
+  /** The one of that day. */
   adminName: string | null;
+  /** Empty for a line about no account. */
   account: string;
+  /** Null when the account is gone. */
   accountName: string | null;
-  /** `kind:merchant`, `suspended`, `reactivated`, `deleted`, `request:accepted`, … */
+  /** `kind:merchant`, `suspended`, `reactivated`, `deleted`, `request:accepted`, `opened:12`, … */
   action: string;
   reason: string;
 }
@@ -45,7 +48,8 @@ export interface UsageDay {
   /** YYYY-MM-DD. */
   date: string;
   newAccounts: number;
-  activeAccounts: number;
+  /** Null today: only whole days are counted. */
+  activeAccounts: number | null;
   requests: number;
   errors: number;
   mostLiveConnections: number;

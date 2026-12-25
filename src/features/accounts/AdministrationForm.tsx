@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { api } from '@/api';
 import { useResource, writeResource } from '@/api/resource';
 import { strings } from '@/i18n';
-import { formatDate } from '@/lib/time';
+import { formatClock, formatDate } from '@/lib/time';
 import type { AdministrationRequest } from '@/models/administrationRequest';
 import { space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
@@ -77,12 +77,13 @@ export function AdministrationRequestPart() {
   const own = useResource(KEY, api.administrationRequest, { staleMs: 0 });
   const [again, setAgain] = useState(false);
   const request = own.data?.request;
+  const openFrom = own.data?.openFrom ?? null;
   return (
     <View style={styles.part}>
       <Txt>{texts.askIntro}</Txt>
       <Meta>{texts.noMail}</Meta>
       <Pending resource={own} lines={2} />
-      {own.data ? request && !again ? <State request={request} onAgain={() => setAgain(true)} /> : <Form onSent={() => setAgain(false)} /> : null}
+      {own.data ? request && !again ? <State request={request} onAgain={() => setAgain(true)} /> : openFrom !== null ? <Notice text={texts.tooNew(`${formatDate(openFrom)}, ${formatClock(openFrom)}`)} /> : <Form onSent={() => setAgain(false)} /> : null}
     </View>
   );
 }

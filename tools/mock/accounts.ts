@@ -26,7 +26,7 @@ export interface Account {
   /** Since when, or null. */
   suspended: number | null;
   screens: OwnBoard[];
-  asked: AdministrationRequest | null;
+  asked: (AdministrationRequest & { requestId: string }) | null;
 }
 /** On a real server the owner names them with a command. */
 const MODERATOR = /^moderator@/;
