@@ -213,7 +213,7 @@ test('the tab of the browser has the name of the page', async () => {
   const { items: alerts } = await json('/v1/alerts?limit=1');
   const { page, close } = await open('/', nearNamur);
   await page.getByRole('tab', { name: 'Trajet' }).waitFor();
-  assert.match(await page.title(), /^Trajeo/);
+  assert.match(await page.title(), /\| Trajeo$/);
   const expected = [
     [`/stop/${enc(stops[0].id)}`, stops[0].name],
     [`/line/${enc(route.id)}`, `Ligne ${route.shortName}`],
@@ -233,7 +233,7 @@ test('the tab of the browser has the name of the page', async () => {
     assert.match(await page.title(), / · Trajeo$/, path);
   }
   await goTo(page, '/');
-  await until(async () => /^Trajeo/.test(await page.title()), 'the name of the app again');
+  await until(async () => /\| Trajeo$/.test(await page.title()), 'the name of the app again');
   await close();
 });
 

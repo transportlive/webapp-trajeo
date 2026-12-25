@@ -21,6 +21,7 @@
     "worker": "node tools/copy-map-worker.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
+    "texts": "jest tests/languages.test.ts",
     "test": "jest",
     "e2e": "node --test e2e/run.mjs",
     "e2e:image": "node e2e/image.mjs",

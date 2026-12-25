@@ -50,7 +50,7 @@ npm run android
 - [ ] **Identifiants des stores, à confirmer avant le premier build : ils ne changent plus jamais ensuite.** `iosBundleIdentifier` et `androidPackage` dans `identity.json` valent `be.trajeo.app`.
 - [ ] Nom : `identity.json`, et `public/manifest.webmanifest` (un test vérifie qu'ils concordent). Vérifier qu'il est libre comme marque.
 - [ ] Éditeur : toutes les variables `EXPO_PUBLIC_PUBLISHER_*`. Une page légale affiche « À compléter » pour chaque champ obligatoire vide.
-- [ ] Textes légaux (`src/i18n/fr/legalPages.ts`) : ce sont des projets, à faire valider par un juriste.
+- [ ] Textes légaux (`src/i18n/fr/legalPages.ts`, et leurs traductions dans `nl` et `en`) : ce sont des projets, à faire valider par un juriste. En attendant, les traductions disent que la version française prévaut.
 - [ ] Versions des conditions et de la licence photo : `src/config.ts` doit porter les mêmes que le serveur, sinon l'inscription est refusée.
 - [ ] Droits sur la mascotte (`assets/brand/mascot-source.webp`), qui sert aussi de logo.
 - [ ] Notifications : identifiants APNs et Firebase, côté serveur et dans le build.
@@ -160,7 +160,7 @@ docker build -t trajeo-web . && npm run e2e:image -- trajeo-web
 | `src/api` | Client HTTP, session, puis un fichier de requêtes par module du serveur |
 | `src/features` | Logique des écrans. `transit` : les signes et les rangées des lignes, partagés par les écrans |
 | `src/lib` | Outils sans état ni affichage : temps, géométrie, graphiques, stockage |
-| `src/i18n` | Tous les textes |
+| `src/i18n` | Tous les textes : `fr` fait foi, `nl` et `en` ont les mêmes clés (voir « Langues ») |
 | `src/theme`, `src/ui` | Couleurs, tailles et composants |
 | `tools` | API de développement, icônes, pictogrammes de la carte |
 
@@ -169,3 +169,21 @@ Aucun transporteur n'est écrit dans l'app : noms, couleurs, moyens de transport
 `npm run icons` régénère toutes les icônes à partir de la mascotte. Le personnage est recadré et réduit, jamais redessiné.
 
 `npm run vehicles` découpe les dessins de bus, tram, métro et train dans `assets/brand/vehicles-source.webp` (le damier de l'image source est retiré). Origine et droits de cette image : à confirmer avant publication, comme pour la mascotte.
+
+## Langues
+
+L'app est en français, en néerlandais (Belgique) et en anglais. Elle suit le choix de la personne, sinon l'appareil, sinon le français.
+
+Ajouter un texte :
+
+1. Écrivez-le dans `src/i18n/fr/…`.
+2. `npm run typecheck` et `npm run texts` donnent la liste des clés qui manquent en `nl` et en `en`, avec la phrase française.
+3. Écrivez les deux traductions au même endroit dans `src/i18n/nl/…` et `src/i18n/en/…`. La vérification des types échoue tant qu'il en manque une.
+
+À savoir :
+
+- `strings` change avec la langue. Lisez-le au moment d'afficher : `const TITLES = { a: strings.a }` en tête de fichier garderait la première langue. Un test le refuse.
+- Les noms d'arrêts, de destinations et de lignes passent par `placeName(name)` à l'affichage. On garde et on envoie toujours le nom d'origine.
+- Dates, heures, nombres et prix viennent de `src/i18n/formats.ts` et de `src/lib` : jamais de `'fr-BE'` écrit à la main.
+- Un texte d'un transporteur dont la langue est connue la porte avec `spokenIn(language)`, pour les lecteurs d'écran.
+- La page d'accueil lue par les moteurs de recherche est dans `deploy/image/home/`, une fois par langue.

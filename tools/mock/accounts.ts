@@ -11,6 +11,8 @@ import type { Answer, Call } from './http.ts';
 import { Failure, jsonOf } from './http.ts';
 import { now } from './settings.ts';
 
+const LANGUAGES = new Set(['fr', 'nl', 'en']);
+
 const LEVELS: [string, number][] = [['passenger', 0], ['regular', 40], ['landmark', 150], ['connector', 400], ['lookout', 1000]];
 
 export interface Account {
@@ -94,7 +96,7 @@ export async function accountRoutes(call: Call): Promise<Answer | undefined> {
       if (accounts.has(body.email)) throw new Failure(409, 'email_taken');
       if (body.kind && !['user', 'merchant'].includes(body.kind)) throw new Failure(400, 'bad_request');
       const salt = randomBytes(16);
-      const user: User = { id: randomUUID(), email: body.email, displayName: body.displayName, role: MODERATOR.test(body.email) ? 'moderator' : 'user', kind: ADMIN.test(body.email) ? 'admin' : (body.kind ?? 'user'), createdAt: now(), termsVersion: body.termsVersion, gamification: true };
+      const user: User = { id: randomUUID(), email: body.email, displayName: body.displayName, role: MODERATOR.test(body.email) ? 'moderator' : 'user', kind: ADMIN.test(body.email) ? 'admin' : (body.kind ?? 'user'), createdAt: now(), termsVersion: body.termsVersion, gamification: true, language: LANGUAGES.has(body.language) ? body.language : 'fr' };
       const account: Account = { user, salt, password: hashPassword(body.password, salt), favorites: new Map(), devices: new Set(), points: 0, boards: emptyBoards(), apiTokens: [], suspended: null, screens: [], asked: null };
       accounts.set(body.email, account);
       return { status: 201, json: openSession(account) };
@@ -130,6 +132,10 @@ export async function accountRoutes(call: Call): Promise<Answer | undefined> {
         accounts.set(body.email, account);
       }
       if (body.displayName !== undefined) account.user.displayName = body.displayName;
+      if (body.language !== undefined) {
+        if (!LANGUAGES.has(body.language)) throw new Failure(400, 'bad_request');
+        account.user.language = body.language;
+      }
       if (body.gamification !== undefined) account.user.gamification = body.gamification;
       if (body.newPassword === undefined) return { json: account.user };
       account.password = hashPassword(body.newPassword, account.salt);

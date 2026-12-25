@@ -1,5 +1,6 @@
 import type { Departure } from '../../src/models/departure.ts';
-import { alerts } from './alerts.ts';
+import { alertIn, alerts } from './alerts.ts';
+import { namesIn } from './translations.ts';
 import type { Stop } from '../../src/models/stop.ts';
 import type { Filter } from './filter.ts';
 import type { Answer, Call } from './http.ts';
@@ -58,6 +59,7 @@ export function departuresOf(stopId: string, limit: number): Departure[] {
 export async function networkRoutes(call: Call): Promise<Answer | undefined> {
   const { request, key, params } = call;
   const [, resource, id, action] = call.path;
+  const language = params.get('lang') ?? 'fr';
   switch (key) {
     case 'GET /v1/config':
       return {
@@ -114,6 +116,8 @@ export async function networkRoutes(call: Call): Promise<Answer | undefined> {
         },
       };
     }
+    case 'GET /v1/names':
+      return { json: { language, names: namesIn(language) }, etag: `"${version}-names-${language}"` };
     case 'GET /v1/alerts': {
       const state = params.get('state') ?? 'active';
       const [routeId, stopId] = [params.get('routeId'), params.get('stopId')];
@@ -121,7 +125,7 @@ export async function networkRoutes(call: Call): Promise<Answer | undefined> {
       const items = alerts.filter(
         (alert) => (!wanted || wanted.has(alert.carrierId!)) && (state === 'all' || alert.active === (state === 'active')) && (!routeId || alert.routeIds.includes(routeId)) && (!stopId || alert.stopIds.some((item) => platformIdsOf(stopId).includes(item))),
       );
-      return { json: { feedTime: feedTime(), ...pageOf(items, params) } };
+      return { json: { feedTime: feedTime(), ...pageOf(items.map((alert) => alertIn(alert, language)), params) } };
     }
     case 'GET /v1/disruptions': {
       const wanted = (params.get('routes') ?? '').split(',').filter(Boolean);
@@ -149,7 +153,7 @@ export async function networkRoutes(call: Call): Promise<Answer | undefined> {
   if (resource === 'alerts' && request.method === 'GET') {
     const alert = alerts.find((item) => item.id === id);
     if (!alert) throw new Failure(404, 'not_found');
-    return { json: alert };
+    return { json: alertIn(alert, language) };
   }
   if (resource === 'vehicles' && request.method === 'GET') return { json: vehicleDetail(Number(id)) };
   if (resource === 'routes' && request.method === 'GET') {
@@ -165,7 +169,7 @@ export async function networkRoutes(call: Call): Promise<Answer | undefined> {
           shape: pattern.shape,
           stops: pattern.stops.map((stop, sequence) => ({ ...platforms.get(stop.id)!, sequence })),
         })),
-        alerts: alerts.filter((alert) => alert.active && alert.routeIds.includes(id)),
+        alerts: alerts.filter((alert) => alert.active && alert.routeIds.includes(id)).map((alert) => alertIn(alert, language)),
         liveVehicles: vehiclesAt(now(), null, new Set([id])).length,
       },
     };
@@ -182,7 +186,7 @@ export async function networkRoutes(call: Call): Promise<Answer | undefined> {
         stop,
         platforms: stop.kind === 'station' ? ids.map((item) => platforms.get(item)) : [],
         routes: [...serving].map((item) => routeById.get(item)),
-        alerts: alerts.filter((alert) => alert.active && alert.stopIds.some((item) => ids.includes(item))),
+        alerts: alerts.filter((alert) => alert.active && alert.stopIds.some((item) => ids.includes(item))).map((alert) => alertIn(alert, language)),
       },
     };
   }

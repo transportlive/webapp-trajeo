@@ -3,7 +3,7 @@ import { distanceMeters } from '../../src/lib/geo.ts';
 import type { Board, BoardContent, BoardData } from '../../src/models/board.ts';
 import type { Account } from './accounts.ts';
 import { accountByLink, requireAccount } from './accounts.ts';
-import { alerts } from './alerts.ts';
+import { alertIn, alerts } from './alerts.ts';
 import { SILENT, carriers } from './carriers.ts';
 import { platformIdsOf, platforms, routeById, stopById } from './data.ts';
 import type { Answer, Call } from './http.ts';
@@ -89,7 +89,12 @@ export function dataOf(content: BoardContent): BoardData {
     }
     if (widget === 'alerts') {
       const active = alerts.filter((alert) => alert.active && alert.routeIds.some(wants));
-      const items = active.slice(0, 8).map(({ id, carrierId, header, routeIds }) => ({ id, carrierId: carrierId!, header, routeIds }));
+      const items = active.slice(0, 8).map((alert) => {
+        const inOne = (code: string) => alertIn(alert, code);
+        const { id, carrierId, header, language, routeIds } = inOne(content.language === 'turns' ? 'fr' : (content.language ?? 'fr'));
+        const headers = content.language === 'turns' ? { fr: header, nl: inOne('nl').header, en: inOne('en').header } : undefined;
+        return { id, carrierId: carrierId!, header, language, headers, routeIds };
+      });
       items.forEach((item) => item.routeIds.forEach((id) => named.add(id)));
       data.alerts = { count: active.length, items };
     }
@@ -112,7 +117,7 @@ export async function displayRoutes({ request, key, path }: Call): Promise<Answe
     found.board.link!.on = true;
     found.board.link!.lastUsedDate = new Date().toISOString().slice(0, 10);
     const { name, content } = found.board;
-    return { json: { name, theme: content.theme, data: dataOf(content) } };
+    return { json: { name, theme: content.theme, language: content.language ?? 'fr', data: dataOf(content) } };
   }
   if (path[1] !== 'me' || path[2] !== 'boards') return undefined;
   const account = requireAccount(request);

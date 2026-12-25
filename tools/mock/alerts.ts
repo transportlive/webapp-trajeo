@@ -2,6 +2,19 @@ import type { Alert } from '../../src/models/alert.ts';
 import { now } from './settings.ts';
 import { patterns, platforms, routeById } from './data.ts';
 
+/** Some are written in one language only, as those of a real operator. The answer says which one it is. */
+export function alertIn(alert: Alert, wanted: string): Alert {
+  const stop = /arrêt (.+) non desservi/.exec(alert.header)?.[1];
+  const words: Record<string, [string, string]> = stop
+    ? {
+        nl: [`Werken: halte ${stop} niet bediend`, `Voorbeeld voor de ontwikkeling.\nTijdens de werken gebruikt u de volgende halte in plaats van ${stop}.`],
+        en: [`Works: stop ${stop} not served`, `Development example.\nDuring the works, use the next stop instead of ${stop}.`],
+      }
+    : {};
+  const [header, description] = words[wanted] ?? [alert.header, alert.description];
+  return { ...alert, header, description, language: words[wanted] ? wanted : 'fr' };
+}
+
 export const alerts: Alert[] = patterns.flatMap((pattern, i) => {
   if (i % 2) return [];
   const day = Math.floor(now() / 86_400) * 86_400;
