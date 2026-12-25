@@ -15,8 +15,8 @@ export function usePageTitle(title: string | null | undefined) {
   }, [navigation, pathname, title]);
 }
 
-/** As the page of the server named it, before anything changed it. */
-const HOME = (typeof document !== 'undefined' && document.title) || APP_NAME;
+/** As the server named its first page, before anything changed it. A shared stop comes with its own name. */
+const HOME = (typeof document !== 'undefined' && window.location.pathname === '/' && document.title) || APP_NAME;
 
 /** expo-router leaves the title of the document alone: this gives it the name of the page. */
 export function PageTitle() {

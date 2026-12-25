@@ -118,6 +118,13 @@ s|<div id=\"root\">|&<!-- intro -->|
   { print }' >"$out/home.html"
 [ "$(grep -c '<title>' "$out/home.html")" = 1 ] && grep -q '<h1>' "$out/home.html" && grep -q 'name="description"' "$out/home.html"
 
+# The page of a stop. The first block is what stays when the API has no name for it; see preview.conf.
+sed -e "/<meta name=\"description\"/{
+i <!--# block name=\"plain\" -->
+a <title>$app</title><!--# endblock --><!--# include virtual=\"/preview\" stub=\"plain\" -->
+}" -e '/<title>/d' "$out/index.html" >"$out/stop.html"
+[ "$(grep -c '<title>' "$out/stop.html")" = 1 ] && grep -q '^<!--# block name="plain" -->$' "$out/stop.html"
+
 # Name servers of this machine: the address of the API is looked up while running. An IPv6 one needs brackets.
 servers=$(awk '$1 == "nameserver" { sub(/%.*/, "", $2); print index($2, ":") ? "[" $2 "]" : $2 }' /etc/resolv.conf | tr '\n' ' ')
 cat >"$out/site.conf" <<END
