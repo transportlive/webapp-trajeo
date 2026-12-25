@@ -10,8 +10,9 @@ import { ModeSummary } from '@/features/ModeSummary';
 import { EMPTY_SCENE, collection, focusMap, lineFeature, stopFeature, useMapScene } from '@/features/mapScene';
 import { network } from '@/features/network';
 import { trip } from '@/features/trip';
-import { TIGHT_TRANSFER_SECONDS } from '@/features/TripResults';
+import { TIGHT_TRANSFER_SECONDS, departureText } from '@/features/TripResults';
 import { strings } from '@/i18n';
+import { useServiceNow } from '@/lib/clock';
 import { bboxOf, courseOf } from '@/lib/geo';
 import { platformText } from '@/lib/network';
 import { useStore } from '@/lib/store';
@@ -35,6 +36,7 @@ const legPoints = (leg: PlanLeg): [number, number][] =>
 
 export default function ItineraryPage() {
   const palette = usePalette();
+  const now = useServiceNow(15_000);
   const scheme = useScheme();
   const known = useCarriers();
   const itinerary = useStore(trip, (state) => state.selected);
@@ -88,6 +90,7 @@ export default function ItineraryPage() {
         <SheetHeader title={`${formatClock(itinerary.departure)} – ${formatClock(itinerary.arrival)}`}>
           <Txt token="meta">
             {[
+              departureText(itinerary.departure, now),
               formatDuration(itinerary.arrival - itinerary.departure),
               itinerary.transfers === 0 ? strings.trip.direct : strings.trip.transfers(itinerary.transfers),
             ].join(' · ')}

@@ -15,6 +15,8 @@ export const trip = createStore({
   to: null as TripPlace | null,
   when: { mode: 'now' } as TripWhen,
   result: null as PlanResult | null,
+  /** What `result` answers, places aside. */
+  criteria: '',
   selected: null as Itinerary | null,
 });
 
