@@ -72,6 +72,39 @@ describe('VehicleTracks', () => {
     expect(headingAlong(track.along!.path, track.along!.at)).toBeCloseTo(0, 0);
   });
 
+  it('stays on the street at the end of a slide, and not on the raw fix beside it', () => {
+    const tracks = new VehicleTracks();
+    tracks.addStreets(0, [[[5, 50], [5.01, 50]]], new Set([0]));
+    tracks.apply(frame([record({ bearing: 90, lat: 50.0002 })], 'snapshot'), 0, true);
+    const track = tracks.tracks.get(1)!;
+    expect(track.lat).toBeCloseTo(50, 6);
+    tracks.apply(frame([record({ bearing: 90, lat: 50.0002, lon: 5.003, positionTime: 1010 })]), 1000, true);
+    tracks.sample(60_000);
+    expect([track.moving, track.lat, track.lon]).toEqual([false, expect.closeTo(50, 6), expect.closeTo(5.003, 5)]);
+  });
+
+  it('goes back to the street when its way comes during a slide', () => {
+    const { tracks } = moving();
+    tracks.addStreets(0, [[[5, 50], [5.001, 50.001], [5, 50.002]]], new Set([0]));
+    tracks.sample(6500);
+    expect(tracks.tracks.get(1)!.lon).toBeCloseTo(5.001, 4);
+  });
+
+  it('takes the variant that is the nearest, not the first one', () => {
+    const tracks = new VehicleTracks();
+    tracks.addStreets(0, [[[5, 50.0003], [5.01, 50.0003]], [[5, 50], [5.01, 50]]], new Set([0]));
+    tracks.apply(frame([record({ bearing: 90 })], 'snapshot'), 0, true);
+    expect(tracks.tracks.get(1)!.lat).toBeCloseTo(50, 6);
+  });
+
+  it('jumps rather than cross the houses when it leaves every known way', () => {
+    const tracks = new VehicleTracks();
+    tracks.addStreets(0, [[[5, 50], [5.01, 50]]], new Set([0]));
+    tracks.apply(frame([record({ bearing: 90 })], 'snapshot'), 0, true);
+    tracks.apply(frame([record({ lat: 50.003, positionTime: 1010 })]), 1000, true);
+    expect([tracks.tracks.get(1)!.moving, tracks.tracks.get(1)!.lat]).toEqual([false, 50.003]);
+  });
+
   it('places a vehicle that already stands on a shape learnt later', () => {
     const tracks = new VehicleTracks();
     tracks.apply(frame([record({ bearing: 270 })], 'snapshot'), 0, true);

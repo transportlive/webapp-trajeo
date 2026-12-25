@@ -8,9 +8,9 @@ import { mapDriver } from '@/features/mapDriver';
 import { EMPTY_SCENE, scene } from '@/features/mapScene';
 import { network } from '@/features/network';
 import { preferences } from '@/features/preferences';
-import { view3d } from '@/features/view3d';
 import { NO_FILTER } from '@/lib/networkFilter';
 import type { LiveFrame, VehicleRecord } from '@/live/frame';
+import type { VehicleTracks } from '@/live/tracks';
 import { LiveMap } from '@/map/LiveMap';
 import type { LiveMapHandle, LiveMapProps } from '@/map/types';
 import { EMPTY_COLLECTION } from '@/map/types';
@@ -97,51 +97,44 @@ describe('LiveMap', () => {
   });
 });
 
-describe('streets of the 3D view', () => {
-  const camera = { bbox: [4, 50, 5, 51], center: { lat: 50.5, lon: 4.5 }, zoom: 17, bearing: 0, pitch: 60, height: 800, anchor: { x: 200, y: 400 } } as const;
-  const map = { setVehicles: jest.fn(), setVehicles3D: jest.fn(), camera: () => camera, moveTo: jest.fn(), jumpTo: jest.fn() } as unknown as LiveMapHandle;
-  const three = {
-    LiveScene: class { build = () => EMPTY_COLLECTION; },
-    UpdatePacer: class { interval = (base: number) => base; frame = () => {}; },
-    shows3D: () => true,
-  } as never;
-  let detail: jest.SpyInstance;
-  const asked = () => detail.mock.calls.map(([id]) => id);
+describe('streets of the lines in sight', () => {
+  const map = { setVehicles: jest.fn(), setVehicles3D: jest.fn(), camera: () => null, moveTo: jest.fn(), jumpTo: jest.fn() } as unknown as LiveMapHandle;
+  const { live } = mapDriver as unknown as { live: VehicleTracks };
+  let shapes: jest.SpyInstance;
+  const asked = () => shapes.mock.calls.map(([ids]) => ids);
 
   beforeEach(() => {
     jest.useFakeTimers();
     global.WebSocket = class { close() {} } as never;
-    detail = jest.spyOn(api, 'route').mockResolvedValue({ directions: [] } as never);
+    shapes = jest.spyOn(api, 'shapes').mockResolvedValue({ items: [] });
+    live.apply(frame([vehicle(5, 5)]), 0, true);
     mapDriver.attach(map);
-    mapDriver.setView([4, 50, 5, 51], 17);
+    mapDriver.setView([4, 50, 5, 51], 15);
     mapDriver.setVisible(true);
+    // Drops the wait that an earlier test began on the real clock.
+    mapDriver.showPast(null, false);
   });
   afterEach(() => {
-    view3d.set({ three: null });
     mapDriver.showPast(null, false);
     mapDriver.setVisible(false);
     mapDriver.attach(null);
+    live.clear();
+    live.forgetStreets();
   });
 
-  it('are asked again at the next visit, thirty lines at most each time', async () => {
-    mapDriver.showPast(frame(routes.map(({ index }) => vehicle(index, index))));
-    view3d.set({ three });
-    await jest.advanceTimersByTimeAsync(20_000);
-    expect(asked()).toHaveLength(30);
-    view3d.set({ three: null });
-    await jest.advanceTimersByTimeAsync(1_000);
-    view3d.set({ three });
-    await jest.advanceTimersByTimeAsync(20_000);
-    expect(asked()).toHaveLength(60);
+  it('are asked in the flat view too, once', async () => {
+    await jest.advanceTimersByTimeAsync(30_000);
+    expect(asked()).toEqual([['r5']]);
   });
 
-  it('are asked again after a failure, but not at each image', async () => {
-    detail.mockRejectedValueOnce(new Error('cut'));
+  it('are not asked for a recording, and asked again when the routes change their numbers', async () => {
     mapDriver.showPast(frame([vehicle(5, 5)]));
-    view3d.set({ three });
-    await jest.advanceTimersByTimeAsync(5_000);
-    expect(asked()).toEqual(['r5']);
-    await jest.advanceTimersByTimeAsync(60_000);
-    expect(asked()).toEqual(['r5', 'r5']);
+    await jest.advanceTimersByTimeAsync(30_000);
+    expect(asked()).toEqual([]);
+    mapDriver.showPast(null, false);
+    await jest.advanceTimersByTimeAsync(30_000);
+    network.set({ items: routes, byId: new Map(), at: (index) => routes[index + 1] });
+    await jest.advanceTimersByTimeAsync(30_000);
+    expect(asked()).toEqual([['r5'], ['r6']]);
   });
 });

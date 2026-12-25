@@ -51,7 +51,7 @@ test('a journey is found by its link, shared again and printed', async () => {
   other.page.on('request', (request) => (searches += Number(request.url().endsWith('/v1/plan') && request.method() === 'POST')));
   // The search is ready with the same places.
   await other.page.getByRole('tab', { name: 'Trajet' }).click();
-  await other.page.getByText('Namur gare').first().waitFor();
+  await other.page.locator(':visible', { hasText: 'Namur gare' }).first().waitFor();
   await other.page.getByRole('tab', { name: 'Carte' }).click();
   await other.page.getByRole('button', { name: 'Partager ce trajet' }).waitFor();
   assert.equal(searches, 0);

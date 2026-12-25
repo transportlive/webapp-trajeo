@@ -131,28 +131,40 @@ export interface Projection {
   offset: number;
 }
 
+/** Read for every vehicle at every fix: no object and no square root until the end. */
 export function projectOnPath(path: ShapePath, lat: number, lon: number): Projection {
   const k = Math.cos(lat * RAD);
-  const metersPerDegree = RAD * EARTH_RADIUS_M;
-  let best: Projection = { along: 0, offset: Infinity };
-  for (let i = 1; i < path.points.length; i++) {
-    const [lonA, latA] = path.points[i - 1];
-    const [lonB, latB] = path.points[i];
-    const ax = (lonA - lon) * k;
-    const ay = latA - lat;
-    const dx = (lonB - lonA) * k;
-    const dy = latB - latA;
+  const { points, cumulative } = path;
+  let nearestSq = Infinity;
+  let nearest = 1;
+  let nearestRatio = 0;
+  let bx = (points[0][0] - lon) * k;
+  let by = points[0][1] - lat;
+  for (let i = 1; i < points.length; i++) {
+    const ax = bx;
+    const ay = by;
+    bx = (points[i][0] - lon) * k;
+    by = points[i][1] - lat;
+    // Both ends on the same side, further than the best: the segment cannot be nearer.
+    const away = ax > 0 && bx > 0 ? Math.min(ax, bx) : ax < 0 && bx < 0 ? Math.max(ax, bx) : 0;
+    if (away * away >= nearestSq) continue;
+    const dx = bx - ax;
+    const dy = by - ay;
     const lengthSq = dx * dx + dy * dy;
     const ratio = lengthSq === 0 ? 0 : Math.max(0, Math.min(1, -(ax * dx + ay * dy) / lengthSq));
-    const offset = Math.hypot(ax + ratio * dx, ay + ratio * dy) * metersPerDegree;
-    if (offset < best.offset) {
-      best = {
-        along: path.cumulative[i - 1] + ratio * (path.cumulative[i] - path.cumulative[i - 1]),
-        offset,
-      };
-    }
+    const x = ax + ratio * dx;
+    const y = ay + ratio * dy;
+    const sq = x * x + y * y;
+    if (sq >= nearestSq) continue;
+    nearestSq = sq;
+    nearest = i;
+    nearestRatio = ratio;
   }
-  return best;
+  if (nearestSq === Infinity) return { along: 0, offset: Infinity };
+  return {
+    along: cumulative[nearest - 1] + nearestRatio * (cumulative[nearest] - cumulative[nearest - 1]),
+    offset: Math.sqrt(nearestSq) * RAD * EARTH_RADIUS_M,
+  };
 }
 
 export function pointAlongPath(path: ShapePath, along: number): LatLon {

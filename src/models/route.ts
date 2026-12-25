@@ -30,6 +30,12 @@ export interface RouteDirection {
   stops: (Stop & { sequence: number })[];
 }
 
+/** Encoded polylines, the most used first. Empty when the carrier publishes none. */
+export interface RouteShapes {
+  routeId: string;
+  shapes: string[];
+}
+
 export interface RouteDetail {
   feedTime: number;
   route: Route;
