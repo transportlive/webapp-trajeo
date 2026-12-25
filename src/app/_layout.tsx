@@ -19,6 +19,7 @@ import { loadCarriers } from '@/features/carriers';
 import { loadConfig } from '@/features/config';
 import { syncFollows } from '@/features/follows';
 import { goBack } from '@/features/navigation';
+import { PageTitle } from '@/lib/pageTitle';
 import { WantedPage } from '@/features/WantedPage';
 import { loadRoutes } from '@/features/network';
 import { finishLeaving, keepPushToken, listenToNotifications } from '@/features/push';
@@ -173,6 +174,7 @@ export default function RootLayout() {
           <Stack.Screen name="legal/[page]" options={{ title: strings.legal.title }} />
         </Stack>
         <WantedPage />
+        <PageTitle />
       </ThemeProvider>
     </GestureHandlerRootView>
   );

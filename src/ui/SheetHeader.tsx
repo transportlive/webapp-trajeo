@@ -1,5 +1,6 @@
 import { X } from '@/ui/icons';
 import { StyleSheet, View } from 'react-native';
+import { usePageTitle } from '@/lib/pageTitle';
 import { strings } from '@/i18n';
 import { space } from '@/theme/tokens';
 import { IconButton } from './Button';
@@ -7,8 +8,15 @@ import { useSheet } from './Sheet';
 import { Txt } from './Txt';
 
 /** Head of a sheet page: sign or nothing, title, lines of detail, close. */
-export function SheetHeader({ lead, title, children }: { lead?: React.ReactNode; title: string; children?: React.ReactNode }) {
+export function SheetHeader({ lead, title, pageTitle = title, children }: {
+  lead?: React.ReactNode;
+  title: string;
+  /** For the tab of the browser, when the title needs the sign beside it. */
+  pageTitle?: string;
+  children?: React.ReactNode;
+}) {
   const { close } = useSheet();
+  usePageTitle(pageTitle);
   return (
     <View style={styles.header}>
       {lead}

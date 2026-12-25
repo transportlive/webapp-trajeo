@@ -50,6 +50,7 @@ export const detours = {
     listIntro: `${APP_NAME} compare la position des véhicules avec leur trajet prévu. Une déviation apparaît après trois passages.`,
     listAnnounced: 'Annoncées par les transporteurs',
     listAnnouncedText: 'La position exacte de ces véhicules n’est pas connue : le chemin suivi n’est pas dessiné.',
+    atStops: (names: string[], more: number) => `${names.length + more < 2 ? 'Arrêt' : 'Arrêts'}\u00a0: ${names.join(', ')}${more > 0 ? ` et ${more} ${more < 2 ? 'autre' : 'autres'}` : ''}`,
     demo: 'Exemple fabriqué pour la démonstration.',
     spoken: (title: string, lines: string, detail: string) => `${title}, ${lines}. ${detail}`,
   },

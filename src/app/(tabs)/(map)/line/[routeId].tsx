@@ -138,7 +138,7 @@ export default function LinePage() {
   return (
     <View>
       <PeekArea>
-        <SheetHeader title={route.longName} lead={<VehicleSign large height={48} route={route} />}>
+        <SheetHeader title={route.longName} pageTitle={`${strings.common.line(route.shortName)}, ${route.longName}`} lead={<VehicleSign large height={48} route={route} />}>
           <RouteTags route={route} />
           <Txt token="meta">
             {/* No answer is not the same as no vehicle. */}

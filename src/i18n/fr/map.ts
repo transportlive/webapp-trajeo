@@ -69,11 +69,11 @@ export const map = {
     clearText: 'Effacer le texte',
     empty: (text: string) => `Rien pour « ${text} ». Essayez le nom de la localité seul.`,
     offline: 'Hors ligne : seules les lignes sont disponibles.',
-    hint: 'Tapez un numéro de ligne, un arrêt ou une adresse.',
-    hintPlace: 'Tapez un arrêt ou une adresse, par exemple « rue de Fer 12 Namur ».',
+    hint: 'Tapez un numéro de ligne, un arrêt ou une adresse de Wallonie.',
+    hintPlace: 'Tapez un arrêt ou une adresse de Wallonie, par exemple « rue de Fer 12 Namur ».',
     hintRoute: 'Tapez un numéro de ligne ou une localité.',
     hintStop: 'Tapez un nom d’arrêt.',
-    addresses: 'Adresses et lieux',
+    addresses: 'Adresses et lieux de Wallonie',
     moreStops: 'Voir plus d’arrêts',
     numberUnknown: 'Ce numéro n’est pas dans le registre des adresses. Voici la rue.',
     noAddress: 'Ce serveur ne propose pas encore la recherche d’adresse.',
@@ -139,7 +139,7 @@ export const map = {
     source: (count: number) => `selon ${plural(count, 'voyageur', 'voyageurs')}`,
   },
   report: {
-    title: (kind: string, line: string) => `Dans ce ${kind} ${line}, il reste…`,
+    title: (kind: string, line: string) => `Dans ce ${[kind, line].filter(Boolean).join(' ')}, il reste…`,
     privacy:
       "Votre position sert une fois, pour vérifier que vous êtes près du véhicule. Elle n’est pas conservée. Sans elle, votre avis compte un peu moins.",
     device: "Un identifiant aléatoire de l’app est envoyé, pour limiter les abus.",

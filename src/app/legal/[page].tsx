@@ -5,6 +5,7 @@ import { MAP_ATTRIBUTION, PUBLISHER, TERMS_VERSION } from '@/config';
 import type { PublisherIdentity } from '@/config';
 import { NetworkAttributions } from '@/features/Attributions';
 import { openOutside } from '@/features/navigation';
+import { usePageTitle } from '@/lib/pageTitle';
 import { useAddressAttribution } from '@/features/places';
 import { strings } from '@/i18n';
 import { legalPages } from '@/i18n/fr/legalPages';
@@ -59,6 +60,7 @@ function Sources() {
 export default function LegalPageScreen() {
   const { page: slug } = useLocalSearchParams<{ page: string }>();
   const page = legalPages.find((item) => item.slug === slug);
+  usePageTitle(page?.title);
   if (!page) {
     return (
       <Screen>

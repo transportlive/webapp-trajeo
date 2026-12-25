@@ -142,6 +142,7 @@ export default function VehiclePage() {
       <PeekArea>
         <SheetHeader
           title={strings.vehicle.towards(headsign)}
+          pageTitle={[route && strings.common.line(route.shortName), strings.vehicle.towards(headsign)].filter(Boolean).join(', ')}
           lead={
             <Pressy
               accessibilityLabel={strings.vehicle.openLine(line)}
