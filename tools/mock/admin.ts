@@ -6,7 +6,7 @@ import type { Account } from './accounts.ts';
 import { accountByEmail, allAccounts, checkPassword, endSessions, removeAccount, requireAccount } from './accounts.ts';
 import type { Answer, Call } from './http.ts';
 import { Failure, jsonOf, pageOf } from './http.ts';
-import { now } from './settings.ts';
+import { MAIL, now } from './settings.ts';
 
 const DAY = 86_400;
 /** On a real server a new account waits for three days; here, only the ones with this address. */
@@ -70,6 +70,7 @@ async function ownRequest({ request }: Call): Promise<Answer> {
   const openFrom = TOO_NEW.test(user.email) ? user.createdAt + 3 * DAY : null;
   if (request.method === 'PUT') {
     if (openFrom) throw new Failure(403, 'account_too_new');
+    if (MAIL && !user.emailVerified) throw new Failure(403, 'email_unverified');
     if (account.asked?.state === 'new' || user.kind === 'administration' || user.kind === 'admin') throw new Failure(409, 'request_waiting');
     const { organisation, position, email, reason } = await jsonOf(request);
     if (![organisation, position, reason].every((text) => String(text ?? '').trim()) || !String(email).includes('@')) throw new Failure(400, 'invalid_field');

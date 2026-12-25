@@ -21,7 +21,7 @@ npm run mock       # http://localhost:8090
 npm run web:mock   # le web, branché sur cette API
 ```
 
-Cette API vit dans `tools/`. Elle n'est jamais incluse dans l'app et ne sert jamais de secours. Elle répond aussi au contrat 1.1 (adresses, zones, tableau) ; `MOCK_V11=0` imite un serveur qui ne le connaît pas, `MOCK_FILM=general` ou `MOCK_FILM=none` un serveur qui ne montre pas le passé des bus dans une zone, ou pas du tout. `MOCK_SILENT=sncb` rend un transporteur muet, `MOCK_EXTRA=1` en ajoute un cinquième, `MOCK_HEADWAY=75` met près de 5 000 véhicules sur la carte.
+Cette API vit dans `tools/`. Elle n'est jamais incluse dans l'app et ne sert jamais de secours. Elle répond aussi au contrat 1.1 (adresses, zones, tableau) ; `MOCK_V11=0` imite un serveur qui ne le connaît pas, `MOCK_FILM=general` ou `MOCK_FILM=none` un serveur qui ne montre pas le passé des bus dans une zone, ou pas du tout. `MOCK_MAIL=none` imite un serveur qui n'envoie pas d'e-mails ; sinon `GET /mock/mails` montre les liens, et rien ne part. `MOCK_SILENT=sncb` rend un transporteur muet, `MOCK_EXTRA=1` en ajoute un cinquième, `MOCK_HEADWAY=75` met près de 5 000 véhicules sur la carte.
 
 ## Configuration
 
