@@ -30,6 +30,12 @@ function apiUrl(): string {
 export const API_BASE_URL = trimSlash(apiUrl());
 export const LIVE_URL = `${API_BASE_URL.replace(/^http/, 'ws')}/v1/live`;
 
+/**
+ * Where the web app is, for the links that a phone makes for a television. In a browser it is the site
+ * itself. By default the host of the API: in production both are behind the same one.
+ */
+export const WEB_ORIGIN = trimSlash(process.env.EXPO_PUBLIC_WEB_URL || API_BASE_URL.replace(/^(https?:\/\/[^/]+).*$/, '$1'));
+
 /** Time between two updates of the 3D bodies. It grows alone on a device that cannot keep up. */
 export const UPDATE_3D_MS = Number(process.env.EXPO_PUBLIC_UPDATE_3D_MS) || 100;
 

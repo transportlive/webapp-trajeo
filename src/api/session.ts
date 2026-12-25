@@ -111,6 +111,7 @@ export async function register(body: {
   displayName: string;
   birthDate: string;
   termsVersion: string;
+  kind?: 'user' | 'merchant';
 }) {
   await start(await request<AuthResult>('/v1/auth/register', { method: 'POST', body, headers: await deviceHeaders() }));
 }

@@ -6,9 +6,10 @@ import { detours } from './detours';
 import { general } from './general';
 import { insights } from './insights';
 import { map } from './map';
+import { roles } from './roles';
 import { statistics } from './statistics';
 import { traffic } from './traffic';
 import { trips } from './trips';
 
 /** One file per part of the app. */
-export const fr = { ...general, ...map, ...trips, ...insights, ...account, ...carrierTexts, ...statistics, ...developers, ...contributions, ...detours, ...traffic };
+export const fr = { ...general, ...map, ...trips, ...insights, ...account, ...carrierTexts, ...statistics, ...developers, ...contributions, ...detours, ...traffic, ...roles };

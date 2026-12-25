@@ -41,7 +41,11 @@ const FONTS = {
 };
 const FONT_PATIENCE_MS = 4_000;
 
-export const unstable_settings = { initialRouteName: '(tabs)' };
+/** A television shows one board for weeks: the map, the account and the list of lines stay out of its page. */
+const ON_DISPLAY = Platform.OS === 'web' && typeof window !== 'undefined' && window.location.pathname === '/display';
+
+/** The page that waits under the first one, for the way back. */
+export const unstable_settings = ON_DISPLAY ? {} : { initialRouteName: '(tabs)' };
 
 async function restoreAccount() {
   // The user may have signed in by hand between two tries.
@@ -80,7 +84,7 @@ export default function RootLayout() {
   }, []);
 
   useEffect(() => {
-    const tasks = [loadConfig, loadCarriers, loadRoutes, restoreAccount, sendEndedSessions, finishLeaving];
+    const tasks = ON_DISPLAY ? [loadConfig, loadCarriers] : [loadConfig, loadCarriers, loadRoutes, restoreAccount, sendEndedSessions, finishLeaving];
     const stops = [...tasks.map(keepTrying), listenToNotifications()];
     return () => stops.forEach((stop) => stop());
   }, []);
@@ -147,6 +151,10 @@ export default function RootLayout() {
           <Stack.Screen name="account/sign-in" options={{ title: strings.account.signInTitle }} />
           <Stack.Screen name="account/register" options={{ title: strings.account.registerTitle }} />
           <Stack.Screen name="account/index" options={{ title: strings.account.manageTitle }} />
+          <Stack.Screen name="account/kind" options={{ title: strings.kinds.title }} />
+          <Stack.Screen name="boards/index" options={{ title: strings.screens.entry }} />
+          <Stack.Screen name="boards/[id]" options={{ title: strings.screens.editTitle }} />
+          <Stack.Screen name="display" options={{ headerShown: false, title: APP_NAME }} />
           <Stack.Screen name="places" options={{ title: strings.places.settings }} />
           <Stack.Screen name="board/index" options={{ title: strings.board.title }} />
           <Stack.Screen name="board/add" options={{ title: strings.board.addTitle }} />

@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import type { Route } from '@/models/route';
+import { goBack } from '@/features/navigation';
 import { places, rememberPlace } from '@/features/places';
 import { setTripPlace } from '@/features/trip';
 import type { TripPlace } from '@/features/trip';
@@ -8,8 +9,8 @@ import type { LatLon } from '@/lib/geo';
 import { createStore } from '@/lib/store';
 
 /** What the search page picks, when it is not simply opening things. */
-export type Pick = 'from' | 'to' | 'zone' | 'home' | 'work' | 'route' | 'stop' | 'stopTo';
-const PICKS: readonly string[] = ['from', 'to', 'zone', 'home', 'work', 'route', 'stop', 'stopTo'] satisfies Pick[];
+export type Pick = 'from' | 'to' | 'zone' | 'home' | 'work' | 'route' | 'stop' | 'stopTo' | 'area';
+const PICKS: readonly string[] = ['from', 'to', 'zone', 'home', 'work', 'route', 'stop', 'stopTo', 'area'] satisfies Pick[];
 export const readPick = (value: string | string[] | undefined): Pick | undefined =>
   typeof value === 'string' && PICKS.includes(value) ? (value as Pick) : undefined;
 
@@ -25,12 +26,19 @@ export const picked = createStore({
   route: null as Route | null,
   stop: null as PickedStop | null,
   stopTo: null as PickedStop | null,
+  /** Around which a board looks. */
+  area: null as TripPlace | null,
 });
 
 export function applyPlace(pick: Pick, place: TripPlace, fromSearch: boolean) {
   if (pick === 'home' || pick === 'work') {
     places.set({ [pick]: place });
     router.dismissTo('/places');
+    return;
+  }
+  if (pick === 'area') {
+    picked.set({ area: place });
+    goBack('/boards');
     return;
   }
   if (fromSearch) rememberPlace(place);

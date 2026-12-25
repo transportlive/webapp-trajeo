@@ -3,6 +3,8 @@ import { Linking, Platform, View } from 'react-native';
 import { api } from '@/api';
 import { session } from '@/api/session';
 import { APP_VERSION } from '@/config';
+import { ownsBoards, useKind } from '@/features/accounts/kind';
+import { AdminEntry } from '@/features/admin/AdminEntry';
 import { serverConfig } from '@/features/config';
 import { ContributionsEntry } from '@/features/contributions/ContributionsEntry';
 import { preferences } from '@/features/preferences';
@@ -22,6 +24,7 @@ function setGamification(value: boolean, signedIn: boolean) {
 
 export default function ProfileScreen() {
   const { status, user } = useStore(session, (state) => state);
+  const kind = useKind();
   const { zoomButtons, gamification } = useStore(preferences, (state) => state);
   const photosEnabled = useStore(serverConfig, (state) => state.config?.photosEnabled ?? false);
   const signedIn = status === 'signedIn';
@@ -58,6 +61,18 @@ export default function ProfileScreen() {
         {photosEnabled && signedIn ? (
           <>
             <ListRow title={strings.profile.myPhotos} onPress={() => router.push('/photos/mine')} />
+            <Divider />
+          </>
+        ) : null}
+        {signedIn && ownsBoards(kind) ? (
+          <>
+            <ListRow title={strings.screens.entry} detail={strings.screens.entryDetail} onPress={() => router.push('/boards')} />
+            <Divider />
+          </>
+        ) : null}
+        {signedIn && kind === 'admin' ? (
+          <>
+            <AdminEntry />
             <Divider />
           </>
         ) : null}

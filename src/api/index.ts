@@ -1,7 +1,9 @@
 import { accountsApi } from './accounts';
+import { adminApi } from './admin';
 import { addressesApi } from './addresses';
 import { alertsApi } from './alerts';
 import { apiTokensApi } from './apiTokens';
+import { boardsApi } from './boards';
 import { carriersApi } from './carriers';
 import { configApi } from './config';
 import { contributionsApi } from './contributions';
@@ -23,9 +25,11 @@ import { zonesApi } from './zones';
 /** Every request to the backend. One file per module of it; screens never build an address themselves. */
 export const api = {
   ...accountsApi,
+  ...adminApi,
   ...addressesApi,
   ...alertsApi,
   ...apiTokensApi,
+  ...boardsApi,
   ...carriersApi,
   ...configApi,
   ...contributionsApi,

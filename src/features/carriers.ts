@@ -32,6 +32,11 @@ export const useCarrier = (carrierId: string | null | undefined) => useStore(car
 
 /** "TEC, STIB": how a list of ids is written in a sentence. */
 export const carrierNames = (ids: string[]) => ids.map((id) => carriers.get().byId.get(id)?.shortName ?? id).join(', ');
+/** The same, drawn again when the names come after the page. */
+export function useCarrierNames() {
+  const byId = useStore(carriers, (state) => state.byId);
+  return (ids: string[]) => ids.map((id) => byId.get(id)?.shortName ?? id).join(', ');
+}
 
 /** What the map shows, as picked on this device. */
 export function useMapFilter(): NetworkFilter {

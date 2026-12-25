@@ -80,6 +80,23 @@ export const legalPages: LegalPage[] = typeset([
         ],
       },
       {
+        title: 'Écrans et comptes professionnels',
+        paragraphs: [
+          'Compte commerçant ou administration : nous conservons vos écrans, avec leur nom, leurs arrêts ou leur lieu, leurs lignes et le jour de leur dernier affichage. Ils partent avec le compte.',
+          'Le lien d’un écran ouvre cet écran et rien d’autre. Nous n’en gardons qu’une empreinte. Un lien que personne n’affiche pendant un an est supprimé.',
+          'Demande de compte administration : organisation, fonction, adresse professionnelle, motif et réponse sont lus par une personne, puis supprimés après 180 jours. Base légale : votre demande.',
+          'Un écran ne mesure rien et ne filme rien. Une vigie montre des totaux et des lignes, jamais un véhicule ni un conducteur.',
+        ],
+      },
+      {
+        title: 'Gestion des comptes',
+        paragraphs: [
+          'Un administrateur voit votre e-mail, votre pseudonyme, le type de votre compte, sa date de création et le nombre de vos écrans. Il ne voit ni mot de passe, ni jeton, ni suivi, ni lieu, ni trajet.',
+          'Il peut changer le type d’un compte, le suspendre ou le supprimer. Chaque action et son motif sont notés dans un journal pendant un an. Vous les trouvez dans l’export de vos données. Base légale : notre intérêt légitime à protéger le service et à contrôler ces accès.',
+          'Les statistiques d’utilisation sont des totaux par jour, gardés deux ans, sans lien avec une personne.',
+        ],
+      },
+      {
         title: 'Notifications',
         paragraphs: [
           "Elles passent par les services d’Apple ou de Google. Leur texte cite la ligne et le retard, jamais un lieu qui vous est propre.",
@@ -116,6 +133,16 @@ export const legalPages: LegalPage[] = typeset([
         title: 'Votre compte',
         paragraphs: [
           'Un compte est réservé aux personnes de 13 ans ou plus. Il est personnel. Vous pouvez le supprimer à tout moment.',
+          'Un compte peut être suspendu ou supprimé en cas d’abus. Le motif est noté, et vous pouvez contester en écrivant à l’adresse des mentions légales.',
+        ],
+      },
+      {
+        title: 'Écrans',
+        paragraphs: [
+          'Un commerçant ou une administration peut afficher ses écrans dans un lieu ouvert au public. Gardez visibles la source des données et la mention d’indépendance.',
+          'Le compte administration est accordé par une personne, après une demande. Il peut être retiré.',
+          'Il est interdit d’utiliser un écran ou une vigie pour surveiller ou évaluer un conducteur.',
+          'Les heures viennent des transporteurs et peuvent être fausses. L’écran le signale quand ses données sont anciennes.',
         ],
       },
       {

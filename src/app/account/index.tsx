@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { ApiError } from '@/api/client';
 import { api } from '@/api';
 import { session } from '@/api/session';
+import { ownsBoards, useKind, wrongPassword } from '@/features/accounts/kind';
 import { forgetAccount, renewPassword, signOutHere } from '@/features/account';
 import { push } from '@/features/push';
 import { strings } from '@/i18n';
@@ -20,11 +20,9 @@ import { Meta, Txt } from '@/ui/Txt';
 
 type Task = 'name' | 'email' | 'password' | 'export' | 'delete' | 'signOut';
 
-/** 403 is about the password just typed. A 401 would be about the session. */
-const wrongPassword = (error: unknown) => error instanceof ApiError && error.status === 403 && error.code === 'invalid_credentials';
-
 export default function AccountScreen() {
   const user = useStore(session, (state) => state.user);
+  const kind = useKind();
   const [name, setName] = useState(user?.displayName ?? '');
   const [email, setEmail] = useState('');
   const [emailPassword, setEmailPassword] = useState('');
@@ -66,6 +64,8 @@ export default function AccountScreen() {
       </Meta>
 
       <ListRow title={strings.board.open} detail={strings.board.openDetail} onPress={() => router.push('/board')} />
+      <ListRow title={strings.kinds.title} detail={strings.kinds.names[kind ?? 'user']} onPress={() => router.push('/account/kind')} />
+      {ownsBoards(kind) ? <ListRow title={strings.screens.entry} detail={strings.screens.entryDetail} onPress={() => router.push('/boards')} /> : null}
       <ListRow title={strings.developers.entry} detail={strings.developers.entryDetail} onPress={() => router.push('/developers')} />
 
       <SectionTitle>{strings.account.changeName}</SectionTitle>

@@ -1,0 +1,88 @@
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { api } from '@/api';
+import { useResource } from '@/api/resource';
+import { ForAdmins } from '@/features/accounts/ForAdmins';
+import { strings } from '@/i18n';
+import { niceMax } from '@/lib/chart';
+import { formatIsoDay } from '@/lib/time';
+import type { UsageDay, UsageStatistics } from '@/models/admin';
+import type { AccountKind } from '@/models/user';
+import { space } from '@/theme/tokens';
+import { Chart } from '@/ui/Chart';
+import { Divided, ListRow, SectionTitle } from '@/ui/Rows';
+import { Segmented } from '@/ui/Segmented';
+import { Pending } from '@/ui/States';
+import { Meta, Txt } from '@/ui/Txt';
+
+const texts = strings.admin;
+const PERIODS = [7, 30, 90];
+const KINDS: AccountKind[] = ['user', 'merchant', 'administration', 'admin'];
+const CHARTS: (keyof typeof texts.charts & keyof UsageDay)[] = ['newAccounts', 'activeAccounts', 'requests', 'errors', 'mostLiveConnections', 'mostDisplays'];
+const count = (value: number) => value.toLocaleString('fr-BE');
+/** A count has no half. */
+const scale = (max: number) => Math.max(2, niceMax(max));
+
+function Line({ label, value }: { label: string; value: number }) {
+  return (
+    <Divided>
+      <ListRow title={label} label={`${label} : ${count(value)}`} trail={<Txt token="heading">{count(value)}</Txt>} />
+    </Divided>
+  );
+}
+
+function Totals({ data }: { data: UsageStatistics }) {
+  return (
+    <>
+      <SectionTitle>{texts.now}</SectionTitle>
+      <Line label={texts.live} value={data.liveConnections} />
+      <Line label={texts.displays} value={data.displays} />
+      <SectionTitle>{texts.total}</SectionTitle>
+      {KINDS.map((kind) => (
+        <Line key={kind} label={strings.kinds.names[kind]} value={data.accounts.byKind[kind]} />
+      ))}
+      <Line label={texts.suspendedCount} value={data.accounts.suspended} />
+      <Line label={texts.moderators} value={data.accounts.moderators} />
+      <SectionTitle>{texts.access}</SectionTitle>
+      <Line label={texts.screens} value={data.boards} />
+      <Line label={texts.links} value={data.displayLinks} />
+      <Line label={texts.tokens} value={data.apiTokens} />
+    </>
+  );
+}
+
+function Statistics() {
+  const [days, setDays] = useState(30);
+  const usage = useResource(`me/admin/statistics/${days}`, (signal) => api.usageStatistics(days, signal), { staleMs: 0, pollMs: 60_000 });
+  const list = usage.data?.days ?? [];
+  const marks = list.map(({ date }) => ({ label: formatIsoDay(date) }));
+  const ticks = list.length > 1 ? [marks[0].label, marks[marks.length - 1].label] : marks.map(({ label }) => label);
+  return (
+    <>
+      <Meta>{texts.totalsOnly}</Meta>
+      <Pending resource={usage} />
+      {usage.data ? (
+        <>
+          <Totals data={usage.data} />
+          <View style={styles.period}>
+            <Segmented label={texts.period} value={days} options={PERIODS.map((value) => ({ value, label: texts.days(value) }))} onChange={setDays} />
+          </View>
+          {CHARTS.map((name) => (
+            <Chart key={name} title={texts.charts[name]} kind="bars" marks={marks} series={[{ name: texts.count, values: list.map((day) => day[name]) }]} format={count} scale={scale} head={texts.day} ticks={ticks} />
+          ))}
+          <Meta>{texts.sampled}</Meta>
+        </>
+      ) : null}
+    </>
+  );
+}
+
+export default function AdminStatisticsScreen() {
+  return (
+    <ForAdmins title={texts.statistics}>
+      <Statistics />
+    </ForAdmins>
+  );
+}
+
+const styles = StyleSheet.create({ period: { marginTop: space.x5 } });

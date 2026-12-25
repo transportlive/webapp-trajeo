@@ -224,7 +224,7 @@ export const account = {
     exported: 'Fichier prêt.',
     delete: 'Supprimer mon compte',
     deleteTitle: 'Supprimer votre compte ?',
-    deleteNote: 'Votre e-mail, vos suivis sur le serveur, vos points, vos appareils, vos photos, vos zones, vos trajets habituels, vos jetons d’accès et votre tableau seront effacés. Cette action est définitive. Les suivis de cet appareil restent. Pour confirmer, écrivez votre mot de passe.',
+    deleteNote: 'Votre e-mail, vos suivis sur le serveur, vos points, vos appareils, vos photos, vos zones, vos trajets habituels, vos jetons d’accès, vos écrans, votre demande de compte administration et votre tableau seront effacés. Cette action est définitive. Les suivis de cet appareil restent. Pour confirmer, écrivez votre mot de passe.',
     deleteConfirm: 'Supprimer définitivement',
     changeName: 'Changer de pseudonyme',
     changeEmail: 'Changer d’e-mail',

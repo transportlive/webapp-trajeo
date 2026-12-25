@@ -96,6 +96,7 @@ const TITLES: Record<Pick, string> = {
   route: strings.board.needRoute,
   stop: strings.board.needStop,
   stopTo: strings.commute.toStop,
+  area: strings.screens.pickPlace,
 };
 
 export default function SearchScreen() {
@@ -182,6 +183,10 @@ export default function SearchScreen() {
       const list: Item[] = [];
       if (forPlace) {
         list.push({ type: 'action', key: 'mine', icon: LocateFixed, title: strings.location.mine, run: () => void takeMyPosition() });
+        if (pick === 'area') {
+          const center = preferences.get().lastView?.center;
+          if (center) list.push({ type: 'action', key: 'point', icon: MapPinned, title: strings.screens.mapCenter, detail: strings.screens.mapCenterDetail, run: () => takePlace({ ...center, name: '' }, false) });
+        }
         if (pick === 'from' || pick === 'to') {
           list.push({ type: 'action', key: 'point', icon: MapPinned, title: strings.search.onMap, detail: strings.map.usePointDetail, run: showCenter });
           for (const [side, icon] of [['home', House], ['work', BriefcaseBusiness]] as const) {
