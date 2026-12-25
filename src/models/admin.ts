@@ -57,6 +57,13 @@ export interface UsageDay {
 }
 
 /** Totals only: nothing here is about one person. */
+export interface EmailShare {
+  name: 'passwords' | 'confirmations' | 'notices';
+  sent: number;
+  most: number;
+  isNearlyFull: boolean;
+}
+
 export interface UsageStatistics {
   accounts: { total: number; byKind: Record<AccountKind, number>; suspended: number; moderators: number };
   waitingRequests: number;
@@ -66,5 +73,7 @@ export interface UsageStatistics {
   apiTokens: number;
   liveConnections: number;
   displays: number;
+  /** Of the last 24 hours. Null when the service sends none, left out by an older server. */
+  emails?: EmailShare[] | null;
   days: UsageDay[];
 }

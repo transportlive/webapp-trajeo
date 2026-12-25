@@ -48,6 +48,8 @@ test('an administration asks, an admin decides, a watch is made, then the accoun
 
   await goTo(admin, '/admin/statistics');
   await admin.getByText('Nouveaux comptes par jour').waitFor();
+  await admin.getByText('38 sur 45').waitFor();
+  await admin.getByText(/presque épuisée/).waitFor();
   await goTo(admin, '/admin/accounts');
   await admin.getByRole('button', { name: /to\*\*\*@example\.test/ }).click();
   await admin.getByRole('button', { name: 'Suspendre' }).click();

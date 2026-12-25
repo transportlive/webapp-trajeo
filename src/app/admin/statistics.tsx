@@ -7,13 +7,13 @@ import { strings } from '@/i18n';
 import { formatNumber } from '@/i18n/formats';
 import { niceMax } from '@/lib/chart';
 import { formatIsoDay } from '@/lib/time';
-import type { UsageDay, UsageStatistics } from '@/models/admin';
+import type { EmailShare, UsageDay, UsageStatistics } from '@/models/admin';
 import type { AccountKind } from '@/models/user';
 import { space } from '@/theme/tokens';
 import { Chart } from '@/ui/Chart';
 import { Divided, ListRow, SectionTitle } from '@/ui/Rows';
 import { Segmented } from '@/ui/Segmented';
-import { Pending } from '@/ui/States';
+import { Notice, Pending } from '@/ui/States';
 import { Meta, Txt } from '@/ui/Txt';
 
 const texts = strings.admin;
@@ -32,12 +32,30 @@ function Line({ label, value }: { label: string; value: number }) {
   );
 }
 
+function Emails({ shares }: { shares: EmailShare[] }) {
+  return (
+    <>
+      <SectionTitle>{texts.emails}</SectionTitle>
+      {shares.some(({ isNearlyFull }) => isNearlyFull) ? <Notice text={texts.emailsWarning} tone="danger" /> : null}
+      {shares.map(({ name, sent, most }) => {
+        const used = texts.emailsUsed(count(sent), count(most));
+        return (
+          <Divided key={name}>
+            <ListRow title={texts.emailShares[name]} label={`${texts.emailShares[name]} : ${used}`} trail={<Txt token="heading">{used}</Txt>} />
+          </Divided>
+        );
+      })}
+    </>
+  );
+}
+
 function Totals({ data }: { data: UsageStatistics }) {
   return (
     <>
       <SectionTitle>{texts.now}</SectionTitle>
       <Line label={texts.live} value={data.liveConnections} />
       <Line label={texts.displays} value={data.displays} />
+      {data.emails ? <Emails shares={data.emails} /> : null}
       <SectionTitle>{texts.total}</SectionTitle>
       {KINDS.map((kind) => (
         <Line key={kind} label={strings.kinds.names[kind]} value={data.accounts.byKind[kind]} />

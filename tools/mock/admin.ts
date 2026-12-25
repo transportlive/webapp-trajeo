@@ -57,6 +57,7 @@ function statistics(count: number): UsageStatistics {
     apiTokens: accounts.reduce((sum, { apiTokens }) => sum + apiTokens.length, 0),
     liveConnections: 12,
     displays: accounts.reduce((sum, { screens }) => sum + screens.filter(({ link }) => link?.on).length, 0),
+    emails: MAIL ? [{ name: 'passwords', sent: 4, most: 75, isNearlyFull: false }, { name: 'confirmations', sent: 38, most: 45, isNearlyFull: true }, { name: 'notices', sent: 2, most: 30, isNearlyFull: false }] : null,
     days,
   };
 }
