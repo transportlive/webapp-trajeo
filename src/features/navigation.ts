@@ -21,7 +21,7 @@ export const forgetAskedByTab = () => {
   askedByTab = null;
 };
 
-/** The page to open under the tabs, once the full pages above them are gone. See `WantedPage`. */
+/** The page to open under the tabs, once the full pages above them are gone: `WantedPage` closes these, then opens it. */
 export const wantedPage = createStore({ href: null as Href | null });
 
 /**
@@ -30,7 +30,6 @@ export const wantedPage = createStore({ href: null as Href | null });
  * the place of an earlier page in the history of the browser, whose way back then leaves the app.
  */
 export function openInTabs(href: Href) {
-  if (router.canDismiss()) router.dismissAll();
   wantedPage.set({ href });
 }
 

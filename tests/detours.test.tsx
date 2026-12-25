@@ -15,7 +15,7 @@ import type { Detour } from '@/models/detour';
 import type { Route } from '@/models/route';
 import { palettes } from '@/theme/tokens';
 
-jest.mock('expo-router', () => ({ router: { push: jest.fn(), canDismiss: () => false } }));
+jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 
 const SINCE = Date.parse('2026-12-23T13:10:00Z') / 1000;
 const NOW = SINCE + 3600;

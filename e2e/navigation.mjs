@@ -226,3 +226,12 @@ test('back returns from whatever the screens of an account open', async () => {
   assert.ok(ways > 10, `only ${ways} ways found`);
   await end();
 });
+
+test('a page opened by its address leads to the map, and back stays in the app', async () => {
+  const { page, errors, close: end } = await open('/detours', seeded());
+  await button(page, /^Déviation observée/).click();
+  await arrives(page, /^\/detour\//, 'a detour');
+  await backTo(page, /^\/$/, 'the detour');
+  assert.deepEqual(errors, []);
+  await end();
+});

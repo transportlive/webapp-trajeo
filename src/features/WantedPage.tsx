@@ -12,10 +12,15 @@ interface State {
 }
 const topOf = (state: State | undefined) => (state?.stale === false ? state.routes[state.index ?? 0] : undefined);
 
+/** The pages of the app, tabs first. The one of the router itself is around them. */
+function pagesOf(root: State | undefined): State | undefined {
+  const page = topOf(root);
+  return page?.name === '__root' ? page.state : root;
+}
+
 /** The tab on screen, once its pages are there: under a page opened by its address, the tabs are not built yet. */
-function shownTab(root: State | undefined): string | null {
-  let page = topOf(root);
-  if (page?.name === '__root') page = topOf(page.state);
+function shownTab(pages: State | undefined): string | null {
+  const page = topOf(pages);
   if (page?.name !== '(tabs)') return null;
   const tab = topOf(page.state);
   if (!tab || (tab.name === '(map)' && !topOf(tab.state))) return null;
@@ -34,7 +39,10 @@ export function WantedPage() {
     const openSoon = () => {
       clearTimeout(timer);
       timer = setTimeout(() => {
-        const tab = shownTab(navigation.getRootState() as State | undefined);
+        const pages = pagesOf(navigation.getRootState() as State | undefined);
+        // Not `router.canDismiss`: it knows nothing of a page opened by its address until something moves.
+        if (pages?.stale === false && (pages.index ?? 0) > 0 && pages.routes[0].name === '(tabs)') return router.dismissAll();
+        const tab = shownTab(pages);
         if (tab === null) return;
         wantedPage.set({ href: null });
         if (tab !== '(map)' && !TAB_PAGES.includes(href)) markAskedByTab(href);
