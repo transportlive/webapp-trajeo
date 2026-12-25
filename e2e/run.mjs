@@ -21,3 +21,4 @@ import './admin.mjs';
 import './languages.mjs';
 import './mail.mjs';
 import './commuteAlerts.mjs';
+import './share.mjs';

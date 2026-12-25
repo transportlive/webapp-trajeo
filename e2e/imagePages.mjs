@@ -27,9 +27,9 @@ export async function checkPublic(image, docker, hardened) {
   const asked = [];
   const server = createServer((request, response) => {
     asked.push(request);
-    const isFound = request.url !== '/pages/fr/none';
+    const isFound = !request.url.endsWith('none');
     response.writeHead(isFound ? 200 : 404, { 'content-type': 'text/html', 'cache-control': 'max-age=60', 'content-security-policy': POLICY, 'x-frame-options': 'DENY', ...(!isFound && { 'x-robots-tag': 'noindex' }) });
-    response.end(`page of ${request.url}`);
+    response.end(request.url.startsWith('/pages/preview/') ? `<title>${request.url}</title>` : `page of ${request.url}`);
   });
   await new Promise((resolve) => server.listen(0, '0.0.0.0', resolve));
   // The address, not the name: nginx asks the DNS and never reads /etc/hosts, where Docker on Linux writes this name.
@@ -78,13 +78,57 @@ export async function checkPublic(image, docker, hardened) {
     for (const path of ['/unknown', '/FR/', '/pages/fr/', '/api/v1/me', '/home.html', '/home.fr.html', '/wp-login.php']) assert.equal((await get(path)).status, 404, path);
     for (const path of ['/share.jpg', '/logo-64.png', '/favicon.ico']) assert.deepEqual([(await get(path)).status, (await get(path)).robots], [200, null], path);
 
+    // A shared stop has its name in the page of the app, for everyone and with the policy of the app.
+    const title = (text) => [...text.matchAll(/<title>(.*?)<\/title>/g)].map(([, words]) => words);
+    asked.length = 0;
+    const encoded = 'tec:H%C3%A2%5F%2A%20%3Cscript%3E%0D%0AX-Bad:1';
+    for (const address of [`/stop/${encoded}`, `/stop/${encoded}?fbclid=1`]) {
+      const stop = await get(address);
+      assert.deepEqual([stop.status, stop.robots, title(stop.text)], [200, 'noindex', [`/pages/preview/stop/${encoded}`]], address);
+      assert.match(stop.text, /<div id="root"><\/div>/);
+      assert.doesNotMatch(stop.text, /<!--#|canonical/);
+      assert.match(stop.headers.get('content-security-policy'), /script-src 'self'/);
+      assert.equal(stop.headers.get('cache-control'), 'no-cache');
+      assert.equal(stop.headers.get('x-bad'), null);
+    }
+    // The same page for every reader, in the language of its operator until the app runs. The first page keeps its own.
+    for (const wanted of ['nl-BE,nl', 'en', 'fr']) {
+      const shared = await get(`/stop/${encoded}`, { 'accept-language': wanted });
+      assert.match(shared.text, /<html lang="fr"/);
+      assert.doesNotMatch(shared.headers.get('vary') ?? '', /language/i);
+      assert.match((await get('/', { 'accept-language': wanted })).text, new RegExp(`<html lang="${wanted.slice(0, 2)}"`));
+    }
+    assert.equal(asked.length, 1, 'kept, whatever the query and the language');
+    for (const path of ['/stop/delijn:1', '/stop/delijn%3A1']) assert.match((await get(path)).text, /<html lang="nl"/, path);
+    asked.length = 1;
+    assert.ok(!('cookie' in asked[0].headers) && !('authorization' in asked[0].headers) && !('x-bad' in asked[0].headers));
+    const app = title((await get('/account')).text);
+    assert.equal(app.length, 1);
+    // No name: the words of the app. What is not an id does not reach the API.
+    for (const path of ['/stop/none', '/stop/a/b', '/stop/a%zz"', `/stop/${'x'.repeat(201)}`, '/stop/<!--%23echo var="host"-->']) {
+      const plain = await get(path);
+      assert.deepEqual([plain.status, title(plain.text)], [path.includes('%zz') ? 400 : 200, path.includes('%zz') ? title(plain.text) : app], path);
+      if (plain.status === 200) assert.equal(plain.text.match(/name="description"/g).length, 1);
+    }
+    assert.equal(asked.length, 2);
+    assert.deepEqual([(await get('/preview')).text, asked.length], ['', 2], 'for the web server only');
+
     asked.length = 0;
     const page = await get('/fr/ville/namur?utm=1');
     assert.deepEqual([page.status, page.text, page.robots], [200, 'page of /pages/fr/ville/namur', null]);
     assert.equal(page.headers.get('content-security-policy'), POLICY, 'one policy: that of the page');
     assert.equal(page.headers.get('x-frame-options'), 'DENY', 'once');
     await get('/fr/ville/namur?utm=2');
-    assert.equal(asked.length, 1, 'kept, whatever the query');
+    // The same page for every reader, in the language of its operator until the app runs. The first page keeps its own.
+    for (const wanted of ['nl-BE,nl', 'en', 'fr']) {
+      const shared = await get(`/stop/${encoded}`, { 'accept-language': wanted });
+      assert.match(shared.text, /<html lang="fr"/);
+      assert.doesNotMatch(shared.headers.get('vary') ?? '', /language/i);
+      assert.match((await get('/', { 'accept-language': wanted })).text, new RegExp(`<html lang="${wanted.slice(0, 2)}"`));
+    }
+    assert.equal(asked.length, 1, 'kept, whatever the query and the language');
+    for (const path of ['/stop/delijn:1', '/stop/delijn%3A1']) assert.match((await get(path)).text, /<html lang="nl"/, path);
+    asked.length = 1;
     assert.ok(!('cookie' in asked[0].headers) && !('authorization' in asked[0].headers) && !('x-forwarded-for' in asked[0].headers));
     const missing = await get('/fr/none');
     assert.deepEqual([missing.status, missing.robots], [404, 'noindex']);
@@ -93,6 +137,9 @@ export async function checkPublic(image, docker, hardened) {
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
     assert.equal((await get('/nl/stad/gent')).status, 503);
+    const unnamed = await get('/stop/other');
+    assert.deepEqual([unnamed.status, title(unnamed.text)], [200, app], 'the app opens without its API');
+    assert.deepEqual(title((await get(`/stop/${encoded}`)).text), [`/pages/preview/stop/${encoded}`]);
     assert.equal((await get('/fr/ville/namur')).status, 200, 'what was read stays');
   } finally {
     server.close();

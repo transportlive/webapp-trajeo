@@ -81,6 +81,8 @@ export const account: Translated<typeof fr> = {
     openSource: (name) => (name ? `Read on the ${name} website` : 'Read on the operator’s website'),
     gone: 'This alert is no longer available.',
     count: (count) => plural(count, 'alert', 'alerts'),
+    others: (count) => `and ${count} more`,
+    notServed: (isWhole, lines) => `${isWhole ? 'Stop' : 'One platform'} not served${lines.length ? `, ${lines.length > 1 ? 'lines' : 'line'} ${lines.join(', ')}` : ''}`,
     filter: 'Find a line or a town',
   },
   progress: {

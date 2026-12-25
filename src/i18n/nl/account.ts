@@ -83,6 +83,8 @@ export const account: Translated<typeof fr> = {
     openSource: (name) => (name ? `Lezen op de site van ${name}` : 'Lezen op de site van de vervoerder'),
     gone: 'Deze melding is niet meer beschikbaar.',
     count: (count) => plural(count, 'melding', 'meldingen'),
+    others: (count) => `en nog ${count}`,
+    notServed: (isWhole, lines) => `${isWhole ? 'Halte' : 'Eén perron'} niet bediend${lines.length ? `, ${lines.length > 1 ? 'lijnen' : 'lijn'} ${lines.join(', ')}` : ''}`,
     filter: 'Een lijn of een gemeente zoeken',
   },
   progress: {

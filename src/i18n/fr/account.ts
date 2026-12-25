@@ -83,6 +83,9 @@ export const account = {
     openSource: (name: string | undefined) => (name ? `Lire sur le site ${name}` : 'Lire sur le site du transporteur'),
     gone: "Cette alerte n’est plus disponible.",
     count: (count: number) => plural(count, 'alerte', 'alertes'),
+    others: (count: number) => `et ${plural(count, 'autre', 'autres')}`,
+    /** What the operator announces: for the stop or one of its platforms, by all its lines or by some. */
+    notServed: (isWhole: boolean, lines: string[]) => `${isWhole ? 'Arrêt' : 'Un quai'} non desservi${lines.length ? `, ${lines.length > 1 ? 'lignes' : 'ligne'} ${lines.join(', ')}` : ''}`,
     filter: 'Chercher une ligne ou une localité',
   },
   progress: {
