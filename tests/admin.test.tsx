@@ -3,6 +3,7 @@ import { api } from '@/api';
 import { ApiError } from '@/api/client';
 import { clearResources } from '@/api/resource';
 import { session } from '@/api/session';
+import AccountScreen from '@/app/account';
 import AccountKindScreen from '@/app/account/kind';
 import AdminScreen from '@/app/admin';
 import AdminAccountsScreen from '@/app/admin/accounts';
@@ -173,4 +174,10 @@ describe('type of the account', () => {
     expect(await screen.findByText(/^Supprimez d.abord vos écrans/)).toBeTruthy();
     expect(session.get().user?.kind).toBe('merchant');
   });
+});
+
+it('tells people their own account number, which the server commands ask for', async () => {
+  session.set({ status: 'signedIn', user: { id: 'Ab_c-123', role: 'user', kind: 'user', email: 'ada@example.test', displayName: 'Ada', createdAt: 1_790_000_000 } as User });
+  await render(<AccountScreen />);
+  expect(screen.getByText(strings.account.number('Ab_c-123'))).toBeTruthy();
 });

@@ -243,5 +243,6 @@ export const account = {
     saved: 'Modification enregistrée.',
     invalidDate: 'Écrivez la date comme 24/05/1998.',
     since: (date: string) => `Compte créé le ${date}`,
+    number: (id: string) => `Numéro de compte : ${id}`,
   },
 };

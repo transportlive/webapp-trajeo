@@ -63,6 +63,8 @@ export default function AccountScreen() {
       <Meta>
         {strings.account.since(formatDate(user.createdAt))}
       </Meta>
+      {/* Asked by the commands of the server, and by who answers a request about an account. */}
+      <Meta selectable>{strings.account.number(user.id)}</Meta>
 
       <ListRow title={strings.board.open} detail={strings.board.openDetail} onPress={() => router.push('/board')} />
       <ListRow title={strings.kinds.title} detail={strings.kinds.names[kind ?? 'user']} onPress={() => router.push('/account/kind')} />
