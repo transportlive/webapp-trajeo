@@ -19,7 +19,7 @@ function acceptsStop({ carriers: wanted, kinds }: Filter, stop: Stop): boolean {
   return (!wanted || wanted.has(stop.carrierId!)) && (types.length === 0 || types.includes(stop.kind)) && (served.length === 0 || stop.kinds!.some((kind) => served.includes(kind)));
 }
 
-function departuresOf(stopId: string, limit: number): Departure[] {
+export function departuresOf(stopId: string, limit: number): Departure[] {
   const ids = new Set(platformIdsOf(stopId));
   if (ids.size === 0) throw new Failure(404, 'not_found');
   const time = now();

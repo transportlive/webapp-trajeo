@@ -9,6 +9,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createServer } from 'node:http';
 import { accountRoutes } from './accounts.ts';
+import { adminRoutes } from './admin.ts';
 import { addressRoutes } from './addresses.ts';
 import { boardRoutes } from './boards.ts';
 import { carrierRoutes } from './carrierRoutes.ts';
@@ -16,6 +17,7 @@ import { contributionRoutes } from './contributions.ts';
 import { detourRoutes } from './detours.ts';
 import { historyRoutes } from './history.ts';
 import { developerRoutes } from './developers.ts';
+import { displayRoutes } from './displays.ts';
 import type { Answer } from './http.ts';
 import { Failure } from './http.ts';
 import { networkRoutes } from './network.ts';
@@ -27,9 +29,9 @@ import { PORT, V11, now } from './settings.ts';
 import { trafficRoutes } from './traffic.ts';
 import { serveLive, vehiclesAt } from './live.ts';
 
-const MODULES = [networkRoutes, carrierRoutes, accountRoutes, photoRoutes, reportRoutes, historyRoutes, addressRoutes, boardRoutes, openDataRoutes, networkStatisticsRoutes, developerRoutes, detourRoutes, trafficRoutes, contributionRoutes];
+const MODULES = [networkRoutes, carrierRoutes, accountRoutes, photoRoutes, reportRoutes, historyRoutes, addressRoutes, boardRoutes, openDataRoutes, networkStatisticsRoutes, developerRoutes, detourRoutes, trafficRoutes, contributionRoutes, displayRoutes, adminRoutes];
 /** What a server of the first version answers to. */
-const FIRST_MODULES = MODULES.filter((routes) => routes !== addressRoutes && routes !== carrierRoutes && routes !== boardRoutes && routes !== networkStatisticsRoutes && routes !== developerRoutes && routes !== detourRoutes && routes !== trafficRoutes && routes !== contributionRoutes);
+const FIRST_MODULES = MODULES.filter((routes) => routes !== addressRoutes && routes !== carrierRoutes && routes !== boardRoutes && routes !== networkStatisticsRoutes && routes !== developerRoutes && routes !== detourRoutes && routes !== trafficRoutes && routes !== contributionRoutes && routes !== displayRoutes && routes !== adminRoutes);
 
 export async function handle(request: IncomingMessage, url: URL): Promise<Answer> {
   const { searchParams: params } = url;

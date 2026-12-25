@@ -1,10 +1,12 @@
 import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
+import type { AdministrationRequest } from '../../src/models/administrationRequest.ts';
 import type { ApiToken } from '../../src/models/apiToken.ts';
 import type { Favorite } from '../../src/models/favorite.ts';
 import type { User } from '../../src/models/user.ts';
 import type { Boards } from './boards.ts';
 import { emptyBoards } from './boards.ts';
+import type { OwnBoard } from './displays.ts';
 import type { Answer, Call } from './http.ts';
 import { Failure, jsonOf } from './http.ts';
 import { now } from './settings.ts';
@@ -21,9 +23,14 @@ export interface Account {
   points: number;
   boards: Boards;
   apiTokens: ApiToken[];
+  /** Since when, or null. */
+  suspended: number | null;
+  screens: OwnBoard[];
+  asked: AdministrationRequest | null;
 }
 /** On a real server the owner names them with a command. */
 const MODERATOR = /^moderator@/;
+const ADMIN = /^admin@/;
 const MAX_FAVORITES = 100;
 const MAX_DEVICES = 10;
 const accounts = new Map<string, Account>();
@@ -40,7 +47,21 @@ function openSession(account: Account) {
   return { accessToken, refreshToken, expiresIn: 900, user: account.user };
 }
 
-function endSessions(account: Account) {
+export const allAccounts = () => [...accounts.values()];
+export const accountByEmail = (email: string) => accounts.get(email);
+export function removeAccount(account: Account) {
+  accounts.delete(account.user.email);
+  endSessions(account);
+}
+export function accountByLink(secretHash: string) {
+  for (const account of accounts.values()) {
+    const board = account.screens.find((item) => item.secretHash === secretHash);
+    if (board) return { account, board };
+  }
+  return null;
+}
+
+export function endSessions(account: Account) {
   for (const [token, session] of accessTokens) if (session.account === account) accessTokens.delete(token);
   for (const [token, owner] of refreshTokens) if (owner === account) refreshTokens.delete(token);
 }
@@ -71,9 +92,10 @@ export async function accountRoutes(call: Call): Promise<Answer | undefined> {
       if (String(body.password ?? '').length < 10) throw new Failure(400, 'weak_password');
       if (Date.now() - Date.parse(body.birthDate) < 13 * 365.25 * 86_400_000) throw new Failure(403, 'underage');
       if (accounts.has(body.email)) throw new Failure(409, 'email_taken');
+      if (body.kind && !['user', 'merchant'].includes(body.kind)) throw new Failure(400, 'bad_request');
       const salt = randomBytes(16);
-      const user: User = { id: randomUUID(), email: body.email, displayName: body.displayName, role: MODERATOR.test(body.email) ? 'moderator' : 'user', createdAt: now(), termsVersion: body.termsVersion, gamification: true };
-      const account: Account = { user, salt, password: hashPassword(body.password, salt), favorites: new Map(), devices: new Set(), points: 0, boards: emptyBoards(), apiTokens: [] };
+      const user: User = { id: randomUUID(), email: body.email, displayName: body.displayName, role: MODERATOR.test(body.email) ? 'moderator' : 'user', kind: ADMIN.test(body.email) ? 'admin' : (body.kind ?? 'user'), createdAt: now(), termsVersion: body.termsVersion, gamification: true };
+      const account: Account = { user, salt, password: hashPassword(body.password, salt), favorites: new Map(), devices: new Set(), points: 0, boards: emptyBoards(), apiTokens: [], suspended: null, screens: [], asked: null };
       accounts.set(body.email, account);
       return { status: 201, json: openSession(account) };
     }
@@ -81,6 +103,7 @@ export async function accountRoutes(call: Call): Promise<Answer | undefined> {
       const body = await jsonOf(request);
       const account = accounts.get(body.email);
       if (!account || !timingSafeEqual(account.password, hashPassword(String(body.password), account.salt))) throw new Failure(401, 'invalid_credentials');
+      if (account.suspended) throw new Failure(403, 'suspended');
       return { json: openSession(account) };
     }
     case 'POST /v1/auth/refresh': {

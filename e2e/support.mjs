@@ -119,3 +119,10 @@ export const anyVehicle = async () => (await fetch(`${API}/v1/vehicles`).then((r
 
 export const nearNamur = (target) =>
   target.addInitScript(() => localStorage.setItem('trajeo.preferences', JSON.stringify({ welcomed: true, lastView: { center: { lat: 50.4669, lon: 4.8675 }, zoom: 14 } })));
+
+/** Goes to an address without loading the page: a session of the web app ends with its page. */
+export const goTo = (page, path) =>
+  page.evaluate((to) => {
+    history.pushState(null, '', to);
+    dispatchEvent(new PopStateEvent('popstate', { state: null }));
+  }, path);

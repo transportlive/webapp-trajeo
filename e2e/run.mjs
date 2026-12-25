@@ -13,3 +13,5 @@ import './developers.mjs';
 import './detours.mjs';
 import './contributions.mjs';
 import './panel.mjs';
+import './displays.mjs';
+import './admin.mjs';
