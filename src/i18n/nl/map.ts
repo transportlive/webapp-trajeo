@@ -183,7 +183,7 @@ export const map: Translated<typeof fr> = {
       computed: `tijd geschat door ${APP_NAME}`,
     },
     none: 'Er is voorlopig geen vertrek meer gepland.',
-    go: 'Naar deze halte gaan',
+    go: 'Naar deze halte',
     lines: 'Lijnen aan deze halte',
     filter: 'Filteren op lijn',
     courses: (count) => `${count} trajecten`,
