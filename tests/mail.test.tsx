@@ -7,7 +7,7 @@ import ResetScreen from '@/app/account/reset';
 import { AddressState } from '@/features/accounts/AddressState';
 import { serverConfig } from '@/features/config';
 import { strings } from '@/i18n';
-import { keepSecretsOut, readMailSecret } from '@/lib/mailLink';
+import { keepSecretsOut, keyFor, readMailSecret } from '@/lib/mailLink';
 import type { Config } from '@/models/config';
 import type { User } from '@/models/user';
 
@@ -77,20 +77,31 @@ it('never says whether an account exists', async () => {
 });
 
 it('offers no new password for an address that nobody proved', async () => {
-  jest.spyOn(api, 'readPasswordLink').mockResolvedValue({ gives: 'address' });
+  const open = jest.spyOn(api, 'openPasswordLink').mockResolvedValue({ gives: 'address' });
   const takeBack = jest.spyOn(api, 'takeAddressBack').mockRejectedValue(new ApiError(404, 'link_expired', ''));
   await render(<ResetScreen />);
   expect(await screen.findByText(texts.unprovenTitle)).toBeTruthy();
   expect(screen.queryByLabelText(strings.account.newPassword)).toBeNull();
   await fireEvent.press(screen.getByText(texts.takeBack));
-  expect(takeBack).toHaveBeenCalledWith(SECRET);
+  // Not the secret of the e-mail, which the history of the browser keeps.
+  expect(keyFor(SECRET)).not.toBe(SECRET);
+  expect(readMailSecret(keyFor(SECRET))).not.toBeNull();
+  expect(open).toHaveBeenCalledWith(SECRET, keyFor(SECRET), expect.anything());
+  expect(takeBack).toHaveBeenCalledWith(keyFor(SECRET));
   expect(await screen.findByText(texts.expired)).toBeTruthy();
 });
 
 it('asks nothing for a link cut on the way', async () => {
   mockHash = 'abc';
-  const read = jest.spyOn(api, 'readPasswordLink');
+  const read = jest.spyOn(api, 'openPasswordLink');
   await render(<ResetScreen />);
   expect(screen.getByText(texts.incomplete)).toBeTruthy();
   expect(read).not.toHaveBeenCalled();
+});
+
+it('says what to do with a link that was opened before', async () => {
+  jest.spyOn(api, 'openPasswordLink').mockRejectedValue(new ApiError(409, 'link_opened', ''));
+  await render(<ResetScreen />);
+  expect(await screen.findByText(texts.opened)).toBeTruthy();
+  expect(screen.getByText(texts.askAgain)).toBeTruthy();
 });

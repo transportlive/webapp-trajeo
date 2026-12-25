@@ -1,3 +1,4 @@
+import { randomBytes } from './device';
 import { createStore } from './store';
 
 /** Secrets of the e-mails look like this: anything else is a link cut while it was copied. */
@@ -12,9 +13,25 @@ export const readMailSecret = (hash: string | undefined): string | null => {
 /** The secret of the link that opened each page, in memory only. */
 export const mailSecrets = createStore<Record<string, string | null>>({});
 
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+const keys = new Map<string, string>();
+
 /**
- * Takes the part after "#" out of the address, which no server receives: it must not stay in the history
- * of the browser either, nor in what a person copies.
+ * What the page uses instead of the secret of an e-mail once it has opened the link: the browser wrote the
+ * address, with its secret, in its history before the page ran, and no page can take it out of there. In
+ * memory only, and the same for each question about one link.
+ */
+export function keyFor(secret: string): string {
+  const known = keys.get(secret);
+  if (known) return known;
+  const key = Array.from(randomBytes(43), (byte) => LETTERS[byte % 64]).join('');
+  keys.set(secret, key);
+  return key;
+}
+
+/**
+ * Takes the part after "#" out of the address, which no server receives: it must not stay in what a person
+ * sees and copies. The history of the browser keeps it all the same: see `keyFor`.
  */
 export function takeMailSecret() {
   if (typeof window === 'undefined' || !window.location?.hash || !PAGES.test(window.location.pathname)) return;

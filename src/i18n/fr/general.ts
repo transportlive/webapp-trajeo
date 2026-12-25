@@ -84,6 +84,7 @@ export const general = {
       already_verified: 'Cette adresse est déjà confirmée.',
       address_unproven: 'Cette adresse n’a jamais été confirmée : le lien permet seulement de la reprendre.',
       link_expired: 'Ce lien ne marche plus : il a déjà servi, ou il est trop ancien.',
+      link_opened: 'Ce lien a déjà été ouvert dans une autre page. Demandez-en un nouveau.',
       request_changed: 'La personne a changé sa demande. Rechargez la page et relisez-la.',
       request_waiting: 'Une demande est déjà en cours, ou votre compte l’a déjà obtenue.',
       invalid_field: 'Un champ n’est pas valide. Vérifiez ce que vous avez écrit.',

@@ -33,6 +33,12 @@ test('a forgotten password is replaced with the link, which leaves the address a
   const password = newPassword();
   await opened.page.getByLabel('Nouveau mot de passe', { exact: true }).fill(password);
   assert.ok(!(await kept(opened.page)).includes(secretOf(path)), 'the secret stays in the page');
+  // Somebody finds the address in the history of this browser.
+  const found = await open(path);
+  await found.page.getByText(/Ce lien a déjà été ouvert/).waitFor();
+  await found.page.getByRole('button', { name: 'Demander un nouveau lien' }).waitFor();
+  assert.equal(await found.page.getByLabel('Nouveau mot de passe', { exact: true }).count(), 0);
+  await found.close();
   await opened.page.getByRole('button', { name: 'Changer le mot de passe' }).click();
   await opened.page.getByText('forgot@example.test').first().waitFor();
   assert.ok(![...requests, ...opened.requests].some((url) => url.includes(secretOf(path))), 'in no address of a request');
@@ -86,7 +92,7 @@ test('the link of an address asks for the account, then confirms it', async () =
 
 test('a damaged link, and a server that sends nothing, are explained', async () => {
   const cut = await open('/account/reset#abc');
-  await cut.page.getByText(/Ce lien est incomplet/).waitFor();
+  await cut.page.getByText(/Il manque une partie du lien/).waitFor();
   await cut.close();
   const silent = await open('/account/forgotten', (page) =>
     page.route(`${API}/v1/config`, async (route) => {

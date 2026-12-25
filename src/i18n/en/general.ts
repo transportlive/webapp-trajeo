@@ -84,6 +84,7 @@ export const general: Translated<typeof fr> = {
       already_verified: 'This address is already confirmed.',
       address_unproven: 'This address was never confirmed: the link only lets you take it back.',
       link_expired: 'This link no longer works: it has already been used, or it is too old.',
+      link_opened: 'This link has already been opened in another page. Ask for a new one.',
       request_changed: 'The person has changed their request. Reload the page and read it again.',
       request_waiting: 'A request is already open, or your account already has this.',
       invalid_field: 'A field is not valid. Check what you entered.',

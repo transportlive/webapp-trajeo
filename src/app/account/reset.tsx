@@ -7,6 +7,7 @@ import { resetPassword } from '@/api/session';
 import { afterReset } from '@/features/account';
 import { useMailSecret } from '@/features/accounts/useMailSecret';
 import { strings } from '@/i18n';
+import { keyFor } from '@/lib/mailLink';
 import { space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Field } from '@/ui/Field';
@@ -16,7 +17,8 @@ import { Txt } from '@/ui/Txt';
 
 const texts = strings.mail;
 const MIN_PASSWORD = 10;
-const isOver = (error: unknown) => error instanceof ApiError && error.code === 'link_expired';
+const hasCode = (error: unknown, code: string) => error instanceof ApiError && error.code === code;
+const isOver = (error: unknown) => hasCode(error, 'link_expired');
 
 function NoLink({ text }: { text: string }) {
   return (
@@ -27,7 +29,7 @@ function NoLink({ text }: { text: string }) {
   );
 }
 
-function NewPassword({ secret, onOver }: { secret: string; onOver: () => void }) {
+function NewPassword({ linkKey, onOver }: { linkKey: string; onOver: () => void }) {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -37,7 +39,7 @@ function NewPassword({ secret, onOver }: { secret: string; onOver: () => void })
     setBusy(true);
     setError(null);
     try {
-      await resetPassword(secret, password);
+      await resetPassword(linkKey, password);
       afterReset();
     } catch (caught) {
       if (isOver(caught)) return onOver();
@@ -66,7 +68,7 @@ function NewPassword({ secret, onOver }: { secret: string; onOver: () => void })
 }
 
 /** Somebody may have signed up with the address of another person: their account is never opened. */
-function Unproven({ secret, onOver }: { secret: string; onOver: () => void }) {
+function Unproven({ linkKey, onOver }: { linkKey: string; onOver: () => void }) {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -74,7 +76,7 @@ function Unproven({ secret, onOver }: { secret: string; onOver: () => void }) {
     setBusy(true);
     setError(null);
     try {
-      await api.takeAddressBack(secret);
+      await api.takeAddressBack(linkKey);
       setDone(true);
     } catch (caught) {
       if (isOver(caught)) return onOver();
@@ -104,25 +106,28 @@ function Unproven({ secret, onOver }: { secret: string; onOver: () => void }) {
   );
 }
 
-/** Opened by the link of an e-mail. Looking at it does not use it: programs that check mails open links too. */
+/**
+ * Opened by the link of an e-mail, which then works for this page only. Programs that check e-mails follow
+ * links too, but do not run the page: they open nothing.
+ */
 export default function ResetScreen() {
   const secret = useMailSecret('reset');
   const [round, setRound] = useState(0);
-  const [found, setFound] = useState<{ secret: string; gives?: 'password' | 'address'; error?: unknown; over?: boolean } | null>(null);
+  const [found, setFound] = useState<{ secret: string; gives?: 'password' | 'address'; error?: unknown; over?: string } | null>(null);
   useEffect(() => {
     if (!secret) return;
     const controller = new AbortController();
-    api.readPasswordLink(secret, controller.signal).then(
+    api.openPasswordLink(secret, keyFor(secret), controller.signal).then(
       ({ gives }) => setFound({ secret, gives }),
       (error: unknown) => {
-        if (!controller.signal.aborted) setFound({ secret, error, over: isOver(error) });
+        if (!controller.signal.aborted) setFound({ secret, error, over: isOver(error) ? texts.expired : hasCode(error, 'link_opened') ? texts.opened : undefined });
       },
     );
     return () => controller.abort();
   }, [secret, round]);
   // The answer about an earlier link says nothing of this one.
   const state = found?.secret === secret ? found : null;
-  const onOver = () => secret && setFound({ secret, over: true });
+  const onOver = () => secret && setFound({ secret, over: texts.expired });
   return (
     <Screen>
       {!secret ? (
@@ -132,7 +137,7 @@ export default function ResetScreen() {
           <Skeleton lines={3} />
         </View>
       ) : state.over ? (
-        <NoLink text={texts.expired} />
+        <NoLink text={state.over} />
       ) : state.error ? (
         <ErrorNotice
           error={state.error}
@@ -142,9 +147,9 @@ export default function ResetScreen() {
           }}
         />
       ) : state.gives === 'address' ? (
-        <Unproven secret={secret} onOver={onOver} />
+        <Unproven linkKey={keyFor(secret)} onOver={onOver} />
       ) : (
-        <NewPassword secret={secret} onOver={onOver} />
+        <NewPassword linkKey={keyFor(secret)} onOver={onOver} />
       )}
     </Screen>
   );

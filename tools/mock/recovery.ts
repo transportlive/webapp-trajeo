@@ -13,7 +13,7 @@ interface Mail {
   path: string;
 }
 
-const links = new Map<string, { account: Account; purpose: Purpose; until: number }>();
+const links = new Map<string, { account: Account; purpose: Purpose; until: number; key?: string }>();
 /** Nothing is sent: `GET /mock/mails` shows what would be. */
 const mails: Mail[] = [];
 
@@ -24,9 +24,19 @@ export function sendLink(account: Account, purpose: Purpose) {
   mails.push({ to: account.user.email, purpose, path: `/account/${purpose === 'password' ? 'reset' : 'confirm'}#${secret}` });
 }
 
+/** Of a password: once opened, only the key of the page works. */
 function linkOf(token: unknown, purpose: Purpose) {
-  const link = links.get(String(token));
+  const link = purpose === 'password' ? [...links.values()].find(({ key }) => key !== undefined && key === token) : links.get(String(token));
   if (!link || link.purpose !== purpose || link.until < now()) throw new Failure(404, 'link_expired');
+  return link.account;
+}
+
+function openLink({ token, key }: { token?: unknown; key?: unknown }) {
+  const link = links.get(String(token));
+  if (!link || link.purpose !== 'password' || link.until < now()) throw new Failure(404, 'link_expired');
+  if (!/^[\w-]{43}$/.test(String(key)) || key === token) throw new Failure(400, 'bad_request');
+  if (link.key !== undefined && link.key !== key) throw new Failure(409, 'link_opened');
+  link.key = String(key);
   return link.account;
 }
 
@@ -48,7 +58,7 @@ export async function recoveryRoutes({ request, key }: Call): Promise<Answer | u
       return { status: 202 };
     }
     case 'POST /v1/auth/password/link':
-      return { json: { gives: isTheirs(linkOf((await jsonOf(request)).token, 'password'), device) ? 'password' : 'address' } };
+      return { json: { gives: isTheirs(openLink(await jsonOf(request)), device) ? 'password' : 'address' } };
     case 'POST /v1/auth/password/reset': {
       const { token, newPassword } = await jsonOf(request);
       const account = linkOf(token, 'password');

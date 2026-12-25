@@ -84,6 +84,7 @@ export const general: Translated<typeof fr> = {
       already_verified: 'Dit adres is al bevestigd.',
       address_unproven: 'Dit adres is nooit bevestigd: met de link kunt u het alleen terugnemen.',
       link_expired: 'Deze link werkt niet meer: hij is al gebruikt of te oud.',
+      link_opened: 'Deze link is al geopend op een andere pagina. Vraag een nieuwe.',
       request_changed: 'De persoon heeft de aanvraag gewijzigd. Laad de pagina opnieuw en lees ze nog eens.',
       request_waiting: 'Er loopt al een aanvraag, of uw account heeft dit al gekregen.',
       invalid_field: 'Een veld klopt niet. Kijk na wat u hebt ingevuld.',
