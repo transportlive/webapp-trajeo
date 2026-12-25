@@ -18,6 +18,8 @@ export const trip = createStore({
   /** What `result` answers, places aside. */
   criteria: '',
   selected: null as Itinerary | null,
+  /** Between which places `selected` goes, and the walk that was allowed: the search may have changed since. */
+  selectedFor: null as { from: TripPlace; to: TripPlace; maxWalkMeters: number } | null,
 });
 
 export function setTripPlace(side: 'from' | 'to', place: TripPlace | null) {

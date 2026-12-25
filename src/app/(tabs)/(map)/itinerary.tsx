@@ -4,6 +4,8 @@ import { Fragment, useEffect, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { PlanLeg } from '@/models/itinerary';
 import { carrierNames, useCarriers } from '@/features/carriers';
+import { JourneyActions } from '@/features/share/JourneyActions';
+import { useSharedJourney } from '@/features/share/useSharedJourney';
 import { TripDetour } from '@/features/detours/DetourNotices';
 import { useTripDetours } from '@/features/detours/useDetours';
 import { ModeSummary } from '@/features/ModeSummary';
@@ -29,8 +31,11 @@ import { VehicleSign } from '@/features/transit/VehicleSign';
 import { Divider, ListRow } from '@/ui/Rows';
 import { PeekArea } from '@/ui/Sheet';
 import { SheetHeader } from '@/ui/SheetHeader';
-import { Notice } from '@/ui/States';
+import { SheetPending } from '@/ui/SheetPending';
+import { ErrorNotice, Notice } from '@/ui/States';
 import { Meta, Txt } from '@/ui/Txt';
+
+const LOADING = { data: undefined, error: null, refresh: () => {} };
 
 const legPoints = (leg: PlanLeg): [number, number][] =>
   courseOf({ shape: leg.shape, stops: leg.stops.length > 1 ? leg.stops : [leg.from, leg.to] });
@@ -40,7 +45,10 @@ export default function ItineraryPage() {
   const now = useServiceNow(15_000);
   const scheme = useScheme();
   const known = useCarriers();
-  const itinerary = useStore(trip, (state) => state.selected);
+  const selected = useStore(trip, (state) => state.selected);
+  const shared = useSharedJourney();
+  // Not the last one looked at, while that of the link is on its way.
+  const itinerary = shared && shared.state !== 'found' ? null : selected;
   const routes = useStore(network, (state) => state.byId);
   const detours = useTripDetours(itinerary?.legs.map((leg) => leg.tripId) ?? []);
 
@@ -75,6 +83,19 @@ export default function ItineraryPage() {
     return () => clearTimeout(timer);
   }, [itinerary]);
 
+  if (shared?.state === 'loading') return <SheetPending title={strings.trip.detail} resource={LOADING} />;
+  if (shared?.state === 'failed' || shared?.state === 'gone') {
+    return (
+      <PeekArea>
+        <SheetHeader title={strings.trip.detail} />
+        {shared.state === 'failed' ? (
+          <ErrorNotice error={shared.error} onRetry={shared.retry} />
+        ) : (
+          <Notice text={strings.share.journeyGone} action={strings.share.findJourney} onAction={() => router.navigate('/trip')} />
+        )}
+      </PeekArea>
+    );
+  }
   if (!itinerary) {
     return (
       <PeekArea>
@@ -98,6 +119,8 @@ export default function ItineraryPage() {
           </Txt>
         </SheetHeader>
         <ModeSummary legs={itinerary.legs} />
+        {shared?.changed ? <Notice text={strings.share.changed} tone="late" /> : null}
+        <JourneyActions itinerary={itinerary} />
       </PeekArea>
       {itinerary.legs.map((leg, index) => {
         const next = itinerary.legs[index + 1];

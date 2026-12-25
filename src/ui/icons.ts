@@ -29,6 +29,7 @@ export { default as SignpostBig } from 'lucide-react-native/icons/signpost-big';
 export { default as Navigation } from 'lucide-react-native/icons/navigation';
 export { default as Plus } from 'lucide-react-native/icons/plus';
 export { default as Route } from 'lucide-react-native/icons/route';
+export { default as Printer } from 'lucide-react-native/icons/printer';
 export { default as Search } from 'lucide-react-native/icons/search';
 export { default as Share2 } from 'lucide-react-native/icons/share-2';
 export { default as Signpost } from 'lucide-react-native/icons/signpost';
