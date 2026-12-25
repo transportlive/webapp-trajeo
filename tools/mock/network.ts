@@ -1,3 +1,4 @@
+import { createECDH } from 'node:crypto';
 import type { Departure } from '../../src/models/departure.ts';
 import { alerts } from './alerts.ts';
 import type { Stop } from '../../src/models/stop.ts';
@@ -55,6 +56,9 @@ export function departuresOf(stopId: string, limit: number): Departure[] {
   return found.sort((a, b) => (a.expected ?? a.scheduled) - (b.expected ?? b.scheduled)).slice(0, limit);
 }
 
+/** A public key made at each start; nobody has kept the private one, and nothing is sent. */
+const WEB_PUSH_KEY = createECDH('prime256v1').generateKeys('base64url');
+
 export async function networkRoutes(call: Call): Promise<Answer | undefined> {
   const { request, key, params } = call;
   const [, resource, id, action] = call.path;
@@ -71,6 +75,7 @@ export async function networkRoutes(call: Call): Promise<Answer | undefined> {
           photoLicenseVersion: TERMS,
           minimumAge: 13,
           mapStyleUrl: null,
+          webPushKey: V11 ? WEB_PUSH_KEY : undefined,
           attribution: { text: 'Source: LETEC – Open Data – 2026-12-22', url: 'https://creativecommons.org/licenses/by/4.0/', license: 'CC BY 4.0', datasetDate: '2026-12-22' },
           // The samples are recorded: nothing is read again.
           refresh: V11 ? carriers.filter(({ capabilities }) => capabilities.positions === 'measured').map(({ id }) => ({ carrierId: id, positionsSeconds: null })) : undefined,

@@ -17,3 +17,4 @@ import './contributions.mjs';
 import './panel.mjs';
 import './displays.mjs';
 import './admin.mjs';
+import './commuteAlerts.mjs';

@@ -37,6 +37,13 @@ const accounts = new Map<string, Account>();
 const accessTokens = new Map<string, { account: Account; until: number }>();
 const refreshTokens = new Map<string, Account>();
 
+/** A phone or a browser, as the real server names them. */
+function deviceOf(body: any): string {
+  const token = body.platform === 'web' ? body.subscription?.endpoint : body.pushToken;
+  if (typeof token !== 'string') throw new Failure(400, 'bad_request');
+  return token;
+}
+
 const hashPassword = (password: string, salt: Buffer) => scryptSync(password, salt, 32);
 
 function openSession(account: Account) {
@@ -158,13 +165,13 @@ export async function accountRoutes(call: Call): Promise<Answer | undefined> {
       return { json: { items: [...requireAccount(request).favorites.values()] } };
     case 'POST /v1/me/devices': {
       const { devices } = requireAccount(request);
-      const { token } = await jsonOf(request);
+      const token = deviceOf(await jsonOf(request));
       if (!devices.has(token) && devices.size >= MAX_DEVICES) throw new Failure(409, 'conflict');
       devices.add(token);
       return { status: 204 };
     }
     case 'DELETE /v1/me/devices':
-      requireAccount(request).devices.delete((await jsonOf(request)).token);
+      requireAccount(request).devices.delete(deviceOf(await jsonOf(request)));
       return { status: 204 };
   }
   if (resource === 'me' && id === 'favorites' && action) {

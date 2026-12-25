@@ -13,6 +13,7 @@ import { adminRoutes } from './admin.ts';
 import { addressRoutes } from './addresses.ts';
 import { boardRoutes } from './boards.ts';
 import { carrierRoutes } from './carrierRoutes.ts';
+import { commuteAlertRoutes } from './commuteAlerts.ts';
 import { contributionRoutes } from './contributions.ts';
 import { detourRoutes } from './detours.ts';
 import { historyRoutes } from './history.ts';
@@ -29,9 +30,9 @@ import { PORT, V11, now } from './settings.ts';
 import { trafficRoutes } from './traffic.ts';
 import { serveLive, vehiclesAt } from './live.ts';
 
-const MODULES = [networkRoutes, carrierRoutes, accountRoutes, photoRoutes, reportRoutes, historyRoutes, addressRoutes, boardRoutes, openDataRoutes, networkStatisticsRoutes, developerRoutes, detourRoutes, trafficRoutes, contributionRoutes, displayRoutes, adminRoutes];
+const MODULES = [networkRoutes, carrierRoutes, accountRoutes, photoRoutes, reportRoutes, historyRoutes, addressRoutes, boardRoutes, openDataRoutes, networkStatisticsRoutes, developerRoutes, detourRoutes, trafficRoutes, contributionRoutes, displayRoutes, adminRoutes, commuteAlertRoutes];
 /** What a server of the first version answers to. */
-const FIRST_MODULES = MODULES.filter((routes) => routes !== addressRoutes && routes !== carrierRoutes && routes !== boardRoutes && routes !== networkStatisticsRoutes && routes !== developerRoutes && routes !== detourRoutes && routes !== trafficRoutes && routes !== contributionRoutes && routes !== displayRoutes && routes !== adminRoutes);
+const FIRST_MODULES = MODULES.filter((routes) => routes !== addressRoutes && routes !== carrierRoutes && routes !== boardRoutes && routes !== networkStatisticsRoutes && routes !== developerRoutes && routes !== detourRoutes && routes !== trafficRoutes && routes !== contributionRoutes && routes !== displayRoutes && routes !== adminRoutes && routes !== commuteAlertRoutes);
 
 export async function handle(request: IncomingMessage, url: URL): Promise<Answer> {
   const { searchParams: params } = url;
