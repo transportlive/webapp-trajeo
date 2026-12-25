@@ -21,7 +21,7 @@ import { StopActions } from '@/features/share/StopActions';
 import { Button, LinkButton } from '@/ui/Button';
 import { CarrierBadge } from '@/features/transit/CarrierBadge';
 import { FollowButton } from '@/features/transit/FollowButton';
-import { LineFilter } from '@/features/transit/LineFilter';
+import { LineFilter, LineFilterToggle } from '@/features/transit/LineFilter';
 import { Divided, SectionTitle } from '@/ui/Rows';
 import { DepartureRow } from '@/features/transit/DepartureRow';
 import { Segmented } from '@/ui/Segmented';
@@ -44,6 +44,7 @@ export default function StopPage() {
   const now = useServiceNow();
   const [platform, setPlatform] = useState('');
   const [lineFilter, setLineFilter] = useState<string | null>(null);
+  const [filterOpen, setFilterOpen] = useState(false);
   const [limit, setLimit] = useState(PAGE);
   const detail = useResource(`stop/${stopId}`, (signal) => api.stop(stopId, signal), { staleMs: 300_000 });
   const board = platform || stopId;
@@ -87,6 +88,7 @@ export default function StopPage() {
     .filter((item) => item.platform)
     .sort((a, b) => compareNumbers(a.platform!, b.platform!));
   const wheelchair = platform ? (platforms.find((item) => item.id === platform)?.wheelchair ?? 0) : stop.wheelchair;
+  const filtered = groups.length > MAX_UNFILTERED_LINES;
   const wanted = groups.find((group) => group.key === lineFilter)?.ids;
   const items = departures.data?.items.filter((item) => !wanted || wanted.includes(item.routeId));
 
@@ -116,7 +118,9 @@ export default function StopPage() {
       <StopDetours stopId={stopId} />
       <StopAlerts alerts={detail.data!.alerts} stopId={stopId} platforms={platforms.length} />
 
-      <SectionTitle>{strings.stop.departures}</SectionTitle>
+      <SectionTitle action={filtered ? <LineFilterToggle open={filterOpen} onToggle={() => setFilterOpen(!filterOpen)} /> : null}>
+        {strings.stop.departures}
+      </SectionTitle>
       {named.length > 1 && named.length <= MAX_PLATFORM_TABS ? (
         <Segmented
           label={strings.stop.departures}
@@ -128,7 +132,17 @@ export default function StopPage() {
           ]}
         />
       ) : null}
-      {groups.length > MAX_UNFILTERED_LINES ? <LineFilter groups={groups} value={lineFilter} onChange={setLineFilter} /> : null}
+      {filtered ? (
+        <LineFilter
+          groups={groups}
+          open={filterOpen}
+          value={lineFilter}
+          onChange={(key) => {
+            setLineFilter(key);
+            setFilterOpen(false);
+          }}
+        />
+      ) : null}
       <Pending resource={departures} lines={5} />
       {items?.length === 0 ? <Notice text={wanted ? strings.stop.noneOfLine : strings.stop.none} /> : null}
       {items?.map((departure) => (
