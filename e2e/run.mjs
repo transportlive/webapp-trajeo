@@ -4,6 +4,7 @@
  */
 import './live.mjs';
 import './navigation.mjs';
+import './findings.mjs';
 import './account.mjs';
 import './places.mjs';
 import './past.mjs';

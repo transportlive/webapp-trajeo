@@ -33,6 +33,8 @@ import { ErrorNotice, Notice } from '@/ui/States';
 import { Meta, Txt } from '@/ui/Txt';
 
 const DEBOUNCE_MS = 200;
+/** The server refuses more. */
+const MAX_QUERY = 100;
 
 /** The sheet of a point opens on the map, at its centre. */
 function showCenter() {
@@ -292,6 +294,7 @@ export default function SearchScreen() {
           placeholderTextColor={palette.inkSecondary}
           accessibilityLabel={placeholder}
           autoCorrect={false}
+          maxLength={MAX_QUERY}
           returnKeyType="search"
           selectionColor={palette.accent}
           style={[typeTokens.body, styles.input, { color: palette.ink }, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]}
