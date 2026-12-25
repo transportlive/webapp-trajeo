@@ -8,8 +8,9 @@ import { insights } from './insights';
 import { map } from './map';
 import { roles } from './roles';
 import { statistics } from './statistics';
+import { televisions } from './televisions';
 import { traffic } from './traffic';
 import { trips } from './trips';
 
 /** One file per part of the app. */
-export const fr = { ...general, ...map, ...trips, ...insights, ...account, ...carrierTexts, ...statistics, ...developers, ...contributions, ...detours, ...traffic, ...roles };
+export const fr = { ...general, ...map, ...trips, ...insights, ...account, ...carrierTexts, ...statistics, ...developers, ...contributions, ...detours, ...traffic, ...roles, ...televisions };

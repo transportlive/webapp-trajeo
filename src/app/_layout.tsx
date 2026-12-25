@@ -47,7 +47,7 @@ const FONTS = {
 const FONT_PATIENCE_MS = 4_000;
 
 /** A television shows one board for weeks: the map, the account and the list of lines stay out of its page. */
-const ON_DISPLAY = Platform.OS === 'web' && typeof window !== 'undefined' && window.location.pathname === '/display';
+const ON_DISPLAY = Platform.OS === 'web' && typeof window !== 'undefined' && /^\/(display|tv)\/?$/.test(window.location.pathname);
 
 /** The page that waits under the first one, for the way back. */
 export const unstable_settings = ON_DISPLAY ? {} : { initialRouteName: '(tabs)' };
@@ -159,6 +159,8 @@ export default function RootLayout() {
           <Stack.Screen name="account/kind" options={{ title: strings.kinds.title }} />
           <Stack.Screen name="boards/index" options={{ title: strings.screens.entry }} />
           <Stack.Screen name="boards/[id]" options={{ title: strings.screens.editTitle }} />
+          <Stack.Screen name="boards/connect" options={{ title: strings.televisions.connect }} />
+          <Stack.Screen name="tv" options={{ headerShown: false, title: strings.television.title }} />
           <Stack.Screen name="display" options={{ headerShown: false, title: APP_NAME }} />
           <Stack.Screen name="places" options={{ title: strings.places.settings }} />
           <Stack.Screen name="board/index" options={{ title: strings.board.title }} />

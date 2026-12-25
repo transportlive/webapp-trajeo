@@ -16,4 +16,5 @@ import './detours.mjs';
 import './contributions.mjs';
 import './panel.mjs';
 import './displays.mjs';
+import './televisions.mjs';
 import './admin.mjs';

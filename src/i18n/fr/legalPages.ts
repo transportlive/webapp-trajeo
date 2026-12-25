@@ -84,6 +84,7 @@ export const legalPages: LegalPage[] = typeset([
         paragraphs: [
           'Compte commerçant ou administration : nous conservons vos écrans, avec leur nom, leurs arrêts ou leur lieu, leurs lignes et le jour de leur dernier affichage. Ils partent avec le compte.',
           'Le lien d’un écran ouvre cet écran et rien d’autre. Nous n’en gardons qu’une empreinte. Un lien que personne n’affiche pendant un an est supprimé.',
+          'Une télévision connectée avec un code garde un secret dans son navigateur. Nous conservons le nom que vous lui donnez, une empreinte de ce secret, la date de sa connexion et le jour de son dernier affichage. Vous pouvez la déconnecter à tout moment ; elle est retirée après un an sans affichage.',
           'Demande de compte administration : organisation, fonction, adresse professionnelle, motif et réponse sont lus par une personne, puis supprimés après 180 jours. Base légale : votre demande.',
           'Un écran ne mesure rien et ne filme rien. Une vigie montre des totaux et des lignes, jamais un véhicule ni un conducteur.',
         ],

@@ -82,6 +82,7 @@ export const general = {
       unknown_line: 'Une ligne choisie n’existe plus. Retirez-la, puis réessayez.',
       unknown_stop: 'Un arrêt choisi n’existe plus. Retirez-le, puis réessayez.',
       link_ended: 'Ce lien ne fonctionne plus.',
+      unknown_code: 'Aucune télévision n’affiche ce code en ce moment. Vérifiez-le, ou tapez le nouveau code si celui-ci a changé.',
       internal: 'Le serveur a rencontré une erreur. Réessayez.',
     } as Record<string, string>,
   },

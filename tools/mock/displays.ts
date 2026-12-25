@@ -11,13 +11,15 @@ import { Failure, jsonOf } from './http.ts';
 import { vehiclesAt } from './live.ts';
 import { departuresOf } from './network.ts';
 import { feedTime, now } from './settings.ts';
+import type { OwnTelevision } from './televisions.ts';
+import { televisionBySecret, televisionView } from './televisions.ts';
 
-export type OwnBoard = Board & { secretHash: string | null };
-const MOST: Record<string, number> = { merchant: 5, administration: 20 };
-const hashOf = (secret: string) => createHash('sha256').update(secret).digest('hex');
-const view = ({ secretHash: _, ...board }: OwnBoard): Board => board;
+export type OwnBoard = Omit<Board, 'televisions'> & { secretHash: string | null; televisions: OwnTelevision[] };
+export const MOST: Record<string, number> = { merchant: 5, administration: 20 };
+export const hashOf = (secret: string) => createHash('sha256').update(secret).digest('hex');
+const view = ({ secretHash: _, televisions, ...board }: OwnBoard): Board => ({ ...board, televisions: televisions.map(televisionView) });
 
-const mayHave = ({ user }: Account, content: BoardContent) => user.kind === 'administration' || (user.kind === 'merchant' && content.type === 'departures');
+export const mayHave = ({ user }: Account, content: BoardContent) => user.kind === 'administration' || (user.kind === 'merchant' && content.type === 'departures');
 
 function around(area: { lat: number; lon: number; radiusMeters: number }) {
   return [...platforms.values()]
@@ -107,15 +109,17 @@ export function dataOf(content: BoardContent): BoardData {
 export async function displayRoutes({ request, key, path }: Call): Promise<Answer | undefined> {
   if (key === 'GET /v1/display') {
     const secret = request.headers.authorization?.replace('Bearer ', '') ?? '';
-    const found = accountByLink(hashOf(secret));
+    const found = accountByLink(hashOf(secret)) ?? televisionBySecret(secret);
     if (!found || found.account.suspended || !mayHave(found.account, found.board.content)) throw new Failure(401, 'link_ended');
-    found.board.link!.on = true;
-    found.board.link!.lastUsedDate = new Date().toISOString().slice(0, 10);
+    const shown: { on: boolean; lastUsedDate: string | null } = 'television' in found ? (found.television as OwnTelevision) : found.board.link!;
+    shown.on = true;
+    shown.lastUsedDate = new Date().toISOString().slice(0, 10);
     const { name, content } = found.board;
     return { json: { name, theme: content.theme, data: dataOf(content) } };
   }
   if (path[1] !== 'me' || path[2] !== 'boards') return undefined;
   const account = requireAccount(request);
+  if (path[4] === 'televisions') return undefined;
   const { screens, user } = account;
   const most = MOST[user.kind ?? 'user'] ?? 0;
   if (key === 'GET /v1/me/boards') return { json: { items: screens.map(view), limit: most } };
@@ -128,7 +132,7 @@ export async function displayRoutes({ request, key, path }: Call): Promise<Answe
     if (path[3] === 'preview') return { json: { data } };
     if (!String(name ?? '').trim()) throw new Failure(400, 'bad_request');
     if (screens.length >= most) throw new Failure(409, 'conflict');
-    const board: OwnBoard = { id: randomUUID(), name, content, createdAt: now(), updatedAt: now(), link: null, secretHash: null };
+    const board: OwnBoard = { id: randomUUID(), name, content, createdAt: now(), updatedAt: now(), link: null, secretHash: null, televisions: [] };
     screens.push(board);
     return { status: 201, json: view(board) };
   }
