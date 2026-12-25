@@ -14,7 +14,7 @@ import { kindsText, platformText } from '@/lib/network';
 import { useResource } from '@/api/resource';
 import { useStore } from '@/lib/store';
 import { space } from '@/theme/tokens';
-import { AlertList } from '@/features/transit/AlertRow';
+import { StopAlerts } from '@/features/transit/StopAlerts';
 import { StopActions } from '@/features/share/StopActions';
 import { Button, LinkButton } from '@/ui/Button';
 import { CarrierBadge } from '@/features/transit/CarrierBadge';
@@ -112,7 +112,7 @@ export default function StopPage() {
       </PeekArea>
 
       <StopDetours stopId={stopId} />
-      <AlertList alerts={detail.data!.alerts} />
+      <StopAlerts alerts={detail.data!.alerts} />
 
       <SectionTitle>{strings.stop.departures}</SectionTitle>
       {named.length > 1 && named.length <= MAX_PLATFORM_TABS ? (

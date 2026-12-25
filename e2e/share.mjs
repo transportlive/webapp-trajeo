@@ -128,3 +128,24 @@ test('ids and names with odd characters open their stop and stay text', async ()
   assert.equal(await to.page.evaluate(() => globalThis.hacked), undefined);
   await to.close();
 });
+
+test('several alerts leave the departures on the screen of a phone', async () => {
+  const { id } = await aStop();
+  const path = `/v1/stops/${encodeURIComponent(id)}`;
+  const detail = await fetch(API + path).then((response) => response.json());
+  const alerts = [1, 2, 3, 4, 5].map((n) => ({ id: `tec:a${n}`, carrierId: 'tec', header: `Travaux ${n}`, description: '', routeIds: [], stopIds: [id], periods: [], url: null }));
+  const answers = (page) => page.route((url) => decodeURIComponent(url.pathname) === `/v1/stops/${id}`, (route) => route.fulfill({ json: { ...detail, alerts }, headers: { 'access-control-allow-origin': '*' } }));
+  const { page, errors, close } = await open(`/stop/${id}`, answers, SIZES[0]);
+  const fold = page.getByRole('button', { name: '5 alertes' });
+  await fold.waitFor();
+  await page.waitForTimeout(800);
+  const { y } = await page.getByText('Prochains passages').first().boundingBox();
+  assert.ok(y + 60 < SIZES[0].viewport.height, `the departures start at ${y}`);
+  assert.equal(await page.getByText('Travaux 1').count(), 0);
+  await shot(page, 'share-alerts-390');
+  await fold.click();
+  await page.getByText('Travaux 5').waitFor();
+  assert.equal(await fold.getAttribute('aria-expanded'), 'true');
+  assert.deepEqual(errors, []);
+  await close();
+});
