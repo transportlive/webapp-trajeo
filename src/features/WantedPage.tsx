@@ -45,7 +45,7 @@ export function WantedPage() {
         const tab = shownTab(pages);
         if (tab === null) return;
         wantedPage.set({ href: null });
-        if (tab !== '(map)' && !TAB_PAGES.includes(href)) markAskedByTab(href);
+        if (tab !== '(map)' && !TAB_PAGES.includes(href)) markAskedByTab(href, tab);
         // A page that is there already, a zone for instance, is not opened a second time.
         if (typeof href === 'string') router.navigate(href);
         else router.push(href);

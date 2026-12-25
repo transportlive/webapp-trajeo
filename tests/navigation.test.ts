@@ -24,11 +24,11 @@ describe('opening a page of the map', () => {
   });
 
   it('remembers which one gives its tab back', () => {
-    markAskedByTab({ pathname: '/line/[routeId]', params: { routeId: 'tec:B0025-1' } });
+    markAskedByTab({ pathname: '/line/[routeId]', params: { routeId: 'tec:B0025-1' } }, 'trip');
     expect(isAskedByTab('/line/tec:B0025-1')).toBe(true);
     expect(isAskedByTab('/line/tec%3AB0025-1')).toBe(true);
     expect(isAskedByTab('/line/tec:B0025-2')).toBe(false);
-    markAskedByTab('/itinerary');
+    markAskedByTab('/itinerary', 'trip');
     expect(isAskedByTab('/itinerary')).toBe(true);
   });
 });

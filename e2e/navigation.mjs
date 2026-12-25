@@ -129,6 +129,15 @@ for (const size of SIZES) {
     await arrives(page, /^\/itinerary$/, 'the journey again');
     await backTo(page, /^\/trip$/, 'the journey');
     await result.waitFor();
+    // The way forward, then closing: still the results.
+    await page.goForward();
+    await arrives(page, /^\/itinerary$/, 'the way forward');
+    await close(page);
+    await arrives(page, /^\/trip$/, 'the journey, closed after the way forward');
+    await result.waitFor();
+    // Nor does the map keep it.
+    await page.getByRole('tab', { name: 'Carte' }).click();
+    await arrives(page, /^\/$/, 'the map without the journey');
     assert.deepEqual(errors, []);
     await end();
   });

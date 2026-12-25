@@ -117,11 +117,14 @@ export default function MapLayout() {
   const navigation = useNavigation();
   /** To the page before. One that another tab asked for leaves the map, and gives that tab back. */
   const close = () => {
-    if (!isAskedByTab(pathname)) return goBack();
-    forgetAskedByTab();
     const pages = navigation.getState()?.routes.find((route) => route.name === '(map)')?.state;
-    if (pages && pages.routes.length > 1) navigation.dispatch({ type: 'POP', payload: { count: 1 }, target: pages.key });
-    navigation.goBack();
+    const alone = !pages || pages.routes.length < 2;
+    if (!isAskedByTab(pathname)) return alone ? router.replace('/') : goBack();
+    const tab = forgetAskedByTab();
+    if (alone) router.replace('/');
+    else router.back();
+    // Once the map has lost the page: the browser is told of one step at a time.
+    setTimeout(() => navigation.dispatch({ type: 'NAVIGATE', payload: { name: tab } }), 0);
   };
 
   // The greeting goes away with the first thing opened.

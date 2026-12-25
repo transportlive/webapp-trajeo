@@ -11,14 +11,18 @@ export const setMapOnTop = (value: boolean) => {
 };
 
 let askedByTab: string | null = null;
+let askingTab = '';
 /** This page of the map was asked for by another tab: closing it returns there. */
-export function markAskedByTab(href: Href) {
+export function markAskedByTab(href: Href, tab: string) {
+  askingTab = tab;
   const { pathname, params = {} } = typeof href === 'string' ? { pathname: href } : href;
   askedByTab = pathname.replace(/\[(\w+)\]/g, (_, name: string) => String((params as Record<string, unknown>)[name]));
 }
 export const isAskedByTab = (pathname: string) => askedByTab === pathname || askedByTab === decodeURIComponent(pathname);
-export const forgetAskedByTab = () => {
+/** Gives the tab that asked. */
+export const forgetAskedByTab = (): string => {
   askedByTab = null;
+  return askingTab;
 };
 
 /** The page to open under the tabs, once the full pages above them are gone: `WantedPage` closes these, then opens it. */
