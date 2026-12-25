@@ -23,7 +23,7 @@ import { Meta } from '@/ui/Txt';
 const WINDOW = 1_800;
 const DAY = 86_400;
 
-const moment = (at: number) => `${dateField(at)} à ${formatClock(at)}`;
+const moment = (at: number) => strings.zone.moment(dateField(at), formatClock(at));
 
 export default function FilmPage() {
   const film = useFilm();

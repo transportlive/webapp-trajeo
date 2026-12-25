@@ -7,8 +7,7 @@ import { NetworkAttributions } from '@/features/Attributions';
 import { openOutside } from '@/features/navigation';
 import { usePageTitle } from '@/lib/pageTitle';
 import { useAddressAttribution } from '@/features/places';
-import { strings } from '@/i18n';
-import { legalPages } from '@/i18n/fr/legalPages';
+import { legalPages, strings } from '@/i18n';
 import { space } from '@/theme/tokens';
 import { LinkButton } from '@/ui/Button';
 import { SectionTitle } from '@/ui/Rows';
@@ -74,6 +73,7 @@ export default function LegalPageScreen() {
       <Txt token="title" heading>
         {page.title}
       </Txt>
+      {strings.legal.translated ? <Notice text={strings.legal.translated} /> : null}
       {identified ? <Publisher /> : null}
       {slug === 'sources' ? <Sources /> : null}
       {page.sections.map((section) => (

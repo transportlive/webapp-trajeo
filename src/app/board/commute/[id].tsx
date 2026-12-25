@@ -9,6 +9,7 @@ import { goBack } from '@/features/navigation';
 import { picked } from '@/features/picker';
 import { groupText } from '@/features/transit/LineFilter';
 import { strings } from '@/i18n';
+import { placeName } from '@/i18n/names';
 import { parseTime } from '@/lib/brussels';
 import { groupLines } from '@/lib/lineGroups';
 import { useResourceFor } from '@/api/resource';
@@ -107,13 +108,13 @@ function CommuteForm({ known, onSave, onDelete }: {
       <Divider />
       <ListRow
         title={strings.commute.fromStop}
-        detail={answer.stop ? answer.stop.name : (start.data?.stop.name ?? (fromId ? strings.common.loading : strings.commute.choose))}
+        detail={answer.stop ? placeName(answer.stop.name) : (start.data ? placeName(start.data.stop.name) : (fromId ? strings.common.loading : strings.commute.choose))}
         onPress={() => router.push({ pathname: '/search', params: { pick: 'stop' } })}
       />
       <Divider />
       <ListRow
         title={strings.commute.toStop}
-        detail={answer.stopTo ? answer.stopTo.name : (end.data?.stop.name ?? (toId ? strings.common.loading : strings.commute.choose))}
+        detail={answer.stopTo ? placeName(answer.stopTo.name) : (end.data ? placeName(end.data.stop.name) : (toId ? strings.common.loading : strings.commute.choose))}
         onPress={() => router.push({ pathname: '/search', params: { pick: 'stopTo' } })}
       />
       <Divider />

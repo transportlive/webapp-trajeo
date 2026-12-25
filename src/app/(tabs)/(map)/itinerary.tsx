@@ -12,6 +12,7 @@ import { network } from '@/features/network';
 import { trip } from '@/features/trip';
 import { TIGHT_TRANSFER_SECONDS, departureText } from '@/features/TripResults';
 import { strings } from '@/i18n';
+import { placeName } from '@/i18n/names';
 import { useServiceNow } from '@/lib/clock';
 import { bboxOf, courseOf } from '@/lib/geo';
 import { platformText } from '@/lib/network';
@@ -129,15 +130,15 @@ export default function ItineraryPage() {
               </View>
               <View style={styles.grow}>
                 <Txt token="bodyStrong">
-                  {`${formatClock(leg.departure)} · ${leg.from.name ?? first?.name ?? ''}`}
+                  {`${formatClock(leg.departure)} · ${placeName(leg.from.name ?? first?.name ?? '')}`}
                 </Txt>
                 {boarding ? <Txt token="label">{boarding}</Txt> : null}
-                <Txt>{strings.vehicle.towards(leg.headsign ?? route?.longName ?? '')}</Txt>
+                <Txt>{strings.vehicle.towards(placeName(leg.headsign ?? route?.longName ?? ''))}</Txt>
                 <DelayText delay={leg.delay} />
                 <Meta>
-                  {strings.trip.ride(Math.max(1, leg.stops.length - 1), leg.to.name ?? last?.name ?? '')}
+                  {strings.trip.ride(Math.max(1, leg.stops.length - 1), placeName(leg.to.name ?? last?.name ?? ''))}
                 </Meta>
-                <Txt token="bodyStrong">{`${formatClock(leg.arrival)} · ${leg.to.name ?? last?.name ?? ''}`}</Txt>
+                <Txt token="bodyStrong">{`${formatClock(leg.arrival)} · ${placeName(leg.to.name ?? last?.name ?? '')}`}</Txt>
                 {alighting ? <Txt token="label">{alighting}</Txt> : null}
               </View>
             </View>

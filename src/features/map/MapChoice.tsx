@@ -10,6 +10,7 @@ import { startZone } from '@/features/zone';
 import type { Choice } from '@/features/map/choice';
 import { NearbyStops } from '@/features/stops/NearbyStops';
 import { strings } from '@/i18n';
+import { placeName } from '@/i18n/names';
 import { useServiceNow } from '@/lib/clock';
 import { formatAge, formatVehicleDelay } from '@/lib/time';
 import { useStore } from '@/lib/store';
@@ -49,7 +50,7 @@ function PlaceChoice({ choice }: { choice: Exclude<Choice, { kind: 'traffic' }> 
             <Divided key={handle}>
               <ListRow
                 lead={<LineSign route={route} />}
-                title={route.longName}
+                title={placeName(route.longName)}
                 detail={`${formatVehicleDelay(record.delay)} · ${record.estimated ? strings.vehicle.estimatedShort : formatAge(now - record.positionTime)}`}
                 onPress={() => router.replace({ pathname: '/vehicle/[handle]', params: { handle: String(handle) } })}
               />

@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { strings } from '@/i18n';
+import { colon } from '@/i18n/formats';
 import { compare, formatShare, periodName, periodShortName } from '@/lib/statistics';
 import type { PeriodComparison, StatisticsReport } from '@/models/statistics';
 import { radius, size, space } from '@/theme/tokens';
@@ -54,7 +55,7 @@ function ComparisonRow({ item, report, selected, onPress }: {
       ) : null}
     </>
   );
-  const label = [`${periodName(period.id)}\u00a0: ${value}${share === null ? '' : ` ${texts.onTime}`}`, detail, warning].filter(Boolean).join(', ');
+  const label = [`${periodName(period.id)}${colon()} ${value}${share === null ? '' : ` ${texts.onTime}`}`, detail, warning].filter(Boolean).join(', ');
   if (!onPress) {
     return (
       <View accessible accessibilityLabel={label} style={styles.row}>

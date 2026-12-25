@@ -8,6 +8,7 @@ import { goBack } from '@/features/navigation';
 import { useRoute } from '@/features/network';
 import { enablePush, push, pushSupported } from '@/features/push';
 import { strings } from '@/i18n';
+import { placeName } from '@/i18n/names';
 import { useStore } from '@/lib/store';
 import { space } from '@/theme/tokens';
 import { Button, ButtonRow, LinkButton } from '@/ui/Button';
@@ -62,7 +63,7 @@ export default function FollowRuleScreen() {
       <View style={styles.header}>
         {route ? <LineSign route={route} /> : null}
         <View style={styles.grow}>
-          <Txt token="bodyStrong">{route?.longName ?? label}</Txt>
+          <Txt token="bodyStrong">{placeName(route?.longName ?? label)}</Txt>
           {route ? <RouteTags route={route} /> : null}
         </View>
       </View>

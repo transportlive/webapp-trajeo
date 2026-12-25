@@ -4,6 +4,7 @@ import { useCarrier } from '@/features/carriers';
 import { CarrierBadge } from '@/features/transit/CarrierBadge';
 import { LineSign, useRouteContext } from '@/features/transit/LineSign';
 import { strings } from '@/i18n';
+import { placeName } from '@/i18n/names';
 import { ListRow } from '@/ui/Rows';
 
 export const RouteRow = memo(function RouteRow({ route, detail, onPress, trail }: {
@@ -18,10 +19,10 @@ export const RouteRow = memo(function RouteRow({ route, detail, onPress, trail }
   return (
     <ListRow
       lead={<LineSign route={route} />}
-      title={route.longName}
+      title={placeName(route.longName)}
       tags={carrier ? <CarrierBadge carrierId={carrier.id} /> : null}
       detail={secondary}
-      label={[strings.common.line(route.shortName), carrier && strings.carriers.spoken(carrier.name), route.longName, secondary].filter(Boolean).join(', ')}
+      label={[strings.common.line(route.shortName), carrier && strings.carriers.spoken(carrier.name), placeName(route.longName), secondary].filter(Boolean).join(', ')}
       onPress={onPress ? () => onPress(route) : undefined}
       trail={trail}
     />

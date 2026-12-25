@@ -4,6 +4,7 @@ import { useCarrier } from '@/features/carriers';
 import { openOnMap } from '@/features/navigation';
 import { LineSign } from '@/features/transit/LineSign';
 import { strings } from '@/i18n';
+import { placeName } from '@/i18n/names';
 import { useServiceNow } from '@/lib/clock';
 import type { AnnouncedDetour, Detour } from '@/models/detour';
 import type { Route } from '@/models/route';
@@ -13,7 +14,7 @@ import { Check, SignpostBig } from '@/ui/icons';
 import { Pressy } from '@/ui/Pressy';
 import { Divided } from '@/ui/Rows';
 import { Meta, Txt } from '@/ui/Txt';
-import { TITLES, detourRouteIds, detourSummary, routesOf, useLines } from './texts';
+import { detourRouteIds, detourSummary, detourTitle, routesOf, useLines } from './texts';
 
 const MAX_SIGNS = 5;
 const MAX_STOPS = 3;
@@ -63,7 +64,7 @@ export function DetourRow({ detour, showLines = true }: { detour: Detour; showLi
   const byId = useLines();
   return (
     <Row
-      title={TITLES[detour.state]}
+      title={detourTitle(detour.state)}
       detail={detourSummary(detour, now, byId)}
       isOver={detour.state === 'over'}
       routes={showLines ? routesOf(detourRouteIds(detour), byId) : undefined}
@@ -73,7 +74,7 @@ export function DetourRow({ detour, showLines = true }: { detour: Detour; showLi
   );
 }
 
-const namesOf = (item: AnnouncedDetour) => [...new Set(item.stops.map((stop) => stop.name))];
+const namesOf = (item: AnnouncedDetour) => [...new Set(item.stops.map((stop) => placeName(stop.name)))];
 const wordsOf = ({ notice }: AnnouncedDetour) => notice.description || notice.header;
 
 /** An operator writes one notice for each stop, often in the same words: those that would read the same are one. */

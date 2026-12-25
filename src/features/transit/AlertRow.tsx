@@ -14,7 +14,7 @@ import { CarrierBadge } from '@/features/transit/CarrierBadge';
 import { LineSign } from '@/features/transit/LineSign';
 import { Pressy } from '@/ui/Pressy';
 import { Divided } from '@/ui/Rows';
-import { Meta, Txt } from '@/ui/Txt';
+import { Meta, spokenIn, Txt } from '@/ui/Txt';
 
 /** The feed uses far-away dates for "no end". */
 const FAR_FUTURE = 4_000_000_000;
@@ -41,7 +41,9 @@ export const AlertRow = memo(function AlertRow({ alert, showLines = true }: { al
     >
       <TriangleAlert size={size.icon} strokeWidth={1.75} color={palette.late} style={styles.icon} />
       <View style={styles.text}>
-        <Txt token="bodyStrong">{alert.header}</Txt>
+        <Txt token="bodyStrong" {...spokenIn(alert.language)}>
+          {alert.header}
+        </Txt>
         <View style={styles.signs}>
           {showLines ? <CarrierBadge carrierId={alert.carrierId} /> : null}
           <Meta>{alertPeriod(alert)}</Meta>

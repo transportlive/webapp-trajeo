@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { carrierNames, useCarriers } from '@/features/carriers';
 import { strings } from '@/i18n';
+import { colon } from '@/i18n/formats';
 import { formatCount, formatShare, observedText } from '@/lib/statistics';
 import { delayText } from '@/lib/stats';
 import type { PeriodFigures, StatisticsScope } from '@/models/statistics';
@@ -44,7 +45,7 @@ export function KeyFigures({ figures }: { figures: PeriodFigures }) {
       <View style={styles.rows}>
         {rows.map(([label, value]) => (
           <Divided key={label}>
-            <ListRow title={label} label={`${label}\u00a0: ${value}`} trail={<Txt style={styles.value}>{value}</Txt>} />
+            <ListRow title={label} label={`${label}${colon()} ${value}`} trail={<Txt style={styles.value}>{value}</Txt>} />
           </Divided>
         ))}
       </View>

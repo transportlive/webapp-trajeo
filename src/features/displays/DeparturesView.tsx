@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 import { strings } from '@/i18n';
+import { placeName } from '@/i18n/names';
 import { departuresAt, namedStops } from '@/lib/display';
 import type { Trust } from '@/lib/display';
 import { kindOfRoute, platformText } from '@/lib/network';
@@ -33,7 +34,7 @@ function Row({ departure, route, stop, now, compact }: {
   const { text, color } = stateOf(departure);
   const at = departure.expected ?? departure.scheduled;
   const moved = !departure.cancelled && departure.expected !== null && !['onTime', 'unknown'].includes(delayState(departure.expected - departure.scheduled));
-  const detail = [stop?.name, stop && stop.distanceMeters !== null && formatDistance(stop.distanceMeters), platformText(departure.platform, kindOfRoute(route))].filter(Boolean).join(' · ');
+  const detail = [stop && placeName(stop.name), stop && stop.distanceMeters !== null && formatDistance(stop.distanceMeters), platformText(departure.platform, kindOfRoute(route))].filter(Boolean).join(' · ');
   const status = (
     <Say size={compact ? 26 : 32} font="semibold" color={color}>
       {text}
@@ -44,7 +45,7 @@ function Row({ departure, route, stop, now, compact }: {
       <BigSign route={route} size={compact ? 54 : 64} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Say size={detail ? 42 : 48} font="semibold">
-          {departure.headsign ?? route?.longName ?? ''}
+          {placeName(departure.headsign ?? route?.longName ?? '')}
         </Say>
         {detail ? (
           <Say size={26} color="inkSecondary">

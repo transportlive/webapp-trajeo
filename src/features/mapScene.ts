@@ -1,3 +1,4 @@
+import { placeName } from '@/i18n/names';
 import { useEffect } from 'react';
 import type { Feature, FeatureCollection } from 'geojson';
 import type { Bbox, LatLon } from '@/lib/geo';
@@ -79,7 +80,7 @@ export type StopState = 'plain' | 'selected' | 'followed' | 'end' | 'closed' | '
 export const stopFeature = (stop: LatLon & { id: string; name: string }, state: StopState = 'plain'): Feature => ({
   type: 'Feature',
   geometry: { type: 'Point', coordinates: [stop.lon, stop.lat] },
-  properties: { id: stop.id, name: stop.name, state },
+  properties: { id: stop.id, name: placeName(stop.name), state },
 });
 
 export const collection = (features: Feature[]): FeatureCollection => ({ type: 'FeatureCollection', features });

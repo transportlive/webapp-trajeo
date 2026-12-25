@@ -13,6 +13,8 @@ import { TripOptions } from '@/features/TripOptions';
 import { ItineraryRow, distinction } from '@/features/TripResults';
 import { brusselsTime, setTripPlace, trip } from '@/features/trip';
 import { strings } from '@/i18n';
+import { placeName } from '@/i18n/names';
+import { colon } from '@/i18n/formats';
 import { serviceNow, useServiceNow } from '@/lib/clock';
 import { distanceMeters } from '@/lib/geo';
 import { isFiltered } from '@/lib/networkFilter';
@@ -41,14 +43,14 @@ function PlaceButton({ side }: { side: 'from' | 'to' }) {
   return (
     <Pressy
       onPress={() => router.push({ pathname: '/search', params: { pick: side } })}
-      accessibilityLabel={`${side === 'from' ? strings.trip.pickFrom : strings.trip.pickTo}\u00a0: ${place?.name ?? strings.trip.choose}`}
+      accessibilityLabel={`${side === 'from' ? strings.trip.pickFrom : strings.trip.pickTo}${colon()} ${place ? placeName(place.name) : strings.trip.choose}`}
       style={[styles.place, { borderColor: palette.lineControl, backgroundColor: palette.raised }]}
     >
       <Txt token="label" color="inkSecondary" style={styles.placeLabel}>
         {label}
       </Txt>
       <Txt token={place ? 'bodyStrong' : 'body'} color={place ? 'ink' : 'inkSecondary'} style={styles.grow}>
-        {place?.name ?? strings.trip.choose}
+        {place ? placeName(place.name) : strings.trip.choose}
       </Txt>
     </Pressy>
   );

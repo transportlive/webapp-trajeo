@@ -26,6 +26,23 @@ const config: ExpoConfig = {
   icon: './assets/icon.png',
   userInterfaceStyle: 'automatic',
   backgroundColor: '#F3F5F6',
+  // What iOS says when it asks for a permission. French is in the plugins below.
+  locales: {
+    nl: {
+      ios: {
+        NSLocationWhenInUseUsageDescription: `${identity.name} gebruikt uw locatie om haltes en voertuigen in de buurt te tonen, en om een melding te controleren op het moment dat u ze verstuurt.`,
+        NSCameraUsageDescription: `${identity.name} gebruikt de camera om een foto van een voertuig toe te voegen.`,
+        NSPhotoLibraryUsageDescription: `${identity.name} opent de foto van een voertuig die u kiest.`
+      }
+    },
+    en: {
+      ios: {
+        NSLocationWhenInUseUsageDescription: `${identity.name} uses your location to show nearby stops and vehicles, and to check a report when you send it.`,
+        NSCameraUsageDescription: `${identity.name} uses the camera to add a photo of a vehicle.`,
+        NSPhotoLibraryUsageDescription: `${identity.name} opens the vehicle photo that you choose.`
+      }
+    }
+  },
   ios: {
     bundleIdentifier: identity.iosBundleIdentifier,
     supportsTablet: true,

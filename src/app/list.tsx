@@ -14,6 +14,8 @@ import { network } from '@/features/network';
 import { preferences } from '@/features/preferences';
 import { NearbyStops, placeText } from '@/features/stops/NearbyStops';
 import { strings } from '@/i18n';
+import { placeName } from '@/i18n/names';
+import { compareNumbers } from '@/i18n/formats';
 import { useServiceNow } from '@/lib/clock';
 import type { Bbox } from '@/lib/geo';
 import { bboxAround, distanceMeters } from '@/lib/geo';
@@ -76,7 +78,7 @@ export default function ListScreen() {
         const route = routes.get(id);
         return route ? [{ route, count }] : [];
       })
-      .sort((a, b) => a.route.shortName.localeCompare(b.route.shortName, 'fr', { numeric: true }));
+      .sort((a, b) => compareNumbers(a.route.shortName, b.route.shortName));
   }, [sorted, routes]);
 
   const renderVehicle = useCallback(
@@ -87,10 +89,10 @@ export default function ListScreen() {
       return (
         <ListRow
           lead={<VehicleSign route={route} />}
-          title={strings.vehicle.towards(item.headsign ?? route?.longName ?? '')}
+          title={strings.vehicle.towards(placeName(item.headsign ?? route?.longName ?? ''))}
           tags={carrier ? <CarrierBadge carrierId={carrier.id} /> : null}
           detail={detail}
-          label={[strings.common.line(route?.shortName ?? '?'), carrier && strings.carriers.spoken(carrier.name), strings.vehicle.towards(item.headsign ?? route?.longName ?? ''), detail].filter(Boolean).join(', ')}
+          label={[strings.common.line(route?.shortName ?? '?'), carrier && strings.carriers.spoken(carrier.name), strings.vehicle.towards(placeName(item.headsign ?? route?.longName ?? '')), detail].filter(Boolean).join(', ')}
           onPress={() => openVehicle(item.handle)}
         />
       );

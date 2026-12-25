@@ -6,8 +6,10 @@ import { register } from '@/api/session';
 import { TERMS_VERSION } from '@/config';
 import { afterSignIn, parseBirthDate } from '@/features/account';
 import { serverConfig } from '@/features/config';
+import { LanguageChoice } from '@/features/LanguageChoice';
 import { goBack } from '@/features/navigation';
 import { strings } from '@/i18n';
+import { useDraft } from '@/lib/draft';
 import { useStore } from '@/lib/store';
 import { space } from '@/theme/tokens';
 import { Button, LinkButton } from '@/ui/Button';
@@ -21,9 +23,9 @@ import { Meta, Txt } from '@/ui/Txt';
 const MIN_PASSWORD = 10;
 
 export default function RegisterScreen() {
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useDraft('account/email');
   const [password, setPassword] = useState('');
-  const [displayName, setDisplayName] = useState('');
+  const [displayName, setDisplayName] = useDraft('account/name');
   const [birthDate, setBirthDate] = useState('');
   const [kind, setKind] = useState<'user' | 'merchant'>('user');
   const [accepted, setAccepted] = useState(false);
@@ -53,6 +55,7 @@ export default function RegisterScreen() {
 
   return (
     <Screen>
+      <LanguageChoice />
       <Field
         label={strings.account.email}
         value={email}

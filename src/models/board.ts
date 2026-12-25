@@ -3,6 +3,8 @@ import type { Route } from './route';
 import type { VehicleKind } from './vehicle';
 
 export type BoardTheme = 'auto' | 'light' | 'dark';
+/** `turns`: each language in turn, on the same screen. */
+export type BoardLanguage = 'fr' | 'nl' | 'en' | 'turns';
 export type BoardWidget = 'vehicles' | 'delays' | 'cancelled' | 'detours' | 'alerts' | 'departures' | 'punctuality';
 
 export interface BoardArea {
@@ -19,6 +21,8 @@ export interface DeparturesContent {
   routeIds: string[];
   kinds: VehicleKind[];
   theme: BoardTheme;
+  /** Left out by an older server: French. */
+  language?: BoardLanguage;
 }
 
 export interface WatchContent {
@@ -31,6 +35,8 @@ export interface WatchContent {
   area: BoardArea | null;
   widgets: BoardWidget[];
   theme: BoardTheme;
+  /** Left out by an older server: French. */
+  language?: BoardLanguage;
 }
 
 export type BoardContent = DeparturesContent | WatchContent;
@@ -91,12 +97,14 @@ export interface BoardData {
   };
   cancelled?: { count: number; items: { routeId: string; headsign: string; from: string; scheduled: number }[] };
   detours?: { count: number; items: { id: string; since: number; routeIds: string[]; missedStops: string[]; missedCount: number }[] };
-  alerts?: { count: number; items: { id: string; carrierId: string; header: string; routeIds: string[] }[] };
+  alerts?: { count: number; items: { id: string; carrierId: string; header: string; language?: string; headers?: Record<string, string>; routeIds: string[] }[] };
   punctuality?: Punctuality[];
 }
 
 export interface ShownBoard {
   name: string;
   theme: BoardTheme;
+  /** Left out by an older server: French. */
+  language?: BoardLanguage;
   data: BoardData;
 }

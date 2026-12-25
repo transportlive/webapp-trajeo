@@ -1,3 +1,4 @@
+import type { Language } from '@/i18n/language';
 import type { AdministrationForm, OwnAdministrationRequest } from '@/models/administrationRequest';
 import type { Progress } from '@/models/progress';
 import type { User } from '@/models/user';
@@ -9,7 +10,7 @@ const OWN_REQUEST = '/v1/me/administration-request';
 export const accountsApi = {
   me: (signal?: Signal) => request<User>('/v1/me', { auth: true, signal }),
   /** A new password goes through `changePassword` of the session module. */
-  updateMe: (body: { displayName?: string; gamification?: boolean } | { email: string; currentPassword: string }) =>
+  updateMe: (body: { displayName?: string; gamification?: boolean; language?: Language } | { email: string; currentPassword: string }) =>
     request<User>('/v1/me', { method: 'PATCH', body, auth: true }),
   chooseKind: (kind: 'user' | 'merchant') => request<User>('/v1/me/kind', { method: 'PUT', body: { kind }, auth: true }),
   administrationRequest: (signal?: Signal) => request<OwnAdministrationRequest>(OWN_REQUEST, { auth: true, signal }),

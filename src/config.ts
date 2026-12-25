@@ -47,7 +47,7 @@ export const MAP_STYLE_URL = {
 export const MAP_ATTRIBUTION = [
   { label: 'OpenFreeMap', url: 'https://openfreemap.org' },
   { label: '© OpenMapTiles', url: 'https://openmaptiles.org' },
-  { label: '© contributeurs OpenStreetMap', url: 'https://www.openstreetmap.org/copyright' },
+  { label: '© OpenStreetMap', url: 'https://www.openstreetmap.org/copyright' },
 ];
 
 export interface PublisherIdentity {

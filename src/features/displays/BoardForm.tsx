@@ -4,9 +4,10 @@ import { useCarriers } from '@/features/carriers';
 import { picked } from '@/features/picker';
 import { CarrierBadge } from '@/features/transit/CarrierBadge';
 import { strings } from '@/i18n';
+import { LANGUAGES, LANGUAGE_NAMES } from '@/i18n/language';
 import { kindName } from '@/lib/network';
 import { kindsOf, toggled } from '@/lib/networkFilter';
-import type { BoardTheme } from '@/models/board';
+import type { BoardLanguage, BoardTheme } from '@/models/board';
 import { space } from '@/theme/tokens';
 import { Chip, chipRow } from '@/ui/Chip';
 import { Field } from '@/ui/Field';
@@ -19,6 +20,7 @@ import type { Draft } from './draft';
 
 const texts = strings.screens;
 const THEMES: BoardTheme[] = ['auto', 'light', 'dark'];
+const SPOKEN: BoardLanguage[] = [...LANGUAGES, 'turns'];
 
 /** What the search page picked for this form, once each. */
 function usePicked(onChange: (change: (draft: Draft) => Partial<Draft>) => void) {
@@ -110,6 +112,14 @@ export function BoardForm({ draft, onChange }: { draft: Draft; onChange: (change
     <View>
       <Field label={texts.name} hint={texts.nameHint} value={draft.name} onChangeText={(name) => set({ name })} maxLength={60} />
       {draft.type === 'watch' ? <WatchFields draft={draft} set={set} /> : <DeparturesFields draft={draft} set={set} />}
+      <SectionTitle>{texts.language}</SectionTitle>
+      <Segmented
+        label={texts.language}
+        value={draft.language}
+        options={SPOKEN.map((value) => (value === 'turns' ? { value, label: texts.turns } : { value, label: LANGUAGE_NAMES[value], lang: value }))}
+        onChange={(language) => set({ language })}
+      />
+      <Meta>{texts.turnsHint}</Meta>
       <SectionTitle>{texts.theme}</SectionTitle>
       <View style={styles.theme}>
         <Segmented label={texts.theme} value={draft.theme} options={THEMES.map((value) => ({ value, label: texts.themes[value] }))} onChange={(theme) => set({ theme })} />

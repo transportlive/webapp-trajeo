@@ -1,6 +1,7 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useBoardLanguage } from '@/features/displays/useBoardLanguage';
 import { DisplayBoard } from '@/features/displays/DisplayBoard';
 import { useDisplay } from '@/features/displays/useDisplay';
 import { strings } from '@/i18n';
@@ -57,6 +58,7 @@ export default function DisplayScreen() {
   const { width, height } = useWindowDimensions();
   const secret = useSecret();
   const { board, ended, failed } = useDisplay(secret);
+  const spoken = useBoardLanguage(board);
   const now = useServiceNow(5_000);
   useEffect(keepAwake, []);
   useNightlyReload(board !== null);
@@ -65,7 +67,7 @@ export default function DisplayScreen() {
     <View style={[styles.fill, { backgroundColor: palette.base }]} {...(onWeb ? ({ onClick: fillScreen } as object) : null)}>
       <Stack.Screen options={{ headerShown: false, title: board?.name ?? strings.screens.editTitle }} />
       {board ? (
-        <DisplayBoard board={board} width={width} height={height} now={now} />
+        <DisplayBoard key={spoken} board={board} width={width} height={height} now={now} />
       ) : (
         <View style={styles.message} accessibilityLiveRegion="polite">
           <Txt token="title" style={styles.center}>

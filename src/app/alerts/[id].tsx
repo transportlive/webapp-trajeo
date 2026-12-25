@@ -10,6 +10,7 @@ import { useCarrier } from '@/features/carriers';
 import { StopRow } from '@/features/stops/StopRow';
 import { network } from '@/features/network';
 import { strings } from '@/i18n';
+import { language } from '@/i18n/language';
 import { useResource } from '@/api/resource';
 import { useStore } from '@/lib/store';
 import { space } from '@/theme/tokens';
@@ -20,7 +21,7 @@ import { Divided, SectionTitle } from '@/ui/Rows';
 import { RouteRow } from '@/features/transit/RouteRow';
 import { Screen } from '@/ui/Screen';
 import { ErrorNotice, Notice, Skeleton } from '@/ui/States';
-import { Meta, Txt } from '@/ui/Txt';
+import { Meta, spokenIn, Txt } from '@/ui/Txt';
 
 const MAX_STOPS = 20;
 
@@ -45,21 +46,23 @@ export default function AlertScreen() {
       </Screen>
     );
   }
+  const otherLanguage = data.language && data.language !== language() ? strings.alerts.otherLanguage[data.language] : null;
   return (
     <Screen>
       <View style={styles.badge}>
         <CarrierBadge carrierId={carrier?.id} large />
       </View>
-      <Txt token="title" heading>
+      <Txt token="title" heading {...spokenIn(data.language)}>
         {data.header}
       </Txt>
       <Txt token="bodyStrong" style={styles.block}>
         {alertPeriod(data)}
       </Txt>
       {/* The official wording is shown as it is. */}
-      <Txt selectable style={styles.block}>
+      <Txt selectable style={styles.block} {...spokenIn(data.language)}>
         {data.description}
       </Txt>
+      {otherLanguage ? <Meta style={styles.block}>{otherLanguage}</Meta> : null}
       <Meta style={styles.block}>
         {strings.alerts.source(carrier?.name ?? '')}
       </Meta>

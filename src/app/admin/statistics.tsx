@@ -4,6 +4,7 @@ import { api } from '@/api';
 import { useResource } from '@/api/resource';
 import { ForAdmins } from '@/features/accounts/ForAdmins';
 import { strings } from '@/i18n';
+import { formatNumber } from '@/i18n/formats';
 import { niceMax } from '@/lib/chart';
 import { formatIsoDay } from '@/lib/time';
 import type { UsageDay, UsageStatistics } from '@/models/admin';
@@ -19,7 +20,7 @@ const texts = strings.admin;
 const PERIODS = [7, 30, 90];
 const KINDS: AccountKind[] = ['user', 'merchant', 'administration', 'admin'];
 const CHARTS: (keyof typeof texts.charts & keyof UsageDay)[] = ['newAccounts', 'activeAccounts', 'requests', 'errors', 'mostLiveConnections', 'mostDisplays'];
-const count = (value: number) => value.toLocaleString('fr-BE');
+const count = formatNumber;
 /** A count has no half. */
 const scale = (max: number) => Math.max(2, niceMax(max));
 

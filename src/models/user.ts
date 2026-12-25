@@ -11,6 +11,8 @@ export interface User {
   createdAt: number;
   termsVersion: string;
   gamification: boolean;
+  /** Of its e-mails and notifications. Left out by an older server. */
+  language?: 'fr' | 'nl' | 'en';
 }
 
 export interface AuthResult {

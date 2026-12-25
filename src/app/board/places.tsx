@@ -8,6 +8,7 @@ import { describeDays } from '@/features/follows';
 import { openInTabs } from '@/features/navigation';
 import { startZone } from '@/features/zone';
 import { strings } from '@/i18n';
+import { colon } from '@/i18n/formats';
 import { formatRadius } from '@/lib/time';
 import { space } from '@/theme/tokens';
 import { Button, ButtonRow, IconButton } from '@/ui/Button';
@@ -64,7 +65,7 @@ function BoardPlaces() {
             <View style={styles.grow}>
               <ListRow title={zone.name} detail={strings.zone.spoken(formatRadius(zone.radiusMeters))} onPress={() => openZone(zone)} />
             </View>
-            <IconButton label={`${strings.common.delete}\u00a0: ${zone.name}`} icon={Trash2} onPress={() => setDeleting(zone)} />
+            <IconButton label={`${strings.common.delete}${colon()} ${zone.name}`} icon={Trash2} onPress={() => setDeleting(zone)} />
           </View>
           {deleting?.id === zone.id ? (
             <>

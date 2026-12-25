@@ -4,8 +4,8 @@ import type { Route } from '@/models/route';
 import { goBack, openLine } from '@/features/navigation';
 import { network } from '@/features/network';
 import { learning, markPageRead } from '@/features/preferences';
-import { strings } from '@/i18n';
-import { learnPages } from '@/i18n/fr/learnPages';
+import { learnPages, strings } from '@/i18n';
+import { colon } from '@/i18n/formats';
 import { ESTIMATED_SIGN } from '@/live/features';
 import { useStore } from '@/lib/store';
 import { onSign, palettes, radius, space } from '@/theme/tokens';
@@ -29,7 +29,7 @@ function SignLegend() {
   return (
     <View style={styles.legend}>
       {samples.map(({ sign = '48', gap, color, border, meaning }) => (
-        <View key={meaning} accessible accessibilityLabel={`${sign} ${gap}\u00a0: ${meaning}`} style={styles.legendRow}>
+        <View key={meaning} accessible accessibilityLabel={`${sign} ${gap}${colon()} ${meaning}`} style={styles.legendRow}>
           <View style={[styles.sign, { backgroundColor: palettes.light.signBody, borderColor: border }]}>
             <Txt token="signM" style={{ color: '#FFCD00' }}>
               {sign}

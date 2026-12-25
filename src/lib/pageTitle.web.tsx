@@ -1,6 +1,7 @@
 import { useNavigation, useNavigationContainerRef, usePathname } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { APP_NAME } from '@/config';
+import { strings } from '@/i18n';
 import { createStore, useStore } from '@/lib/store';
 
 /** What the page on screen is about: the name of a stop, of a line, of an alert. */
@@ -14,9 +15,6 @@ export function usePageTitle(title: string | null | undefined) {
     if (title && navigation.isFocused()) named.set({ pathname, title });
   }, [navigation, pathname, title]);
 }
-
-/** As the page of the server named it, before anything changed it. */
-const HOME = (typeof document !== 'undefined' && document.title) || APP_NAME;
 
 /** expo-router leaves the title of the document alone: this gives it the name of the page. */
 export function PageTitle() {
@@ -32,7 +30,7 @@ export function PageTitle() {
   }, [container]);
   const title = own || (pathname === '/' || kind === APP_NAME ? '' : kind);
   useEffect(() => {
-    document.title = title ? `${title} · ${APP_NAME}` : HOME;
+    document.title = title ? `${title} · ${APP_NAME}` : `${strings.map.homeTitle} | ${APP_NAME}`;
   }, [title]);
   return null;
 }

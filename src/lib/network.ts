@@ -1,6 +1,7 @@
 import type { Route } from '@/models/route';
 import type { VehicleKind } from '@/models/vehicle';
 import { strings } from '@/i18n';
+import { locale } from '@/i18n/language';
 
 export function normalizeText(text: string): string {
   return text
@@ -24,7 +25,7 @@ export const kindOfRoute = (route: Pick<Route, 'kind' | 'type'> | undefined): Ve
 
 export const kindName = (kind: VehicleKind) => strings.vehicleKind[kind] ?? strings.anyVehicle;
 /** Inside a sentence: "ce train", "ce bus". All of them are masculine. */
-export const kindNoun = (kind: VehicleKind) => kindName(kind).toLocaleLowerCase('fr-BE');
+export const kindNoun = (kind: VehicleKind) => kindName(kind).toLocaleLowerCase(locale());
 
 /** "Train, bus" */
 export const kindsText = (kinds: VehicleKind[] | undefined) =>

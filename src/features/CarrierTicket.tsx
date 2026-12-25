@@ -6,6 +6,7 @@ import type { Carrier } from '@/models/carrier';
 import type { TicketOptions } from '@/models/ticket';
 import { openOutside } from '@/features/navigation';
 import { strings } from '@/i18n';
+import { numberFormat } from '@/i18n/formats';
 import { useResource } from '@/api/resource';
 import { localDate } from '@/lib/brussels';
 import { useServiceNow } from '@/lib/clock';
@@ -19,13 +20,14 @@ import { Notice, errorText } from '@/ui/States';
 import { Meta, Txt } from '@/ui/Txt';
 
 const day = (date: string) => formatDate(Date.parse(`${date}T12:00:00Z`) / 1000);
-const price = (cents: number) => (cents / 100).toLocaleString('fr-BE', { style: 'currency', currency: 'EUR' });
+const euros = numberFormat({ style: 'currency', currency: 'EUR' });
+const price = (cents: number) => euros.format(cents / 100);
 
 function Products({ items }: { items: TicketOptions['products'] }) {
   return items.map((product) => (
     <Divided key={`${product.name}/${product.network}`}>
       <ListRow
-        title={product.name}
+        title={strings.ticket.product(product.name)}
         detail={[product.network, product.validTo && strings.ticket.until(day(product.validTo))].filter(Boolean).join(' · ')}
         trail={<Txt token="bodyStrong">{price(product.priceCents)}</Txt>}
       />
@@ -52,7 +54,7 @@ export function CarrierTicket({ carrier }: { carrier: Carrier }) {
           <Txt token="bodyStrong" heading>
             {carrier.name}
           </Txt>
-          <Meta>{carrier.region}</Meta>
+          <Meta>{strings.ticket.regions[carrier.region] ?? carrier.region}</Meta>
         </View>
       </View>
       {app ? <Button label={strings.ticket.openApp(name)} icon={ExternalLink} hint={strings.common.opensOutside} onPress={() => void open(app)} /> : null}

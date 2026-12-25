@@ -8,6 +8,8 @@ import { EMPTY_SCENE, collection, focusMap, stopFeature, useMapScene } from '@/f
 import { setTripPlace } from '@/features/trip';
 import { departureKey, openDeparture, placeText } from '@/features/stops/NearbyStops';
 import { strings } from '@/i18n';
+import { placeName } from '@/i18n/names';
+import { compareNumbers } from '@/i18n/formats';
 import { useServiceNow } from '@/lib/clock';
 import { groupLines } from '@/lib/lineGroups';
 import { kindsText, platformText } from '@/lib/network';
@@ -79,7 +81,7 @@ export default function StopPage() {
   const trains = stop.kinds?.length === 1 && stop.kinds[0] === 'train';
   const named = platforms
     .filter((item) => item.platform)
-    .sort((a, b) => a.platform!.localeCompare(b.platform!, 'fr', { numeric: true }));
+    .sort((a, b) => compareNumbers(a.platform!, b.platform!));
   const wheelchair = platform ? (platforms.find((item) => item.id === platform)?.wheelchair ?? 0) : stop.wheelchair;
   const wanted = groups.find((group) => group.key === lineFilter)?.ids;
   const items = departures.data?.items.filter((item) => !wanted || wanted.includes(item.routeId));
@@ -87,7 +89,7 @@ export default function StopPage() {
   return (
     <View>
       <PeekArea>
-        <SheetHeader title={stop.name}>
+        <SheetHeader title={placeName(stop.name)}>
           {position ? <Meta>{placeText(position, stop)}</Meta> : null}
           <View style={styles.tags}>
             <CarrierBadge carrierId={stop.carrierId} />

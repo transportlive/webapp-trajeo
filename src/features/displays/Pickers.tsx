@@ -5,6 +5,7 @@ import { useResource } from '@/api/resource';
 import { useRoute } from '@/features/network';
 import { LineSign, useRouteContext } from '@/features/transit/LineSign';
 import { strings } from '@/i18n';
+import { placeName } from '@/i18n/names';
 import { formatRadius } from '@/lib/time';
 import type { BoardArea } from '@/models/board';
 import type { Route } from '@/models/route';
@@ -20,7 +21,7 @@ const pick = (what: 'stop' | 'route' | 'area') => router.push({ pathname: '/sear
 
 function StopLine({ id, onRemove }: { id: string; onRemove: () => void }) {
   const { data, error } = useResource(`board-stop/${id}`, (signal) => api.stop(id, signal), { staleMs: 3_600_000 });
-  const name = data?.stop.name ?? (error ? texts.unknownStop : strings.common.loading);
+  const name = data ? placeName(data.stop.name) : (error ? texts.unknownStop : strings.common.loading);
   return <ListRow title={name} trail={<IconButton label={texts.remove(name)} icon={X} onPress={onRemove} />} />;
 }
 
@@ -44,9 +45,9 @@ function KnownLine({ route, onRemove }: { route: Route; onRemove: () => void }) 
   return (
     <ListRow
       lead={<LineSign route={route} />}
-      title={route.longName}
+      title={placeName(route.longName)}
       detail={context}
-      label={[strings.common.line(route.shortName), route.longName, context].filter(Boolean).join(', ')}
+      label={[strings.common.line(route.shortName), placeName(route.longName), context].filter(Boolean).join(', ')}
       trail={<IconButton label={texts.remove(strings.common.line(route.shortName))} icon={X} onPress={onRemove} />}
     />
   );

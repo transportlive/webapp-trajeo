@@ -9,6 +9,7 @@ import { network } from '@/features/network';
 import { picked } from '@/features/picker';
 import { startZone } from '@/features/zone';
 import { strings } from '@/i18n';
+import { placeName } from '@/i18n/names';
 import { useStore } from '@/lib/store';
 import { formatRadius } from '@/lib/time';
 import { space } from '@/theme/tokens';
@@ -135,7 +136,7 @@ function AddWidget() {
         <>
           {stops.map((stop) => (
             <Divided key={stop.id}>
-              <ListRow title={stop.name} onPress={() => void add(type, { stopId: stop.id })} />
+              <ListRow title={placeName(stop.name)} onPress={() => void add(type, { stopId: stop.id })} />
             </Divided>
           ))}
           <ListRow title={stops.length ? strings.board.otherStop : strings.board.needStop} onPress={() => router.push({ pathname: '/search', params: { pick: 'stop' } })} />

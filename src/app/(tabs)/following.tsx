@@ -13,6 +13,8 @@ import { openLine, openStop } from '@/features/navigation';
 import { network, useSharedNumber } from '@/features/network';
 import { openDeparture } from '@/features/stops/NearbyStops';
 import { strings } from '@/i18n';
+import { placeName } from '@/i18n/names';
+import { colon } from '@/i18n/formats';
 import { useServiceNow } from '@/lib/clock';
 import { useResource } from '@/api/resource';
 import { useStore } from '@/lib/store';
@@ -64,7 +66,7 @@ function FollowedLine({ follow, vehicles, disruption, onRemove }: { follow: Foll
       <View style={styles.grow}>
         <ListRow
           lead={<LineSign route={route ?? { shortName: follow.name.split(' · ')[0] || '?', color: null }} />}
-          title={route?.longName ?? follow.name}
+          title={placeName(route?.longName ?? follow.name)}
           detail={[area, lineState(own, disruption), windowText(follow)].filter(Boolean).join('\n')}
           onPress={() => openLine(follow.id)}
           chevron={false}
@@ -75,7 +77,7 @@ function FollowedLine({ follow, vehicles, disruption, onRemove }: { follow: Foll
           onAction={({ nativeEvent }) => (nativeEvent.actionName === 'remove' ? onRemove() : edit(follow))}
         />
       </View>
-      <IconButton label={`${strings.following.edit}\u00a0: ${route?.longName ?? follow.name}`} icon={SlidersHorizontal} onPress={() => edit(follow)} />
+      <IconButton label={`${strings.following.edit}${colon()} ${placeName(route?.longName ?? follow.name)}`} icon={SlidersHorizontal} onPress={() => edit(follow)} />
     </View>
   );
 }
@@ -87,13 +89,13 @@ function FollowedStop({ follow, now }: { follow: Follow; now: number }) {
       <View style={styles.item}>
         <View style={styles.grow}>
           <ListRow
-            title={follow.name || follow.id}
+            title={placeName(follow.name) || follow.id}
             detail={windowText(follow)}
             onPress={() => openStop(follow.id)}
             chevron={false}
           />
         </View>
-        <IconButton label={`${strings.following.edit}\u00a0: ${follow.name}`} icon={SlidersHorizontal} onPress={() => edit(follow)} />
+        <IconButton label={`${strings.following.edit}${colon()} ${placeName(follow.name)}`} icon={SlidersHorizontal} onPress={() => edit(follow)} />
       </View>
       {departures.data?.items.map((departure) => (
         <DepartureRow key={`${departure.tripId}/${departure.stopId}`} departure={departure} now={now} onPress={openDeparture} />
@@ -141,7 +143,7 @@ export default function FollowingScreen() {
       </View>
       {undo ? (
         <Notice
-          text={strings.following.removed(undo.name)}
+          text={strings.following.removed(placeName(undo.name))}
           action={strings.following.undo}
           onAction={() => {
             saveFollow(undo.kind, undo.id, undo.name, undo.notify);

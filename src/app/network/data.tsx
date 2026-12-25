@@ -7,6 +7,7 @@ import type { Dataset } from '@/models/openData';
 import { NetworkAttributions } from '@/features/Attributions';
 import { openOutside } from '@/features/navigation';
 import { strings } from '@/i18n';
+import { colon, formatNumber, numberFormat } from '@/i18n/formats';
 import { useResource } from '@/api/resource';
 import { formatDate, formatMonth } from '@/lib/time';
 import { radius, space } from '@/theme/tokens';
@@ -17,10 +18,11 @@ import { Screen } from '@/ui/Screen';
 import { Notice, Pending } from '@/ui/States';
 import { Meta, Txt } from '@/ui/Txt';
 
+const megabytes = numberFormat({ maximumFractionDigits: 1 });
 const formatBytes = (bytes: number) =>
   bytes < 1_000_000
-    ? `${Math.max(1, Math.round(bytes / 1000)).toLocaleString('fr-BE')} ko`
-    : `${(bytes / 1_000_000).toLocaleString('fr-BE', { maximumFractionDigits: 1 })} Mo`;
+    ? strings.data.kilobytes(formatNumber(Math.max(1, Math.round(bytes / 1000))))
+    : strings.data.megabytes(megabytes.format(bytes / 1_000_000));
 
 /** The app has its own text for the kinds it knows. */
 function describeDataset({ id, kind, period, title, method, attribution }: Dataset) {
@@ -28,7 +30,7 @@ function describeDataset({ id, kind, period, title, method, attribution }: Datas
   return {
     title: known ? strings.data.punctuality.title(formatMonth(known[0])) : title,
     method: known ? strings.data.punctuality.method : method,
-    attribution: attribution.replace(/^Source: /, 'Source : '),
+    attribution: attribution.replace(/^Source: /, `${strings.data.source}${colon()} `),
   };
 }
 
@@ -38,12 +40,12 @@ function DatasetBlock({ dataset }: { dataset: Dataset }) {
     <View style={styles.dataset}>
       <Txt token="bodyStrong">{text.title}</Txt>
       <Meta>
-        {`${strings.data.period}\u00a0: ${dataset.period} · ${dataset.format} · ${formatBytes(dataset.bytes)}`}
+        {`${strings.data.period}${colon()} ${dataset.period} · ${dataset.format} · ${formatBytes(dataset.bytes)}`}
       </Meta>
       <Meta>
-        {`${strings.data.updated}\u00a0: ${formatDate(dataset.updatedAt)} · ${strings.data.license}\u00a0: ${dataset.license}`}
+        {`${strings.data.updated}${colon()} ${formatDate(dataset.updatedAt)} · ${strings.data.license}${colon()} ${dataset.license}`}
       </Meta>
-      <Txt token="meta">{`${strings.data.method}\u00a0: ${text.method}`}</Txt>
+      <Txt token="meta">{`${strings.data.method}${colon()} ${text.method}`}</Txt>
       <Meta>
         {text.attribution}
       </Meta>

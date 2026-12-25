@@ -21,6 +21,7 @@ import type { Pick } from '@/features/picker';
 import { looksLikeAddress, lacksNumber, placeLines, places, rememberPlace, useAddressAttribution, useAddresses, withoutNumbers } from '@/features/places';
 import type { TripPlace } from '@/features/trip';
 import { strings } from '@/i18n';
+import { placeName } from '@/i18n/names';
 import { useResource } from '@/api/resource';
 import { useStore } from '@/lib/store';
 import { radius, size, space, type as typeTokens } from '@/theme/tokens';
@@ -89,16 +90,16 @@ function PlaceRow({ icon: Icon, title, detail, spoken, onPress }: { icon: Lucide
   );
 }
 
-const TITLES: Record<Pick, string> = {
-  from: strings.trip.pickFrom,
-  to: strings.trip.pickTo,
-  zone: strings.zone.search,
-  home: strings.places.pickHome,
-  work: strings.places.pickWork,
-  route: strings.board.needRoute,
-  stop: strings.board.needStop,
-  stopTo: strings.commute.toStop,
-  area: strings.screens.pickPlace,
+const TITLES: Record<Pick, () => string> = {
+  from: () => strings.trip.pickFrom,
+  to: () => strings.trip.pickTo,
+  zone: () => strings.zone.search,
+  home: () => strings.places.pickHome,
+  work: () => strings.places.pickWork,
+  route: () => strings.board.needRoute,
+  stop: () => strings.board.needStop,
+  stopTo: () => strings.commute.toStop,
+  area: () => strings.screens.pickPlace,
 };
 
 export default function SearchScreen() {
@@ -198,7 +199,7 @@ export default function SearchScreen() {
               key: side,
               icon,
               title: strings.places[side],
-              detail: place?.name ?? strings.places.none,
+              detail: place ? placeName(place.name) : strings.places.none,
               run: () => (place ? takePlace({ ...place, name: strings.places[side] }, false) : router.push({ pathname: '/search', params: { pick: side } })),
             });
           }
@@ -212,7 +213,7 @@ export default function SearchScreen() {
       if ((forPlace || !pick) && saved.recent.length) {
         list.push(title('recent-places', strings.places.recent, () => places.set({ recent: [] })));
         list.push(
-          ...saved.recent.map((place): Item => ({ type: 'action', key: `${place.lat},${place.lon}`, icon: MapPin, title: place.name, run: () => takePlace(place, true) })),
+          ...saved.recent.map((place): Item => ({ type: 'action', key: `${place.lat},${place.lon}`, icon: MapPin, title: placeName(place.name), run: () => takePlace(place, true) })),
         );
       }
       return list;
@@ -280,7 +281,7 @@ export default function SearchScreen() {
   const placeholder = forPlace ? strings.trip.choose : pick === 'route' ? strings.board.needRoute : pick ? strings.commute.choose : strings.search.placeholder;
   return (
     <Screen scroll={false}>
-      <Stack.Screen options={{ title: pick ? TITLES[pick] : strings.search.title }} />
+      <Stack.Screen options={{ title: pick ? TITLES[pick]() : strings.search.title }} />
       <View style={[styles.field, { borderColor: palette.accent, backgroundColor: palette.raised }]}>
         <Search size={size.icon} strokeWidth={1.75} color={palette.inkSecondary} />
         <TextInput

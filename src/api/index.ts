@@ -12,6 +12,7 @@ import { departuresApi } from './departures';
 import { detoursApi } from './detours';
 import { favoritesApi } from './favorites';
 import { historyApi } from './history';
+import { namesApi } from './names';
 import { networkApi } from './network';
 import { openDataApi } from './openData';
 import { photosApi } from './photos';
@@ -38,6 +39,7 @@ export const api = {
   ...detoursApi,
   ...favoritesApi,
   ...historyApi,
+  ...namesApi,
   ...networkApi,
   ...openDataApi,
   ...photosApi,

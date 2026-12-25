@@ -7,6 +7,7 @@ import { ownsBoards, useKind } from '@/features/accounts/kind';
 import { AdminEntry } from '@/features/admin/AdminEntry';
 import { serverConfig } from '@/features/config';
 import { ContributionsEntry } from '@/features/contributions/ContributionsEntry';
+import { LanguageChoice } from '@/features/LanguageChoice';
 import { preferences } from '@/features/preferences';
 import { strings } from '@/i18n';
 import { useStore } from '@/lib/store';
@@ -30,6 +31,7 @@ export default function ProfileScreen() {
   const signedIn = status === 'signedIn';
   return (
     <Screen>
+      <LanguageChoice />
       <SectionTitle>{strings.profile.account}</SectionTitle>
       {signedIn && user ? (
         <ListRow title={user.displayName} detail={`${user.email} · ${strings.profile.manage}`} onPress={() => router.push('/account')} />

@@ -1,11 +1,13 @@
 import type { LayerSpecification, StyleSpecification } from '@maplibre/maplibre-gl-style-spec';
 import { useEffect, useMemo, useState } from 'react';
 import { MAP_STYLE_URL } from '@/config';
+import { language } from '@/i18n/language';
 import type { Palette, Scheme } from '@/theme/tokens';
 
 /** Layers of the OpenMapTiles schema that would compete with the buses. */
 const HIDDEN_SOURCE_LAYERS = new Set(['poi', 'aerodrome_label', 'housenumber', 'mountain_peak']);
-const FRENCH_NAME = ['coalesce', ['get', 'name:fr'], ['get', 'name']];
+/** The places of the base map, called as in the language of the app. */
+const localName = () => ['coalesce', ['get', `name:${language()}`], ['get', 'name']];
 
 /** Recolours an OpenMapTiles style with the app palette and removes what distracts. */
 export function themeMapStyle(style: StyleSpecification, palette: Palette): StyleSpecification {
@@ -48,7 +50,7 @@ export function themeMapStyle(style: StyleSpecification, palette: Palette): Styl
       delete paint['text-halo-blur'];
       next.paint = paint;
       const layout = (next.layout ?? {}) as Record<string, unknown>;
-      if ('text-field' in layout) layout['text-field'] = FRENCH_NAME;
+      if ('text-field' in layout) layout['text-field'] = localName();
       delete layout['text-transform'];
       delete layout['icon-image'];
       next.layout = layout as typeof next.layout;

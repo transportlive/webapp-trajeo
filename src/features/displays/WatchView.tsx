@@ -1,6 +1,9 @@
 import { View } from 'react-native';
 import { useCarrierNames } from '@/features/carriers';
 import { strings } from '@/i18n';
+import { language } from '@/i18n/language';
+import { placeName } from '@/i18n/names';
+import { formatNumber } from '@/i18n/formats';
 import { columnsFor } from '@/lib/display';
 import type { Trust } from '@/lib/display';
 import { formatShare } from '@/lib/statistics';
@@ -128,7 +131,7 @@ function VehiclesTile({ data, room }: TileProps) {
   const notes = [found.near === null ? '' : found.near === found.total ? texts.allNear : texts.near(found.near), found.estimated ? texts.estimated(found.estimated) : ''].filter(Boolean).join(' · ');
   return (
     <>
-      <Figure value={found.total.toLocaleString('fr-BE')} text={texts.vehicles} />
+      <Figure value={formatNumber(found.total)} text={texts.vehicles} />
       {notes ? <Quiet text={notes} /> : null}
       <Rows
         items={found.byCarrier}
@@ -139,7 +142,7 @@ function VehiclesTile({ data, room }: TileProps) {
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <Say size={30}>{carrierNames([carrierId])}</Say>
             <Say size={30} font="bold">
-              {vehicles.toLocaleString('fr-BE')}
+              {formatNumber(vehicles)}
             </Say>
           </View>
         )}
@@ -154,7 +157,7 @@ function DelaysTile({ data, routes, room, wide }: TileProps) {
   if (!found) return null;
   if (found.known === 0) return <Quiet text={texts.noDelay} />;
   const lineOf = (line: (typeof found.lines)[number]): SignLine => ({
-    title: routes.get(line.routeId)?.longName ?? '',
+    title: placeName(routes.get(line.routeId)?.longName ?? ''),
     detail: texts.lateOf(line.late, line.vehicles),
     end: line.medianDelay >= 60 ? delayText(line.medianDelay) : undefined,
   });
@@ -173,7 +176,7 @@ function DelaysTile({ data, routes, room, wide }: TileProps) {
         {parts.map(([name, count, color]) => (
           <View key={name} style={{ flexShrink: 1 }}>
             <Say size={50} font="condensedHeavy" color={color}>
-              {count.toLocaleString('fr-BE')}
+              {formatNumber(count)}
             </Say>
             <Say size={23} color="inkSecondary">
               {name}
@@ -196,7 +199,7 @@ function DelaysTile({ data, routes, room, wide }: TileProps) {
 function CancelledTile({ data, routes, room, wide }: TileProps) {
   const found = data.cancelled;
   if (!found) return null;
-  const lineOf = (trip: (typeof found.items)[number]): SignLine => ({ title: trip.headsign, detail: trip.from, end: formatClock(trip.scheduled) });
+  const lineOf = (trip: (typeof found.items)[number]): SignLine => ({ title: placeName(trip.headsign), detail: placeName(trip.from), end: formatClock(trip.scheduled) });
   return (
     <>
       <Figure value={String(found.count)} text={texts.today(found.count).replace(/^[\d\s\u202f\u00a0.]+/, '')} color={found.count ? 'danger' : 'ok'} />
@@ -220,8 +223,8 @@ function DetoursTile({ data, routes, room, wide }: TileProps) {
   const lineOf = (detour: (typeof found.items)[number]): SignLine => {
     const names = detour.routeIds.map((id) => routes.get(id)?.shortName ?? '?');
     return {
-      title: names.length > 1 ? names.join(', ') : (routes.get(detour.routeIds[0] ?? '')?.longName ?? ''),
-      detail: detour.missedStops.length ? texts.missed(detour.missedStops.join(', '), detour.missedCount - detour.missedStops.length) : undefined,
+      title: names.length > 1 ? names.join(', ') : placeName(routes.get(detour.routeIds[0] ?? '')?.longName ?? ''),
+      detail: detour.missedStops.length ? texts.missed(detour.missedStops.map(placeName).join(', '), detour.missedCount - detour.missedStops.length) : undefined,
       end: formatClock(detour.since),
     };
   };
@@ -250,7 +253,7 @@ function AlertsTile({ data, routes, room }: TileProps) {
       draw={(alert) => (
         <>
           <Say size={28} font="semibold" lines={2}>
-            {alert.header}
+            {alert.headers?.[language()] ?? alert.header}
           </Say>
           <Say size={23} color="inkSecondary">
             {[carrierNames([alert.carrierId]), ...alert.routeIds.map((id) => routes.get(id)?.shortName ?? '')].filter(Boolean).join(' · ')}

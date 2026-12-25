@@ -1,24 +1,23 @@
 import { strings } from '@/i18n';
+import { dateFormat, numberFormat, ordinalDay } from '@/i18n/formats';
 
 const TIME_ZONE = 'Europe/Brussels';
 
-const clockFormat = new Intl.DateTimeFormat('fr-BE', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: TIME_ZONE });
-const weekdayFormat = new Intl.DateTimeFormat('fr-BE', { timeZone: TIME_ZONE, weekday: 'short' });
-const dayFormat = new Intl.DateTimeFormat('fr-BE', { weekday: 'long', day: 'numeric', month: 'long', timeZone: TIME_ZONE });
-const dateFormat = new Intl.DateTimeFormat('fr-BE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: TIME_ZONE });
-const monthFormat = new Intl.DateTimeFormat('fr-BE', { month: 'long', year: 'numeric', timeZone: TIME_ZONE });
+const clockFormat = dateFormat({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: TIME_ZONE });
+const weekdayFormat = dateFormat({ timeZone: TIME_ZONE, weekday: 'short' });
+const dayFormat = dateFormat({ weekday: 'long', day: 'numeric', month: 'long', timeZone: TIME_ZONE });
+const fullDate = dateFormat({ day: 'numeric', month: 'long', year: 'numeric', timeZone: TIME_ZONE });
+const monthFormat = dateFormat({ month: 'long', year: 'numeric', timeZone: TIME_ZONE });
 
 export const formatClock = (seconds: number) => clockFormat.format(seconds * 1000);
 /** "mar. 20:39", for a period that spans two days. */
 export const formatWeekdayClock = (seconds: number) => `${weekdayFormat.format(seconds * 1000)} ${formatClock(seconds)}`;
-/** French says "1er février", which the formatter does not. */
-const ordinal = (text: string) => text.replace(/(^|\s)1 (?=\p{L})/u, '$11er ');
-export const formatDay = (seconds: number) => ordinal(dayFormat.format(seconds * 1000));
-export const formatDate = (seconds: number) => ordinal(dateFormat.format(seconds * 1000));
+export const formatDay = (seconds: number) => ordinalDay(dayFormat.format(seconds * 1000));
+export const formatDate = (seconds: number) => ordinalDay(fullDate.format(seconds * 1000));
 
-const isoDayFormat = new Intl.DateTimeFormat('fr-BE', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+const isoDayFormat = dateFormat({ weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 /** "2026-12-24" to "jeu. 24 déc.". */
-export const formatIsoDay = (date: string) => ordinal(isoDayFormat.format(new Date(`${date}T12:00:00Z`)));
+export const formatIsoDay = (date: string) => ordinalDay(isoDayFormat.format(new Date(`${date}T12:00:00Z`)));
 
 /** "2026-12" to "décembre 2026". */
 export function formatMonth(month: string): string {
@@ -82,16 +81,19 @@ export function formatDeparture(at: number, now: number): string {
 export function formatDuration(seconds: number): string {
   const minutes = Math.max(1, Math.round(seconds / 60));
   if (minutes < 60) return strings.time.minutes(minutes);
-  return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`;
+  return strings.time.duration(Math.floor(minutes / 60), String(minutes % 60).padStart(2, '0'));
 }
+
+const oneDecimal = numberFormat({ maximumFractionDigits: 1 });
+const twoDecimals = numberFormat({ maximumFractionDigits: 2 });
 
 /** Exact, unlike a distance: a circle of 1,25 km is not one of 1,3 km. */
 export const formatRadius = (meters: number) =>
-  meters < 1000 ? `${Math.round(meters)} m` : `${(meters / 1000).toLocaleString('fr-BE', { maximumFractionDigits: 2 })} km`;
+  meters < 1000 ? `${Math.round(meters)} m` : `${twoDecimals.format(meters / 1000)} km`;
 
 export function formatDistance(meters: number): string {
   if (meters < 1000) return `${Math.round(meters / 10) * 10} m`;
-  return `${(meters / 1000).toLocaleString('fr-BE', { maximumFractionDigits: 1 })} km`;
+  return `${oneDecimal.format(meters / 1000)} km`;
 }
 
 /** Rounded to 5 km/h: the app shows a service, it does not watch a driver. */

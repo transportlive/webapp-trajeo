@@ -18,10 +18,12 @@ import { APP_NAME } from '@/config';
 import { loadCarriers } from '@/features/carriers';
 import { loadConfig } from '@/features/config';
 import { syncFollows } from '@/features/follows';
+import { appLanguage, startLanguage, tellAccount } from '@/features/language';
 import { goBack } from '@/features/navigation';
 import { PageTitle } from '@/lib/pageTitle';
 import { WantedPage } from '@/features/WantedPage';
 import { loadRoutes } from '@/features/network';
+import { loadPlaceNames } from '@/features/placeNames';
 import { finishLeaving, keepPushToken, listenToNotifications } from '@/features/push';
 import { strings } from '@/i18n';
 import { keepInsideApp } from '@/lib/browserHistory';
@@ -36,6 +38,7 @@ import { Screen } from '@/ui/Screen';
 import { Notice } from '@/ui/States';
 
 keepInsideApp();
+startLanguage();
 
 const FONTS = {
   SofiaSans_400Regular,
@@ -89,7 +92,7 @@ export default function RootLayout() {
   }, []);
 
   useEffect(() => {
-    const tasks = ON_DISPLAY ? [loadConfig, loadCarriers] : [loadConfig, loadCarriers, loadRoutes, restoreAccount, sendEndedSessions, finishLeaving];
+    const tasks = ON_DISPLAY ? [loadConfig, loadCarriers, loadPlaceNames] : [loadConfig, loadCarriers, loadRoutes, loadPlaceNames, restoreAccount, sendEndedSessions, finishLeaving];
     const stops = [...tasks.map(keepTrying), listenToNotifications()];
     return () => stops.forEach((stop) => stop());
   }, []);
@@ -98,6 +101,7 @@ export default function RootLayout() {
   useEffect(() => {
     if (!signedIn) return;
     void syncFollows();
+    void tellAccount().catch(() => {});
     return keepPushToken();
   }, [signedIn]);
 
@@ -105,6 +109,17 @@ export default function RootLayout() {
     void SystemUI.setBackgroundColorAsync(palette.base);
   }, [palette]);
 
+  const { language, ready } = useStore(appLanguage, (state) => state);
+  return ready ? <Pages key={language} /> : null;
+}
+
+/**
+ * Everything with a text. A change of language draws it anew: the pages keep their place, which the container
+ * around them holds, and what runs behind them in `RootLayout` never stops.
+ */
+function Pages() {
+  const scheme = useScheme();
+  const palette = palettes[scheme];
   const navigationTheme = useMemo(() => {
     const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
     return {

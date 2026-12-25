@@ -6,6 +6,7 @@ import { CarrierStatusList } from '@/features/CarrierStatusList';
 import { mapDriver } from '@/features/mapDriver';
 import { network } from '@/features/network';
 import { strings } from '@/i18n';
+import { colon, formatNumber } from '@/i18n/formats';
 import { useFeedMode } from '@/features/config';
 import { toServiceTime, useServiceNow } from '@/lib/clock';
 import { useResource, useResourceFor } from '@/api/resource';
@@ -59,7 +60,7 @@ export default function NetworkScreen() {
         <View>
           <View accessible>
             <Txt style={styles.huge} color="ink">
-              {data.vehicles.toLocaleString('fr-BE')}
+              {formatNumber(data.vehicles)}
             </Txt>
             <Txt token="heading">
               {strings.network.running(data.vehicles).replace(/^[\d\s.,\u202f\u00a0]+/, '')}
@@ -69,20 +70,20 @@ export default function NetworkScreen() {
           </View>
           <View style={styles.table}>
             {states.map(({ label, value }) => (
-              <View key={label} accessible accessibilityLabel={`${label}\u00a0: ${value}`} style={styles.stateRow}>
+              <View key={label} accessible accessibilityLabel={`${label}${colon()} ${value}`} style={styles.stateRow}>
                 <Txt style={styles.stateLabel}>{label}</Txt>
                 <View style={[styles.track, { backgroundColor: palette.sunken }]}>
                   <View style={[styles.fill, { backgroundColor: palette.ink, width: `${data.measured ? (value / data.measured) * 100 : 0}%` }]} />
                 </View>
                 <Txt token="bodyStrong" style={styles.value}>
-                  {value.toLocaleString('fr-BE')}
+                  {formatNumber(value)}
                 </Txt>
               </View>
             ))}
             <Divider />
-            <ListRow title={strings.network.table.cancelled} trail={<Txt token="bodyStrong">{data.cancelledTrips.toLocaleString('fr-BE')}</Txt>} />
+            <ListRow title={strings.network.table.cancelled} trail={<Txt token="bodyStrong">{formatNumber(data.cancelledTrips)}</Txt>} />
             <Divider />
-            <ListRow title={strings.network.table.routes} trail={<Txt token="bodyStrong">{data.activeRoutes.toLocaleString('fr-BE')}</Txt>} />
+            <ListRow title={strings.network.table.routes} trail={<Txt token="bodyStrong">{formatNumber(data.activeRoutes)}</Txt>} />
           </View>
           <Meta>
             {strings.network.measured(data.measured, data.onTimeDefinitionSeconds)}

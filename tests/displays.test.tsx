@@ -33,7 +33,7 @@ const ROUTE = { id: 'tec:1', shortName: '4', longName: 'Namur - Jambes', color: 
 const departure = (over: Partial<Departure>): Departure =>
   ({ routeId: 'tec:1', carrierId: 'tec', tripId: 't', headsign: 'Jambes', scheduled: NOW + 300, expected: NOW + 420, cancelled: false, live: true, vehicleHandle: null, platform: null, source: 'computed', stopId: 's1', ...over }) as Departure;
 const DATA: BoardData = { type: 'departures', time: NOW, feedTime: NOW, demo: false, silentCarriers: [], missing: 0, lines: [ROUTE], stops: [{ id: 's1', name: 'Namur Gare', distanceMeters: null }], departures: [departure({}), departure({ tripId: 'u', headsign: 'Wépion', cancelled: true, expected: null, live: false })] };
-const BOARD: Board = { id: 'b1', name: 'Vitrine', content: { type: 'departures', place: { type: 'stops', stopIds: ['s1'] }, routeIds: [], kinds: [], theme: 'auto' }, createdAt: NOW, updatedAt: NOW, link: null };
+const BOARD: Board = { id: 'b1', name: 'Vitrine', content: { type: 'departures', place: { type: 'stops', stopIds: ['s1'] }, routeIds: [], kinds: [], theme: 'auto', language: 'nl' }, createdAt: NOW, updatedAt: NOW, link: null };
 const signIn = (kind: AccountKind) => session.set({ status: 'signedIn', user: { id: 'u', role: 'user', kind } as User });
 
 beforeEach(() => {
@@ -151,7 +151,7 @@ describe('form', () => {
   });
   it('gives back what it was given', () => {
     const area = { name: 'Dépôt', lat: 50.4, lon: 4.8, radiusMeters: 500 };
-    const contents = [BOARD.content, { ...BOARD.content, place: { type: 'area' as const, ...area } }, { type: 'watch' as const, carriers: ['tec'], routeIds: ['tec:1'], stopIds: [], area, widgets: ['alerts' as const], theme: 'dark' as const }];
+    const contents = [BOARD.content, { ...BOARD.content, place: { type: 'area' as const, ...area } }, { type: 'watch' as const, carriers: ['tec'], routeIds: ['tec:1'], stopIds: [], area, widgets: ['alerts' as const], theme: 'dark' as const, language: 'turns' as const }];
     for (const content of contents) expect(contentOf(draftOf('x', content as Board['content']))).toEqual(content);
   });
   it('creates a board from the stop that was picked', async () => {
@@ -163,6 +163,7 @@ describe('form', () => {
     await fireEvent.changeText(screen.getByLabelText(texts.name), 'Vitrine');
     await act(async () => picked.set({ stop: { id: 's1', name: 'Namur Gare' } as never }));
     expect(await screen.findByText('Namur Gare')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Nederlands' }));
     await fireEvent.press(screen.getByRole('button', { name: texts.create }));
     expect(create).toHaveBeenCalledWith({ name: 'Vitrine', content: BOARD.content });
   });

@@ -5,6 +5,8 @@ import { openLine } from '@/features/navigation';
 import { useRoute } from '@/features/network';
 import { learning, toggleDiscovered, toggleTaken } from '@/features/preferences';
 import { strings } from '@/i18n';
+import { placeName } from '@/i18n/names';
+import { colon } from '@/i18n/formats';
 import { buildPath, courseOf } from '@/lib/geo';
 import { useResource } from '@/api/resource';
 import { useStore } from '@/lib/store';
@@ -36,14 +38,14 @@ export default function LineCardScreen() {
         <VehicleSign large height={48} route={route} />
         <View style={styles.grow}>
           <Txt token="title" heading>
-            {route.longName}
+            {placeName(route.longName)}
           </Txt>
           <RouteTags route={route} />
         </View>
       </View>
       {main && path ? (
         <Txt style={styles.block}>
-          {`${strings.vehicle.towards(main.headsign ?? '')}\u00a0: ${strings.learn.lineStops(main.stops.length)}, ${strings.learn.lineLength(formatDistance(path.cumulative[path.cumulative.length - 1] ?? 0))}.`}
+          {`${strings.vehicle.towards(placeName(main.headsign ?? ''))}${colon()} ${strings.learn.lineStops(main.stops.length)}, ${strings.learn.lineLength(formatDistance(path.cumulative[path.cumulative.length - 1] ?? 0))}.`}
         </Txt>
       ) : null}
       <View style={styles.block}>

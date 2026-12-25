@@ -7,10 +7,12 @@ import { carrierNames, useCarrier } from '@/features/carriers';
 import { useRoute } from '@/features/network';
 import { CountedZone, RouteDelayRow, zoneCounts } from '@/features/ZoneResults';
 import { strings } from '@/i18n';
+import { placeName } from '@/i18n/names';
+import { numberFormat, percentOf } from '@/i18n/formats';
 import { niceMinutes, shareFloor } from '@/lib/chart';
 import { localDate } from '@/lib/brussels';
 import { useResourceFor } from '@/api/resource';
-import { HOUR_TICKS, coverageText, delayText, enough, hourMarks, isSmall, percent, shareMarks } from '@/lib/stats';
+import { hourTicks, coverageText, delayText, enough, hourMarks, isSmall, percent, shareMarks } from '@/lib/stats';
 import { formatIsoDay, formatMonth, formatRadius } from '@/lib/time';
 import { space } from '@/theme/tokens';
 import { Chart } from '@/ui/Chart';
@@ -19,7 +21,8 @@ import { Divided } from '@/ui/Rows';
 import { Notice, Skeleton } from '@/ui/States';
 import { Meta, Txt } from '@/ui/Txt';
 
-const share = (value: number) => `${percent(value)} %`;
+const oneDecimal = numberFormat({ maximumFractionDigits: 1 });
+const share = (value: number) => percentOf(String(percent(value)));
 const wholeShare = () => 1;
 
 const useStopOf = (stopId: string | undefined) => useResourceFor(stopId, (id) => `stop/${id}`, api.stop, { staleMs: 3_600_000 });
@@ -30,8 +33,8 @@ export function useWidgetSubject({ params }: Widget, counted?: ZoneArea): string
   const stop = useStopOf(params.stopId);
   const zones = useZones();
   const commutes = useCommutes();
-  if (params.routeId) return route ? `${strings.common.line(route.shortName)}, ${route.longName}` : params.routeId;
-  if (params.stopId) return stop.data?.stop.name ?? null;
+  if (params.routeId) return route ? `${strings.common.line(route.shortName)}, ${placeName(route.longName)}` : params.routeId;
+  if (params.stopId) return stop.data ? placeName(stop.data.stop.name) : null;
   if (params.zoneId) {
     const zone = zones.items?.find((item) => item.id === params.zoneId);
     return zone ? `${zone.name}, ${formatRadius((counted ?? zone).radiusMeters)}` : null;
@@ -110,7 +113,7 @@ function Body({ result, complete }: { result: WidgetResult; complete: boolean })
           ]}
           format={delayText}
           head={strings.stats.hour}
-          ticks={HOUR_TICKS}
+          ticks={hourTicks()}
           scale={niceMinutes}
         />
       );
@@ -148,7 +151,7 @@ function Body({ result, complete }: { result: WidgetResult; complete: boolean })
           {data.departureFor90 && data.departureSample ? <DepartureBasis data={data} /> : null}
           {data.usualDelay === null ? null : <Txt>{strings.board.usual(delayText(data.usualDelay))}</Txt>}
           {data.cancelledShare === null ? null : (
-            <Txt>{strings.board.cancelledShare((data.cancelledShare * 100).toLocaleString('fr-BE', { maximumFractionDigits: 1 }))}</Txt>
+            <Txt>{strings.board.cancelledShare(oneDecimal.format(data.cancelledShare * 100))}</Txt>
           )}
         </>
       );
@@ -164,9 +167,9 @@ function Body({ result, complete }: { result: WidgetResult; complete: boolean })
             kind="bars"
             marks={hours.marks}
             series={[{ name: strings.stats.count, values: hours.pick((item) => enough(item.count), null) }]}
-            {...zoneCounts}
+            {...zoneCounts()}
             head={strings.stats.hour}
-            ticks={HOUR_TICKS}
+            ticks={hourTicks()}
           />
           <Meta>
             {[strings.stats.countNote, data.carriers?.length ? strings.carriers.countedOnly(carrierNames(data.carriers)) : null].filter(Boolean).join(' ')}
@@ -190,7 +193,7 @@ function Body({ result, complete }: { result: WidgetResult; complete: boolean })
             series={[{ name: strings.stats.reportsName, values: hours.pick((item) => item.reports, 0) }]}
             format={strings.stats.reports}
             head={strings.stats.hour}
-            ticks={HOUR_TICKS}
+            ticks={hourTicks()}
           />
         </>
       );
