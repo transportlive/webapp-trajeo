@@ -181,7 +181,7 @@ for (const language of ['nl', 'en', 'turns']) {
 test('an account follows the language of its app', async () => {
   const sent = [];
   const { page, close } = await open('/profile', undefined, { locale: 'nl-BE' });
-  await page.getByRole('button', { name: 'Een account maken' }).click();
+  await page.getByRole('button', { name: 'Account maken' }).click();
   page.on('request', (request) => request.method() === 'PATCH' && request.url().endsWith('/v1/me') && sent.push(request.postDataJSON()));
   const field = (name) => page.getByLabel(name, { exact: true });
   await field('E-mail').fill('piet@example.test');

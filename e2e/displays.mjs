@@ -49,7 +49,7 @@ test('a merchant makes a screen, a television shows it without the account, and 
 
   // The map does not run behind the board, nor the account: only what the board needs is asked for.
   const asked = new Set(tv.requests.filter((url) => url.startsWith(API)).map((url) => new URL(url).pathname));
-  assert.deepEqual([...asked].sort(), ['/v1/carriers', '/v1/config', '/v1/display']);
+  assert.deepEqual([...asked].sort(), ['/v1/carriers', '/v1/config', '/v1/display', '/v1/names']);
   // A cut of the network keeps the departures.
   await tv.page.route(`${API}/v1/display`, (route) => route.abort());
   await tv.page.waitForTimeout(500);
