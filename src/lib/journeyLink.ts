@@ -11,7 +11,7 @@ export interface JourneyEnd extends LatLon {
 export interface SharedJourney {
   from: JourneyEnd;
   to: JourneyEnd;
-  /** Unix seconds when the person leaves. */
+  /** Unix seconds when the person would leave without any delay: a bus may catch up on it. */
   at: number;
   maxWalkMeters: number;
   carriers: string[];
@@ -31,10 +31,11 @@ const firstOf = (legs: PlanLeg[]) => {
 
 export function journeyOf(itinerary: Itinerary, from: JourneyEnd, to: JourneyEnd, maxWalkMeters: number): SharedJourney {
   const used = rides(itinerary.legs);
+  const delay = used.length ? used[0].departure - (used[0].scheduledDeparture ?? used[0].departure) : 0;
   return {
     from,
     to,
-    at: itinerary.departure,
+    at: itinerary.departure - Math.max(0, delay),
     maxWalkMeters,
     carriers: [...new Set(used.flatMap((leg) => leg.carrierId ?? []))],
     routes: used.map((leg) => leg.routeId ?? ''),

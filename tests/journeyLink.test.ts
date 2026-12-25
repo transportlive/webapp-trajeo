@@ -28,6 +28,14 @@ test('a journey is the same when its lines and its first timetable are', () => {
   expect(sameJourney(journey, [itinerary('tec:other', 1_800_000_540)])).toBeNull();
 });
 
+test('a delay at the moment of sharing is left out of the search: the bus may catch up', () => {
+  // The bus of 1 800 000 000 is announced ten minutes late.
+  const late = itinerary('tec:H2,1é', 1_800_000_000);
+  expect(journeyOf(late, from, to, 1000).at).toBe(late.departure - 600);
+  // Early, or without a timetable: the time that is shown.
+  expect(journeyOf(itinerary('tec:H2,1é', 1_800_000_900), from, to, 1000).at).toBe(late.departure);
+});
+
 test('a link made by anyone cannot carry something else', () => {
   const good = new URL(journeyLink('https://trajeo.be', journey)).hash;
   for (const bad of ['', '#', '#x=1', good.replace(/at=\d+/, 'at=1e99'), good.replace(/from=[^&]+/, 'from=95.0%2C4.0%2Cx'), good.replace(/from=[^&]+/, ''), good.replace(/by=[^&]+/, 'by=%3Cb%3E'), good.replace(/lines=[^&]*/, `lines=${'a%2C'.repeat(40)}`), good.replace(/lines=[^&]*/, 'lines=%25E9')]) {
