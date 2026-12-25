@@ -6,6 +6,8 @@ export interface Config {
   photosEnabled: boolean;
   /** The traffic layer, a beta, is offered. */
   trafficEnabled?: boolean;
+  /** The service can send a link by e-mail. */
+  mailEnabled?: boolean;
   history: { retentionDays: number; stepSeconds: number; delayMinutes?: number };
   termsVersion: string;
   photoLicenseVersion: string;

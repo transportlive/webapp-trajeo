@@ -16,6 +16,7 @@ import { networkApi } from './network';
 import { openDataApi } from './openData';
 import { photosApi } from './photos';
 import { plannerApi } from './planner';
+import { recoveryApi } from './recovery';
 import { reportsApi } from './reports';
 import { statisticsApi } from './statistics';
 import { trafficApi } from './traffic';
@@ -42,6 +43,7 @@ export const api = {
   ...openDataApi,
   ...photosApi,
   ...plannerApi,
+  ...recoveryApi,
   ...reportsApi,
   ...statisticsApi,
   ...trafficApi,

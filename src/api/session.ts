@@ -112,8 +112,14 @@ export async function register(body: {
   birthDate: string;
   termsVersion: string;
   kind?: 'user' | 'merchant';
+  language?: User['language'];
 }) {
   await start(await request<AuthResult>('/v1/auth/register', { method: 'POST', body, headers: await deviceHeaders() }));
+}
+
+/** With the secret of an e-mail. Ends every session of the account; the answer holds a new one for this device. */
+export async function resetPassword(token: string, newPassword: string) {
+  await start(await request<AuthResult>('/v1/auth/password/reset', { method: 'POST', body: { token, newPassword }, headers: await deviceHeaders() }));
 }
 
 /** Ends every session of the account, on all devices. The answer holds a new one for this device. */
