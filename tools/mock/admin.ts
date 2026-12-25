@@ -53,6 +53,7 @@ function statistics(count: number): UsageStatistics {
     waitingRequests: waiting(),
     boards: accounts.reduce((sum, { screens }) => sum + screens.length, 0),
     displayLinks: accounts.reduce((sum, { screens }) => sum + screens.filter(({ link }) => link).length, 0),
+    televisions: accounts.reduce((sum, { screens }) => sum + screens.reduce((count, { televisions }) => count + televisions.length, 0), 0),
     apiTokens: accounts.reduce((sum, { apiTokens }) => sum + apiTokens.length, 0),
     liveConnections: 12,
     displays: accounts.reduce((sum, { screens }) => sum + screens.filter(({ link }) => link?.on).length, 0),

@@ -18,7 +18,7 @@ export const REFUSED = [
 /** Without SITE_URL. */
 export async function checkClosed(base) {
   const robots = async (path) => (await fetch(base + path)).headers.get('x-robots-tag');
-  for (const path of ['/', '/stop/any', '/account', '/fr/']) assert.equal(await robots(path), 'noindex', path);
+  for (const path of ['/', '/stop/any', '/account', '/tv', '/fr/']) assert.equal(await robots(path), 'noindex', path);
   assert.match(await (await fetch(`${base}/robots.txt`)).text(), /^User-agent: \*\nDisallow: \/$/m);
   assert.doesNotMatch(await (await fetch(base)).text(), /canonical|og:url/);
 }
@@ -53,7 +53,7 @@ export async function checkPublic(image, docker, hardened) {
     assert.equal(home.text.match(/<h1>/g).length, 1);
     assert.ok(home.text.includes(`<link rel="canonical" href="${SITE}/" />`) && !home.text.includes('@SITE@') && !home.text.includes('@APP@'));
     assert.match(home.headers.get('content-security-policy'), /connect-src 'self' https:\/\/site\.example\.org\/api\/ wss:\/\/site\.example\.org\/api\/ /);
-    for (const path of ['/stop/any', '/account', '/photos/mine', '/search?q=x', '/legal/mentions']) {
+    for (const path of ['/stop/any', '/account', '/tv', '/boards/connect', '/photos/mine', '/search?q=x', '/legal/mentions']) {
       const screen = await get(path);
       assert.deepEqual([screen.status, screen.robots], [200, 'noindex'], path);
       assert.doesNotMatch(screen.text, /canonical|id="intro"/);

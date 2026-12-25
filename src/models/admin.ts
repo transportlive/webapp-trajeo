@@ -62,6 +62,7 @@ export interface UsageStatistics {
   waitingRequests: number;
   boards: number;
   displayLinks: number;
+  televisions: number;
   apiTokens: number;
   liveConnections: number;
   displays: number;

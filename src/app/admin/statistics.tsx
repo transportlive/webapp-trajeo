@@ -46,6 +46,7 @@ function Totals({ data }: { data: UsageStatistics }) {
       <SectionTitle>{texts.access}</SectionTitle>
       <Line label={texts.screens} value={data.boards} />
       <Line label={texts.links} value={data.displayLinks} />
+      <Line label={strings.televisions.title} value={data.televisions} />
       <Line label={texts.tokens} value={data.apiTokens} />
     </>
   );

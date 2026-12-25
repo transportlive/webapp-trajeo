@@ -120,6 +120,8 @@ Reprenez aussi les limites de débit et de taille du proxy de `backend-bus/deplo
 
 Un nouvel écran de l'app dont l'adresse commence par un mot nouveau s'ajoute à la liste de `deploy/image/nginx.conf`. `tests/siteRoutes.test.ts` le vérifie. Toute autre adresse répond 404.
 
+Les télévisions ouvrent `/tv`, qui affiche un code à taper dans « Connecter une télévision ». Le code JavaScript exporté utilise une syntaxe que seuls les navigateurs à partir de Chromium 85 lisent : une télévision plus ancienne reste sur une page vide et demande un boîtier ou un ordinateur. Aucune vraie télévision n'a été essayée.
+
 Tout éditeur qui ouvre un site au public doit donner son identité, par exemple dans un fichier passé avec `--env-file` :
 
 ```
