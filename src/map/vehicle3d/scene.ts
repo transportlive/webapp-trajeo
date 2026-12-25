@@ -116,7 +116,7 @@ export class VehicleScene {
   /** Where a vehicle is drawn, for the camera that follows it. Null when it is not built. */
   poseOf(handle: number, out: VehiclePose): VehiclePose | null {
     const rig = this.rigs.get(handle);
-    if (!rig || rig.type === 'marker') return null;
+    if (!rig || rig.type === 'marker' || rig.type === 'still') return null;
     out.lat = rig.lat;
     out.lon = rig.lon;
     out.heading = rig.drawnHeading;

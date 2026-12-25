@@ -197,11 +197,14 @@ class MapDriver {
     this.schedule(Math.max(0, this.drawInterval() - (performance.now() - this.lastDraw)));
   }
 
-  /** Vehicle nearest to a point, to turn the 3D view on where there is something to see. */
+  /** Vehicle nearest to a point, to go where there is something to see. */
   nearest({ lat, lon }: LatLon): LatLon | null {
     let best: LatLon | null = null;
     let bestDistance = Infinity;
+    const now = serviceNow();
     for (const track of this.tracks.tracks.values()) {
+      // Too old: it is no longer drawn.
+      if (!this.showingPast && freshnessOf(now - track.record.positionTime) === 'lost') continue;
       const distance = distanceMeters(lat, lon, track.lat, track.lon);
       if (distance >= bestDistance) continue;
       bestDistance = distance;

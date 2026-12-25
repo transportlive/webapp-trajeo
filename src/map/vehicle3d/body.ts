@@ -22,7 +22,7 @@
 import type { BusBody, VehicleKind } from '@/models/vehicle';
 
 export type { BusBody, VehicleKind };
-export type BodyType = BusBody | 'tram' | 'metro' | 'train' | 'marker';
+export type BodyType = BusBody | 'tram' | 'metro' | 'train' | 'still' | 'marker';
 export type Detail = 'low' | 'high';
 
 export type PartName =
@@ -74,6 +74,7 @@ export interface BodyModel {
 
 const BENDS: Record<BodyType, Pick<BodyModel, 'maxBend' | 'easing'>> = {
   unknown: { maxBend: 0, easing: 4 },
+  still: { maxBend: 0, easing: 4 },
   marker: { maxBend: 0, easing: 4 },
   standard: { maxBend: 0, easing: 4 },
   midi: { maxBend: 0, easing: 4 },
@@ -235,8 +236,7 @@ const RECIPES: Record<'standard' | 'articulated' | 'midi' | 'tram' | 'metro' | '
 /** Free space between a section end and the joint, covered by the bellows. */
 const JOINT_GAP = 0.4;
 
-function buildModel(type: keyof typeof RECIPES, detail: Detail): BodyModel {
-  const recipe = RECIPES[type];
+function buildModel(type: keyof typeof RECIPES, detail: Detail, recipe: Recipe = RECIPES[type]): BodyModel {
   const { sections, width, height, floor, sill, lintel, nose, bothWays } = recipe;
   const last = sections.length - 1;
   const half = width / 2;
@@ -328,34 +328,20 @@ function buildModel(type: keyof typeof RECIPES, detail: Detail): BodyModel {
 
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 
-/**
- * Composition not known: one plain grey volume, without doors, axles or roof
- * equipment. Only the windscreen and the display tell the front.
- */
+/** Composition not known: a simple bus of the most common size, without the doors and the roof equipment that would be a guess. */
 function buildUnknown(): BodyModel {
-  const length = 12;
-  const width = 2.55;
-  const shell = (inset: number) => [hull(0, -inset, -length + inset, width - inset * 2, 0.6, 0.6)];
-  return {
-    type: 'unknown',
-    sections: [length],
-    length,
-    width,
-    height: 3,
-    reference: REFERENCE,
-    ...BENDS.unknown,
-    parts: [
-      { name: 'shadow', base: 0, top: 0, outlines: [hull(0, 0.35, -length - 0.35, width + 0.7, 0.6, 0.6)] },
-      { name: 'plain', base: 0.3, top: 1.15, outlines: shell(0) },
-      { name: 'glass', base: 1.15, top: 2.3, outlines: shell(0.05) },
-      { name: 'plain', base: 2.3, top: 2.84, outlines: shell(0) },
-      { name: 'plainRoof', base: 2.84, top: 3, outlines: shell(0.16) },
-      { name: 'display', base: 2.4, top: 2.74, outlines: [box(0, PROUD, -0.3, -0.75, 0.75)] },
-    ],
-  };
+  const model = buildModel('standard', 'high');
+  return { ...model, type: 'unknown', parts: model.parts.filter(({ name }) => name !== 'door' && name !== 'unit') };
 }
 
-/** Heading not known: a round marker, because a bus shape would point somewhere. */
+/** A bus whose direction is not known: the simple bus with two equal ends, so that no end reads as the front. */
+function buildStill(): BodyModel {
+  const model = buildModel('standard', 'high', { ...RECIPES.standard, bothWays: true, axles: [[0, -2.7], [0, -9.3]], doors: [] });
+  const fronts: PartName[] = ['display', 'headlight', 'taillight', 'unit'];
+  return { ...model, type: 'still', reference: model.length / 2, parts: model.parts.filter(({ name }) => !fronts.includes(name)) };
+}
+
+/** Heading of a rail vehicle not known: a round marker, because its long shape would point somewhere. */
 function buildMarker(): BodyModel {
   return {
     type: 'marker',
@@ -382,7 +368,7 @@ export function bodyModel(type: BodyType, detail: Detail): BodyModel {
   const key = `${type}/${detail}`;
   let model = models.get(key);
   if (!model) {
-    model = type === 'unknown' ? buildUnknown() : type === 'marker' ? buildMarker() : buildModel(type, detail);
+    model = type === 'unknown' ? buildUnknown() : type === 'still' ? buildStill() : type === 'marker' ? buildMarker() : buildModel(type, detail);
     models.set(key, model);
   }
   return model;
@@ -401,4 +387,4 @@ export function lateBar(model: BodyModel): Part {
 }
 
 export const bodyTypeOf = (kind: VehicleKind, body: BusBody, hasDirection: boolean): BodyType =>
-  !hasDirection ? 'marker' : kind === 'bus' ? body : kind;
+  kind === 'bus' ? (hasDirection ? body : 'still') : hasDirection ? kind : 'marker';

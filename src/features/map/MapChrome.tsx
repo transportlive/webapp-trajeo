@@ -38,6 +38,8 @@ const BESIDE_TOGGLE = size.touch + space.x2;
 const REFUSAL_MS = 10_000;
 /** The bodies appear from this zoom. */
 const BODIES_MIN_ZOOM = 15.8;
+/** A vehicle and the streets around it, with its body in 3D. */
+const NEAREST_ZOOM = 16.5;
 
 export function PastFrame() {
   const palette = usePalette();
@@ -58,7 +60,7 @@ function PastBanner({ title, onClose, onHeight }: { title: string; onClose: () =
   );
 }
 
-function Counter({ left }: { left: number }) {
+function Counter({ left, onShowNearest }: { left: number; onShowNearest: () => void }) {
   const palette = usePalette();
   const insets = useSafeAreaInsets();
   const floating = useFloating();
@@ -111,6 +113,11 @@ function Counter({ left }: { left: number }) {
           </Txt>
         ) : null}
       </Pressy>
+      {hasFrame && visible === 0 && !filtered ? (
+        <View style={[styles.nearest, { borderTopColor: palette.lineSubtle }]}>
+          <LinkButton label={strings.map.showNearest} onPress={onShowNearest} />
+        </View>
+      ) : null}
       {problem ? (
         <View accessibilityLiveRegion="polite" style={[styles.problem, { borderTopColor: palette.lineSubtle }]}>
           <Txt token="meta" color="late">
@@ -204,6 +211,13 @@ export function MapChrome({ view, mapHeight, isPast, hasPast, pastTitle, onPastC
     else setRefusal(userLocation.get().status === 'denied' ? strings.location.denied : strings.location.unavailable);
   };
 
+  /** Zoomed in too far, or in an empty place: the vehicles received go a little beyond the screen. */
+  const showNearest = () => {
+    const nearest = view && mapDriver.nearest(view.center);
+    if (nearest) focusMap({ lat: nearest.lat, lon: nearest.lon, zoom: Math.min(view.zoom, NEAREST_ZOOM) });
+    else onZoom(-2);
+  };
+
   return (
     <>
       {isPast ? <PastBanner title={pastTitle} onClose={onPastClose} onHeight={setBanner} /> : null}
@@ -244,7 +258,7 @@ export function MapChrome({ view, mapHeight, isPast, hasPast, pastTitle, onPastC
                 </>
               ) : null}
             </LayersPanel>
-          ) : <Counter left={left} />}
+          ) : <Counter left={left} onShowNearest={showNearest} />}
           {basemapFailed ? (
             <View style={[styles.message, floating]}>
               <Txt token="label">{strings.map.basemapFailed}</Txt>
@@ -342,6 +356,7 @@ const styles = StyleSheet.create({
   counter: { alignSelf: 'flex-start', maxWidth: 320 },
   counterButton: { minHeight: size.touch, paddingHorizontal: space.x3, paddingVertical: space.x1, justifyContent: 'center' },
   problem: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: space.x3, paddingVertical: space.x2 },
+  nearest: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: space.x3 },
   message: { marginTop: space.x2, padding: space.x3, alignSelf: 'flex-start', maxWidth: 320 },
   controls: { overflow: 'hidden' },
   filters: { flexDirection: 'row', alignItems: 'center', gap: space.x3 },
