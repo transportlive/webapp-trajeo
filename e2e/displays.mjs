@@ -90,3 +90,27 @@ test('a television says that its data is old, then goes on with the timetable', 
   await tv.close();
   await close();
 });
+
+/** Real names of lines, as long as they come. At 1920 by 1080 each can be read whole. */
+test('a watch on a television never cuts the name of a line', async () => {
+  const names = ['Mille - Hamme-Mille - Grez-Doiceau - Wavre', 'Van Zuylen - Assebroek - Station - Gevangenis - Sint-Andries', 'Namur - Jambes'];
+  const lines = names.map((longName, index) => ({ id: `tec:${index}`, carrierId: 'tec', shortName: `${20 + index}`, longName, color: 'FFCD00', textColor: '000000', type: 3, kind: 'bus', area: null }));
+  const now = Math.floor(Date.now() / 1000);
+  const data = {
+    type: 'watch', time: now, feedTime: now, demo: false, silentCarriers: [], missing: 0, lines, stops: [],
+    vehicles: { total: 120, estimated: 0, near: null, byCarrier: [{ carrierId: 'tec', vehicles: 120 }] },
+    delays: { known: 90, early: 5, onTime: 60, late: 20, veryLate: 5, lines: lines.map(({ id }) => ({ routeId: id, vehicles: 9, late: 8, medianDelay: 660 })) },
+    cancelled: { count: 1, items: [{ routeId: 'tec:0', headsign: 'Louvain-la-Neuve Gare Routière par Hamme-Mille', from: 'Jodoigne Gare des bus', scheduled: now + 600 }] },
+    detours: { count: 3, items: lines.map(({ id }) => ({ id, since: now, routeIds: [id], missedStops: [], missedCount: 0 })) },
+    alerts: { count: 1, items: [{ id: 'a', carrierId: 'tec', header: 'Travaux', routeIds: ['tec:0'] }] },
+  };
+  const tv = await open(`/display#dsp_${'A'.repeat(43)}`, (page) => page.route(`${API}/v1/display`, (route) => route.fulfill({ json: { name: 'Vigie', theme: 'light', data }, headers: { 'Access-Control-Allow-Origin': '*' } })), TV);
+  await tv.page.getByText('Déviations', { exact: true }).waitFor();
+  for (const name of names) await tv.page.getByText(name, { exact: true }).first().waitFor();
+  const cut = await tv.page.evaluate(() =>
+    [...document.querySelectorAll('#root *')].filter((node) => node.children.length === 0 && node.textContent && (node.scrollWidth > node.clientWidth + 1 || node.scrollHeight > node.clientHeight + 6)).map((node) => node.textContent),
+  );
+  assert.deepEqual(cut, []);
+  if (process.env.SHOT) await tv.page.screenshot({ path: process.env.SHOT });
+  await tv.close();
+});

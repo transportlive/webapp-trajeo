@@ -23,6 +23,8 @@ interface TileProps {
   routes: Map<string, Route>;
   /** Room under the title, in points of the design. */
   room: number;
+  /** Width inside the tile, in points too. */
+  wide: number;
 }
 
 /** A figure large enough for the back of a room, then what it is. */
@@ -49,16 +51,22 @@ function Quiet({ text }: { text: string }) {
 }
 
 /** Rows of a list, as many as fit. What is left out is told, unless a figure above already gives the total. */
-function Rows<T>({ items, count, room, height, counted, draw }: { items: T[]; count: number; room: number; height: number; counted?: boolean; draw: (item: T) => React.ReactNode }) {
+function Rows<T>({ items, count, room, height, counted, draw }: { items: T[]; count: number; room: number; height: number | ((item: T) => number); counted?: boolean; draw: (item: T) => React.ReactNode }) {
   const { unit } = useLook();
-  const all = Math.floor(room / height);
+  const heightOf = (item: T) => (typeof height === 'number' ? height : height(item));
+  const fitting = (free: number) => {
+    let used = 0;
+    const end = items.findIndex((item) => (used += heightOf(item)) > free);
+    return end < 0 ? items.length : end;
+  };
+  const all = fitting(room);
   // The last place says how many are missing.
-  const shown = items.slice(0, count > all && !counted ? Math.max(0, Math.floor((room - 40) / height)) : all);
+  const shown = items.slice(0, count > all && !counted ? fitting(room - 40) : all);
   const left = count - shown.length;
   return (
     <View>
       {shown.map((item, index) => (
-        <View key={index} style={{ height: height * unit, justifyContent: 'center' }}>
+        <View key={index} style={{ height: heightOf(item) * unit, justifyContent: 'center' }}>
           {draw(item)}
         </View>
       ))}
@@ -71,26 +79,44 @@ function Rows<T>({ items, count, room, height, counted, draw }: { items: T[]; co
   );
 }
 
-function SignRow({ route, title, detail, end }: { route: Route | undefined; title: string; detail?: string; end?: string }) {
+interface SignLine {
+  title: string;
+  detail?: string;
+  end?: string;
+}
+const NAME = 30;
+const SIGN = 40;
+/** Room for a letter, a little more than the average of the font. */
+const LETTER = 0.53;
+/** Too long to stand on one line beside its time: it then has two lines, and the time goes under it. */
+const isLong = ({ title, end = '' }: SignLine, wide: number) => title.length * NAME * LETTER > wide - SIGN * 2.1 - 18 - (end ? end.length * 32 * LETTER + 18 : 0);
+const heightFor = (line: SignLine, wide: number, short: number) => (isLong(line, wide) ? 116 : short);
+
+function SignRow({ route, wide = Infinity, title, detail, end }: SignLine & { route: Route | undefined; wide?: number }) {
   const { unit } = useLook();
+  const long = isLong({ title, end }, wide);
+  const time = end ? (
+    <Say size={long ? 28 : 32} font="bold">
+      {end}
+    </Say>
+  ) : null;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 * unit }}>
-      <BigSign route={route} size={40} />
+      <BigSign route={route} size={SIGN} />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Say size={30} font="semibold">
+        <Say size={NAME} font="semibold" lines={long ? 2 : 1}>
           {title}
         </Say>
-        {detail ? (
-          <Say size={23} color="inkSecondary">
-            {detail}
-          </Say>
+        {detail || long ? (
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 18 * unit }}>
+            <Say size={23} color="inkSecondary" style={{ flex: 1 }}>
+              {detail ?? ''}
+            </Say>
+            {long ? time : null}
+          </View>
         ) : null}
       </View>
-      {end ? (
-        <Say size={32} font="bold">
-          {end}
-        </Say>
-      ) : null}
+      {long ? null : time}
     </View>
   );
 }
@@ -122,11 +148,16 @@ function VehiclesTile({ data, room }: TileProps) {
   );
 }
 
-function DelaysTile({ data, routes, room }: TileProps) {
+function DelaysTile({ data, routes, room, wide }: TileProps) {
   const { unit, palette } = useLook();
   const found = data.delays;
   if (!found) return null;
   if (found.known === 0) return <Quiet text={texts.noDelay} />;
+  const lineOf = (line: (typeof found.lines)[number]): SignLine => ({
+    title: routes.get(line.routeId)?.longName ?? '',
+    detail: texts.lateOf(line.late, line.vehicles),
+    end: line.medianDelay >= 60 ? delayText(line.medianDelay) : undefined,
+  });
   const parts: [string, number, keyof Palette][] = [
     [texts.early, found.early, 'early'],
     [texts.onTime, found.onTime, 'ok'],
@@ -155,16 +186,17 @@ function DelaysTile({ data, routes, room }: TileProps) {
         items={found.lines}
         count={found.lines.length}
         room={room - 152}
-        height={66}
-        draw={(line) => <SignRow route={routes.get(line.routeId)} title={routes.get(line.routeId)?.longName ?? ''} detail={texts.lateOf(line.late, line.vehicles)} end={line.medianDelay >= 60 ? delayText(line.medianDelay) : undefined} />}
+        height={(line) => heightFor(lineOf(line), wide, 66)}
+        draw={(line) => <SignRow route={routes.get(line.routeId)} wide={wide} {...lineOf(line)} />}
       />
     </>
   );
 }
 
-function CancelledTile({ data, routes, room }: TileProps) {
+function CancelledTile({ data, routes, room, wide }: TileProps) {
   const found = data.cancelled;
   if (!found) return null;
+  const lineOf = (trip: (typeof found.items)[number]): SignLine => ({ title: trip.headsign, detail: trip.from, end: formatClock(trip.scheduled) });
   return (
     <>
       <Figure value={String(found.count)} text={texts.today(found.count).replace(/^[\d\s\u202f\u00a0.]+/, '')} color={found.count ? 'danger' : 'ok'} />
@@ -173,36 +205,33 @@ function CancelledTile({ data, routes, room }: TileProps) {
         items={found.items}
         count={found.items.length}
         room={room - 108}
-        height={66}
+        height={(trip) => heightFor(lineOf(trip), wide, 66)}
         counted
-        draw={(trip) => <SignRow route={routes.get(trip.routeId)} title={trip.headsign} detail={trip.from} end={formatClock(trip.scheduled)} />}
+        draw={(trip) => <SignRow route={routes.get(trip.routeId)} wide={wide} {...lineOf(trip)} />}
       />
     </>
   );
 }
 
-function DetoursTile({ data, routes, room }: TileProps) {
+function DetoursTile({ data, routes, room, wide }: TileProps) {
   const found = data.detours;
   if (!found) return null;
   if (found.count === 0) return <Quiet text={texts.noDetour} />;
+  const lineOf = (detour: (typeof found.items)[number]): SignLine => {
+    const names = detour.routeIds.map((id) => routes.get(id)?.shortName ?? '?');
+    return {
+      title: names.length > 1 ? names.join(', ') : (routes.get(detour.routeIds[0] ?? '')?.longName ?? ''),
+      detail: detour.missedStops.length ? texts.missed(detour.missedStops.join(', '), detour.missedCount - detour.missedStops.length) : undefined,
+      end: formatClock(detour.since),
+    };
+  };
   return (
     <Rows
       items={found.items}
       count={found.count}
       room={room}
-      height={70}
-      draw={(detour) => {
-        const names = detour.routeIds.map((id) => routes.get(id)?.shortName ?? '?');
-        const route = routes.get(detour.routeIds[0] ?? '');
-        return (
-          <SignRow
-            route={route}
-            title={names.length > 1 ? names.join(', ') : (route?.longName ?? '')}
-            detail={detour.missedStops.length ? texts.missed(detour.missedStops.join(', '), detour.missedCount - detour.missedStops.length) : undefined}
-            end={formatClock(detour.since)}
-          />
-        );
-      }}
+      height={(detour) => heightFor(lineOf(detour), wide, 70)}
+      draw={(detour) => <SignRow route={routes.get(detour.routeIds[0] ?? '')} wide={wide} {...lineOf(detour)} />}
     />
   );
 }
@@ -293,10 +322,11 @@ export function WatchView({ data, now, trust, width, height }: { data: BoardData
         const Tile = widget === 'departures' ? null : TILES[widget];
         // The last one takes the room that is left on its line.
         const span = index === widgets.length - 1 ? columns - (index % columns) : 1;
+        const tile = Math.floor(tileWidth * span + gap * (span - 1));
         return (
           <View
             key={widget}
-            style={{ width: Math.floor(tileWidth * span + gap * (span - 1)), height: tileHeight, padding: PADDING * unit, borderRadius: 10 * unit, backgroundColor: palette.raised, overflow: 'hidden' }}
+            style={{ width: tile, height: tileHeight, padding: PADDING * unit, borderRadius: 10 * unit, backgroundColor: palette.raised, overflow: 'hidden' }}
           >
             <View style={{ height: TITLE * unit }}>
               <Say size={32} font="bold">
@@ -304,7 +334,7 @@ export function WatchView({ data, now, trust, width, height }: { data: BoardData
               </Say>
               <Rule />
             </View>
-            {Tile ? <Tile data={data} routes={routes} room={room} /> : <DeparturesView data={data} now={now} trust={trust} height={room * unit} compact />}
+            {Tile ? <Tile data={data} routes={routes} room={room} wide={tile / unit - 2 * PADDING} /> : <DeparturesView data={data} now={now} trust={trust} height={room * unit} compact />}
           </View>
         );
       })}
