@@ -20,3 +20,4 @@ import './televisions.mjs';
 import './admin.mjs';
 import './mail.mjs';
 import './commuteAlerts.mjs';
+import './share.mjs';

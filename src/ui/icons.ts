@@ -30,6 +30,7 @@ export { default as Navigation } from 'lucide-react-native/icons/navigation';
 export { default as Plus } from 'lucide-react-native/icons/plus';
 export { default as Route } from 'lucide-react-native/icons/route';
 export { default as Search } from 'lucide-react-native/icons/search';
+export { default as Share2 } from 'lucide-react-native/icons/share-2';
 export { default as Signpost } from 'lucide-react-native/icons/signpost';
 export { default as SlidersHorizontal } from 'lucide-react-native/icons/sliders-horizontal';
 export { default as Ticket } from 'lucide-react-native/icons/ticket';

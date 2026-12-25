@@ -15,7 +15,8 @@ import { useResource } from '@/api/resource';
 import { useStore } from '@/lib/store';
 import { space } from '@/theme/tokens';
 import { AlertList } from '@/features/transit/AlertRow';
-import { Button, ButtonRow, LinkButton } from '@/ui/Button';
+import { StopActions } from '@/features/share/StopActions';
+import { Button, LinkButton } from '@/ui/Button';
 import { CarrierBadge } from '@/features/transit/CarrierBadge';
 import { FollowButton } from '@/features/transit/FollowButton';
 import { LineFilter } from '@/features/transit/LineFilter';
@@ -73,7 +74,10 @@ export default function StopPage() {
     return () => clearTimeout(timer);
   }, [stop]);
 
-  if (!stop) return <SheetPending title={strings.stop.title} resource={detail} />;
+  if (!stop) {
+    const gone = { text: strings.share.stopGone, action: strings.share.findStop, onAction: () => router.push('/search') };
+    return <SheetPending title={strings.stop.title} resource={detail} gone={gone} />;
+  }
 
   const platforms = detail.data!.platforms;
   const trains = stop.kinds?.length === 1 && stop.kinds[0] === 'train';
@@ -95,7 +99,7 @@ export default function StopPage() {
           </View>
           <Txt token="meta">{strings.stop.accessible[wheelchair]}</Txt>
         </SheetHeader>
-        <ButtonRow>
+        <StopActions id={stopId} name={stop.name}>
           <FollowButton kind="stop" id={stopId} name={stop.name} />
           <Button
             label={strings.stop.go}
@@ -104,7 +108,7 @@ export default function StopPage() {
               router.navigate('/trip');
             }}
           />
-        </ButtonRow>
+        </StopActions>
       </PeekArea>
 
       <StopDetours stopId={stopId} />
