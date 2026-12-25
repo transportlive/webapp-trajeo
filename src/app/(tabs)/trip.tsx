@@ -7,6 +7,7 @@ import { patiently } from '@/api/retry';
 import type { Itinerary } from '@/models/itinerary';
 import { carrierNames, useCarriers, useTripFilter } from '@/features/carriers';
 import { locate } from '@/features/location';
+import { openOnMap } from '@/features/navigation';
 import { preferences } from '@/features/preferences';
 import { TripOptions } from '@/features/TripOptions';
 import { ItineraryRow, distinction } from '@/features/TripResults';
@@ -105,7 +106,7 @@ export default function TripScreen() {
 
   const open = (itinerary: Itinerary) => {
     trip.set({ selected: itinerary });
-    router.navigate('/itinerary');
+    openOnMap('/itinerary');
   };
   const itineraries = result?.itineraries;
 

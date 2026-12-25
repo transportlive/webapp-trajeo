@@ -6,6 +6,7 @@ import { session } from '@/api/session';
 import { ownsBoards, useKind, wrongPassword } from '@/features/accounts/kind';
 import { forgetAccount, renewPassword, signOutHere } from '@/features/account';
 import { push } from '@/features/push';
+import { openInTabs } from '@/features/navigation';
 import { strings } from '@/i18n';
 import { saveTextFile } from '@/lib/saveFile';
 import { useStore } from '@/lib/store';
@@ -153,7 +154,7 @@ export default function AccountScreen() {
       <View style={styles.signOut}>
         <Button label={strings.account.signOut} busy={busy === 'signOut'} onPress={() => void run('signOut', async () => {
           await signOutHere();
-          router.dismissTo('/following');
+          openInTabs('/following');
         })} />
       </View>
 
@@ -175,7 +176,7 @@ export default function AccountScreen() {
                   // The server forgot this device with the account.
                   push.set({ token: null });
                   await forgetAccount();
-                  router.dismissTo('/following');
+                  openInTabs('/following');
                 })
               }
             />

@@ -1,6 +1,7 @@
-import { router } from 'expo-router';
 import type { Route } from '@/models/route';
-import { goBack } from '@/features/navigation';
+import { mapChoice } from '@/features/map/choice';
+import { focusMap } from '@/features/mapScene';
+import { goBack, openInTabs } from '@/features/navigation';
 import { places, rememberPlace } from '@/features/places';
 import { setTripPlace } from '@/features/trip';
 import type { TripPlace } from '@/features/trip';
@@ -33,7 +34,7 @@ export const picked = createStore({
 export function applyPlace(pick: Pick, place: TripPlace, fromSearch: boolean) {
   if (pick === 'home' || pick === 'work') {
     places.set({ [pick]: place });
-    router.dismissTo('/places');
+    goBack('/places');
     return;
   }
   if (pick === 'area') {
@@ -44,17 +45,16 @@ export function applyPlace(pick: Pick, place: TripPlace, fromSearch: boolean) {
   if (fromSearch) rememberPlace(place);
   if (pick === 'zone') {
     startZone(place, zoneDraft.get().radiusMeters, zoneDraft.get().savedId);
-    router.dismissTo('/zone');
+    openInTabs('/zone');
     return;
   }
   setTripPlace(pick as 'from' | 'to', place);
-  router.dismissTo('/trip');
+  openInTabs('/trip');
 }
 
-/** A point to show in the sheet of the map, asked for from another page. */
-export const wantedPoint = createStore({ point: null as (LatLon & { name?: string }) | null });
-
+/** Opens the sheet of a point from another page. One that has a name is also brought to the middle of the map. */
 export function showPoint(point: LatLon & { name?: string }) {
-  wantedPoint.set({ point });
-  router.dismissTo('/');
+  mapChoice.set({ choice: { kind: 'point', point } });
+  if (point.name) focusMap({ lat: point.lat, lon: point.lon, zoom: 16 });
+  openInTabs('/choice');
 }

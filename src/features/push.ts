@@ -1,10 +1,10 @@
 import * as Notifications from 'expo-notifications';
-import { router } from 'expo-router';
 import { Platform } from 'react-native';
 import { api } from '@/api';
 import { isFull, isTemporary } from '@/api/client';
 import { keepTrying } from '@/api/keepTrying';
 import { session } from '@/api/session';
+import { openLine, openStop } from '@/features/navigation';
 import { strings } from '@/i18n';
 import { createPersistedStore } from '@/lib/store';
 
@@ -125,8 +125,8 @@ export function keepPushToken(): () => void {
 export function listenToNotifications(): () => void {
   const open = (response: Notifications.NotificationResponse | null) => {
     const data = response?.notification.request.content.data as { routeId?: unknown; stopId?: unknown } | undefined;
-    if (typeof data?.routeId === 'string') router.navigate({ pathname: '/line/[routeId]', params: { routeId: data.routeId } });
-    else if (typeof data?.stopId === 'string') router.navigate({ pathname: '/stop/[stopId]', params: { stopId: data.stopId } });
+    if (typeof data?.routeId === 'string') openLine(data.routeId);
+    else if (typeof data?.stopId === 'string') openStop(data.stopId);
   };
   open(Notifications.getLastNotificationResponse());
   const subscription = Notifications.addNotificationResponseReceivedListener(open);

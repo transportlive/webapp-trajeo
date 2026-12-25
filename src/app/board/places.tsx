@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import type { Zone } from '@/models/zone';
 import { MAX_COMMUTES, useCommutes, useZones } from '@/features/board';
 import { describeDays } from '@/features/follows';
+import { openInTabs } from '@/features/navigation';
 import { startZone } from '@/features/zone';
 import { strings } from '@/i18n';
 import { formatRadius } from '@/lib/time';
@@ -31,7 +32,7 @@ export default function BoardPlacesScreen() {
   }
   const openZone = (zone: Zone) => {
     startZone(zone.center, zone.radiusMeters, zone.id);
-    router.dismissTo('/zone');
+    openInTabs('/zone');
   };
   const remove = async (zone: Zone) => {
     setError(null);
@@ -72,7 +73,7 @@ export default function BoardPlacesScreen() {
         title={strings.board.addZone}
         onPress={() => {
           startZone(null);
-          router.dismissTo('/zone');
+          openInTabs('/zone');
         }}
       />
       <Divider />

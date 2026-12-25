@@ -12,7 +12,7 @@ import type { Stop } from '@/models/stop';
 import { follows, followedRouteIds } from '@/features/follows';
 import { locate } from '@/features/location';
 import { StopRow } from '@/features/stops/StopRow';
-import { goBack, openLine, openStop } from '@/features/navigation';
+import { goBack, openInTabs, openLine, openStop } from '@/features/navigation';
 import { network, searchRoutes } from '@/features/network';
 import { preferences, rememberSearch } from '@/features/preferences';
 import type { RecentSearch } from '@/features/preferences';
@@ -38,7 +38,7 @@ const DEBOUNCE_MS = 200;
 function showCenter() {
   const { lastView } = preferences.get();
   if (lastView) showPoint(lastView.center);
-  else router.dismissTo('/');
+  else openInTabs('/');
 }
 
 type Item =

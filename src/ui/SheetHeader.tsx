@@ -1,13 +1,14 @@
 import { X } from '@/ui/icons';
-import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { strings } from '@/i18n';
 import { space } from '@/theme/tokens';
 import { IconButton } from './Button';
+import { useSheet } from './Sheet';
 import { Txt } from './Txt';
 
 /** Head of a sheet page: sign or nothing, title, lines of detail, close. */
-export function SheetHeader({ lead, title, onClose, children }: { lead?: React.ReactNode; title: string; onClose?: () => void; children?: React.ReactNode }) {
+export function SheetHeader({ lead, title, children }: { lead?: React.ReactNode; title: string; children?: React.ReactNode }) {
+  const { close } = useSheet();
   return (
     <View style={styles.header}>
       {lead}
@@ -17,7 +18,7 @@ export function SheetHeader({ lead, title, onClose, children }: { lead?: React.R
         </Txt>
         {children}
       </View>
-      <IconButton label={strings.common.close} icon={X} onPress={onClose ?? (() => (router.canGoBack() ? router.back() : router.replace('/')))} />
+      <IconButton label={strings.common.close} icon={X} onPress={close} />
     </View>
   );
 }

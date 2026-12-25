@@ -71,6 +71,8 @@ export default function TabsLayout() {
   const { wide } = useLayout();
   return (
     <Tabs
+      // Each change of tab is a step back: the browser counts them to know where it goes back to.
+      backBehavior="fullHistory"
       screenOptions={{ headerShown: false, tabBarPosition: wide ? 'left' : 'bottom' }}
       screenLayout={({ children }) => <TabScreen>{children}</TabScreen>}
       tabBar={(props) => <TabBar {...props} />}

@@ -7,6 +7,7 @@ import { detourSummary } from '@/features/detours/texts';
 import { carriers } from '@/features/carriers';
 import { collection, stopFeature } from '@/features/mapScene';
 import { network } from '@/features/network';
+import { wantedPage } from '@/features/navigation';
 import { strings } from '@/i18n';
 import { buildLayers } from '@/map/layers';
 import type { Carrier } from '@/models/carrier';
@@ -14,7 +15,7 @@ import type { Detour } from '@/models/detour';
 import type { Route } from '@/models/route';
 import { palettes } from '@/theme/tokens';
 
-jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+jest.mock('expo-router', () => ({ router: { push: jest.fn(), canDismiss: () => false } }));
 
 const SINCE = Date.parse('2026-12-23T13:10:00Z') / 1000;
 const NOW = SINCE + 3600;
@@ -78,7 +79,9 @@ describe('detours in words', () => {
   it('opens its page, and speaks its lines in the order of the numbers', async () => {
     await render(<DetourRow detour={detour} />);
     await fireEvent.press(screen.getByRole('button', { name: /Déviation observée.*les lignes 4 et 10/ }));
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/detour/[id]', params: { id: 'd1' } });
+    // Through the tabs: from the list, a plain push would stack a second map.
+    expect(wantedPage.get().href).toEqual({ pathname: '/detour/[id]', params: { id: 'd1' } });
+    expect(router.push).not.toHaveBeenCalled();
   });
   it('names who announces one that nobody observed', async () => {
     const notice = { alertId: 'a', carrierId: 'city', header: 'Omleiding', description: '', url: null, samePlace: false };

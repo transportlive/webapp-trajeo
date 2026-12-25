@@ -3,9 +3,10 @@ import { useEffect, useState } from 'react';
 import type { WidgetType } from '@/models/widget';
 import { MAX_WIDGETS, newWidget, useBoard, useCommutes, useZones } from '@/features/board';
 import { follows } from '@/features/follows';
-import { goBack } from '@/features/navigation';
+import { goBack, openInTabs } from '@/features/navigation';
 import { network } from '@/features/network';
 import { picked } from '@/features/picker';
+import { startZone } from '@/features/zone';
 import { strings } from '@/i18n';
 import { useStore } from '@/lib/store';
 import { formatRadius } from '@/lib/time';
@@ -28,6 +29,12 @@ const NEEDS: Record<WidgetType, Need> = {
   disruptions: null,
   contributions: null,
 };
+
+/** Without this, the page would still hold the last zone opened, and saving would overwrite it. */
+function openNewZone() {
+  startZone(null);
+  openInTabs('/zone');
+}
 
 /** Two steps: the kind of block, then what it is about. */
 export default function AddWidgetScreen() {
@@ -117,7 +124,7 @@ export default function AddWidgetScreen() {
               <ListRow title={zone.name} detail={strings.zone.spoken(formatRadius(zone.radiusMeters))} onPress={() => void add(type, { zoneId: zone.id })} />
             </Divided>
           ))}
-          <ListRow title={strings.board.addZone} onPress={() => router.dismissTo('/zone')} />
+          <ListRow title={strings.board.addZone} onPress={openNewZone} />
         </>
       ) : null}
       {need === 'commute' ? (

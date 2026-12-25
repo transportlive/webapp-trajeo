@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { useCarrier } from '@/features/carriers';
+import { openOnMap } from '@/features/navigation';
 import { LineSign } from '@/features/transit/LineSign';
 import { strings } from '@/i18n';
 import { useServiceNow } from '@/lib/clock';
@@ -16,7 +17,7 @@ import { TITLES, detourRouteIds, detourSummary, routesOf, useLines } from './tex
 
 const MAX_SIGNS = 5;
 
-export const openDetour = (id: string) => router.push({ pathname: '/detour/[id]', params: { id } });
+export const openDetour = (id: string) => openOnMap({ pathname: '/detour/[id]', params: { id } });
 
 export function LineSigns({ routes }: { routes: Route[] }) {
   return (

@@ -19,9 +19,11 @@ import { loadCarriers } from '@/features/carriers';
 import { loadConfig } from '@/features/config';
 import { syncFollows } from '@/features/follows';
 import { goBack } from '@/features/navigation';
+import { WantedPage } from '@/features/WantedPage';
 import { loadRoutes } from '@/features/network';
 import { finishLeaving, keepPushToken, listenToNotifications } from '@/features/push';
 import { strings } from '@/i18n';
+import { keepInsideApp } from '@/lib/browserHistory';
 import { useStore } from '@/lib/store';
 import { mapCode } from '@/map/library';
 import { fonts, palettes, size } from '@/theme/tokens';
@@ -31,6 +33,8 @@ import { Pressy } from '@/ui/Pressy';
 import { ChevronLeft } from '@/ui/icons';
 import { Screen } from '@/ui/Screen';
 import { Notice } from '@/ui/States';
+
+keepInsideApp();
 
 const FONTS = {
   SofiaSans_400Regular,
@@ -168,6 +172,7 @@ export default function RootLayout() {
           <Stack.Screen name="legal/index" options={{ title: strings.legal.title }} />
           <Stack.Screen name="legal/[page]" options={{ title: strings.legal.title }} />
         </Stack>
+        <WantedPage />
       </ThemeProvider>
     </GestureHandlerRootView>
   );

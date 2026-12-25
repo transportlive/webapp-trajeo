@@ -17,7 +17,7 @@ import { countedText, shareMarks } from '@/lib/stats';
 import { errorText } from '@/ui/States';
 
 // Its gestures need native code; what is inside does not.
-jest.mock('@/ui/Sheet', () => ({ PeekArea: ({ children }: { children: React.ReactNode }) => children }));
+jest.mock('@/ui/Sheet', () => ({ PeekArea: ({ children }: { children: React.ReactNode }) => children, useSheet: () => ({ close: () => {} }) }));
 
 const at = (iso: string) => Date.parse(iso) / 1000;
 const DAY = 86_400;

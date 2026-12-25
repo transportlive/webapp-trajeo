@@ -3,6 +3,7 @@
  * One build and one mock API for all the files, so they are imported and not run apart.
  */
 import './live.mjs';
+import './navigation.mjs';
 import './account.mjs';
 import './places.mjs';
 import './past.mjs';
