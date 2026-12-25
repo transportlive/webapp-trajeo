@@ -5,6 +5,7 @@ import type { User } from '@/models/user';
 import { request, requestAs } from './client';
 import type { Signal } from './client';
 
+const DEVICES = '/v1/me/devices';
 const OWN_REQUEST = '/v1/me/administration-request';
 
 export const accountsApi = {
@@ -20,5 +21,8 @@ export const accountsApi = {
   exportMe: async () => (await requestAs('/v1/me/export', (response) => response.text(), { auth: true, timeoutMs: 30_000 })).body ?? '',
   progress: (signal?: Signal) => request<Progress>('/v1/me/progress', { auth: true, signal }),
   addDevice: (pushToken: string, platform: string) =>
-    request<void>('/v1/me/devices', { method: 'POST', body: { pushToken, platform }, auth: true }),
+    request<void>(DEVICES, { method: 'POST', body: { pushToken, platform }, auth: true }),
+  removeDevice: (pushToken: string) => request<void>(DEVICES, { method: 'DELETE', body: { pushToken }, auth: true }),
+  addBrowser: (subscription: PushSubscriptionJSON) => request<void>(DEVICES, { method: 'POST', body: { platform: 'web', subscription }, auth: true }),
+  removeBrowser: (subscription: PushSubscriptionJSON) => request<void>(DEVICES, { method: 'DELETE', body: { platform: 'web', subscription }, auth: true }),
 };

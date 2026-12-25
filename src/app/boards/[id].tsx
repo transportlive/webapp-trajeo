@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { api } from '@/api';
@@ -7,6 +7,7 @@ import { ownsBoards, useKind } from '@/features/accounts/kind';
 import { BoardForm } from '@/features/displays/BoardForm';
 import { BoardPreview } from '@/features/displays/BoardPreview';
 import { LinkPart } from '@/features/displays/LinkPart';
+import { TelevisionsPart } from '@/features/displays/TelevisionsPart';
 import { contentOf, draftOf, emptyDraft } from '@/features/displays/draft';
 import type { Draft } from '@/features/displays/draft';
 import { goBack } from '@/features/navigation';
@@ -85,6 +86,7 @@ function Editor({ start, board }: { start: Draft; board: Board | null }) {
       <Button label={board ? strings.common.save : texts.create} kind="primary" busy={busy} disabled={!content || !draft.name.trim()} onPress={() => void save()} />
       {board ? (
         <>
+          <TelevisionsPart board={board} onChanged={(next) => writeResource(keyOf(next.id), next)} />
           <LinkPart board={board} onChanged={(next) => writeResource(keyOf(next.id), next)} />
           <DeletePart board={board} />
         </>
@@ -96,7 +98,9 @@ function Editor({ start, board }: { start: Draft; board: Board | null }) {
 const mayHave = (kind: AccountKind | null, type: Draft['type']) => kind === 'administration' || (type === 'departures' && ownsBoards(kind));
 
 function Existing({ id, kind }: { id: string; kind: AccountKind | null }) {
-  const resource = useResourceFor(id, keyOf, api.board, { staleMs: 0 });
+  const focused = useIsFocused();
+  // Asked again to see which televisions are on, one that was just connected first of all.
+  const resource = useResourceFor(id, keyOf, api.board, { staleMs: 0, pollMs: 15_000, enabled: focused });
   const board = resource.data;
   if (!board) return <Pending resource={resource} />;
   // Kept, but not shown any more: only the way out is left.

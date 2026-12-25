@@ -3,6 +3,7 @@ export type AccountKind = 'user' | 'merchant' | 'administration' | 'admin';
 
 export interface User {
   id: string;
+  /** Empty when its owner took it back from this account. */
   email: string;
   displayName: string;
   role: 'user' | 'moderator';
@@ -11,6 +12,8 @@ export interface User {
   createdAt: number;
   termsVersion: string;
   gamification: boolean;
+  /** Left out by an older server. */
+  emailVerified?: boolean;
   /** Of its e-mails and notifications. Left out by an older server. */
   language?: 'fr' | 'nl' | 'en';
 }

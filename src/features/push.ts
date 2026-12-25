@@ -4,9 +4,10 @@ import { api } from '@/api';
 import { isFull, isTemporary } from '@/api/client';
 import { keepTrying } from '@/api/keepTrying';
 import { session } from '@/api/session';
-import { openLine, openStop } from '@/features/navigation';
+import { openNotification } from '@/features/openNotification';
 import { strings } from '@/i18n';
-import { createPersistedStore } from '@/lib/store';
+import { createPersistedStore, useStore } from '@/lib/store';
+import type { PushStatus } from './pushStatus';
 
 export type PushResult = 'granted' | 'denied' | 'full' | 'failed' | 'unsupported';
 
@@ -19,7 +20,9 @@ interface PushState {
   leaving: boolean;
 }
 export const push = createPersistedStore<PushState>('trajeo.push', { token: null, account: null, leaving: false });
-export const pushSupported = true;
+
+/** A refusal is known once the system was asked. */
+export const usePushStatus = (): PushStatus => useStore(push, (state) => (state.token ? 'on' : 'off'));
 
 Notifications.setNotificationHandler({
   handleNotification: async () => {
@@ -52,6 +55,21 @@ export async function enablePush(): Promise<PushResult> {
     return 'granted';
   } catch (error) {
     return isFull(error) ? 'full' : 'failed';
+  }
+}
+
+/** The server knows this phone no more: the account is gone. */
+export const forgetPush = () => push.set({ token: null });
+
+/** False when this phone may still receive something. */
+export async function disablePush(): Promise<boolean> {
+  try {
+    const { token } = push.get();
+    if (token) await api.removeDevice(token);
+    push.set({ token: null, account: null });
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -124,9 +142,7 @@ export function keepPushToken(): () => void {
 /** Opens the line or the stop named by a tapped notification. */
 export function listenToNotifications(): () => void {
   const open = (response: Notifications.NotificationResponse | null) => {
-    const data = response?.notification.request.content.data as { routeId?: unknown; stopId?: unknown } | undefined;
-    if (typeof data?.routeId === 'string') openLine(data.routeId);
-    else if (typeof data?.stopId === 'string') openStop(data.stopId);
+    if (response) openNotification(response.notification.request.content.data);
   };
   open(Notifications.getLastNotificationResponse());
   const subscription = Notifications.addNotificationResponseReceivedListener(open);

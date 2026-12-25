@@ -62,7 +62,9 @@ export const legalPages: LegalPage[] = [
         paragraphs: [
           'We keep your email, your password in hashed form, your nickname, the version of the terms you accepted, what you follow, your points and your photos. Legal basis: the contract between us.',
           'If you create them, we also keep your areas, your regular journeys and the layout of your dashboard. They may reveal where you live or work: only you can see them, you can delete them one by one, and they go when the account goes.',
+          'If you ask for an alert for a journey, the server compares its next departure with what the operator announces. It keeps your settings, and each alert for 48 hours: the departure, your two stops and the journey suggested instead. Legal basis: the service you ask for. It does not tell us whether you travelled.',
           'The figures of the dashboard describe the network. We never record which vehicles you take.',
+          'Your address only receives service messages: link for a forgotten password, confirmation of the address, security notices, answer to your request, decision about your account. Never advertising, no images and no tracking. A provider, Infomaniak, in Switzerland, delivers them for us. Our server erases a message as soon as it has left, or after three days at the latest, and keeps a fingerprint of the address for one day so as not to fill your mailbox.',
           'Your date of birth is used to check the minimum age of 13, then it is erased.',
           'When you register and sign in, the app sends a random identifier. It recognises your device, so that you are not locked out when someone else tries to guess your password.',
           'Duration: for as long as you have your account. The link between a report and your account is deleted after 30 days.',
@@ -73,6 +75,7 @@ export const legalPages: LegalPage[] = [
         paragraphs: [
           'Business or public authority account: we keep your screens, with their name, their stops or place, their lines and the day they were last shown. They go when the account goes.',
           'The link of a screen opens that screen and nothing else. We only keep a fingerprint of it. A link that nobody uses for a year is deleted.',
+          'A television connected with a code keeps a secret in its browser. We keep the name you give it, a fingerprint of that secret, the date it was connected and the day it last showed something. You can disconnect it at any time; it is removed after a year without showing anything.',
           'Request for a public authority account: the organisation, position, work address, reason and answer are read by a person, then deleted after 180 days. Legal basis: your request.',
           'A screen measures nothing and films nothing. A control board shows totals and lines, never a vehicle or a driver.',
         ],
@@ -81,7 +84,7 @@ export const legalPages: LegalPage[] = [
         title: 'Management of the accounts',
         paragraphs: [
           'An administrator can see your email, your nickname, your type of account, the date it was created and the number of your screens. They cannot see passwords, tokens, what you follow, places or journeys. Lists mask your email; only the page of your account shows it in full.',
-          'They can change the type of an account, suspend it or delete it. Each action and its reason are kept in a log for a year. You will find them in the export of your data. Legal basis: our legitimate interest in protecting the service and checking this access.',
+          'They can change the type of an account, suspend it or delete it. Each action and its reason are kept in a log for a year. You will find them in the export of your data. When emails are available, you also get a message, with the reason if your address is confirmed. Legal basis: our legitimate interest in protecting the service and checking this access.',
           'If your account is suspended, write to contact@trajeo.be to find out why, receive a copy of your data or have it deleted.',
           'The usage statistics are totals per day, kept for two years, with no link to a person.',
         ],
@@ -89,8 +92,10 @@ export const legalPages: LegalPage[] = [
       {
         title: 'Notifications',
         paragraphs: [
-          'They go through the services of Apple or Google. Their text gives the line and the delay, never a place that is personal to you.',
-          'You can refuse them or turn them off at any time in the settings of your device.',
+          'They are off until you ask for them. Their text gives the line, the time and the delay, never a place that is personal to you, unless you ask for your stops to be named.',
+          'In the app, they go through the services of Apple or Google. On the website, they go through the service of your browser (Google, Mozilla, Apple or Microsoft): the text is encrypted and that service cannot read it. It knows when a message leaves and for which browser. We keep the address that this service gives to your browser.',
+          'We erase it when you sign out, when you turn off notifications, with your account, and at the latest 30 days after you last signed in.',
+          'You can also turn them off at any time in the settings of your device or browser.',
         ],
       },
       {

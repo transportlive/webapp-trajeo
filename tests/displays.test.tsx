@@ -33,7 +33,7 @@ const ROUTE = { id: 'tec:1', shortName: '4', longName: 'Namur - Jambes', color: 
 const departure = (over: Partial<Departure>): Departure =>
   ({ routeId: 'tec:1', carrierId: 'tec', tripId: 't', headsign: 'Jambes', scheduled: NOW + 300, expected: NOW + 420, cancelled: false, live: true, vehicleHandle: null, platform: null, source: 'computed', stopId: 's1', ...over }) as Departure;
 const DATA: BoardData = { type: 'departures', time: NOW, feedTime: NOW, demo: false, silentCarriers: [], missing: 0, lines: [ROUTE], stops: [{ id: 's1', name: 'Namur Gare', distanceMeters: null }], departures: [departure({}), departure({ tripId: 'u', headsign: 'Wépion', cancelled: true, expected: null, live: false })] };
-const BOARD: Board = { id: 'b1', name: 'Vitrine', content: { type: 'departures', place: { type: 'stops', stopIds: ['s1'] }, routeIds: [], kinds: [], theme: 'auto', language: 'nl' }, createdAt: NOW, updatedAt: NOW, link: null };
+const BOARD: Board = { id: 'b1', name: 'Vitrine', content: { type: 'departures', place: { type: 'stops', stopIds: ['s1'] }, routeIds: [], kinds: [], theme: 'auto', language: 'nl' }, createdAt: NOW, updatedAt: NOW, link: null, televisions: [] };
 const signIn = (kind: AccountKind) => session.set({ status: 'signedIn', user: { id: 'u', role: 'user', kind } as User });
 
 beforeEach(() => {

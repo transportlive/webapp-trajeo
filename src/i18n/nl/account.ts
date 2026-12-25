@@ -58,7 +58,6 @@ export const account: Translated<typeof fr> = {
     channel: 'Vertragingen en afgeschafte ritten',
     pushEnable: 'Pushmeldingen aanzetten',
     pushDenied: 'Pushmeldingen geweigerd. In de app blijft u alles volgen. U kunt pushmeldingen toestaan in de instellingen van het toestel.',
-    pushWeb: 'Pushmeldingen bestaan alleen in de app voor iOS en Android.',
     pushFailed: 'Het aanzetten is mislukt. Probeer het later opnieuw.',
     pushFull: 'Pushmeldingen staan al aan op 10 toestellen. Zet ze op een ervan uit om dit toestel toe te voegen.',
     limits: 'Eén pushmelding per rit en per reden, hoogstens vier per dag en per lijn. Er staat nooit een plaats in de tekst op het vergrendelde scherm.',

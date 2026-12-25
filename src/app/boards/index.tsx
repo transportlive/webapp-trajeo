@@ -3,6 +3,8 @@ import { StyleSheet, View } from 'react-native';
 import { api } from '@/api';
 import { useResource } from '@/api/resource';
 import { ownsBoards, useKind } from '@/features/accounts/kind';
+import { ConnectLink } from '@/features/displays/TelevisionsPart';
+import { spokenAddress } from '@/features/displays/page';
 import { strings } from '@/i18n';
 import { formatIsoDay } from '@/lib/time';
 import type { Board } from '@/models/board';
@@ -15,7 +17,13 @@ import { Meta, Txt } from '@/ui/Txt';
 
 const texts = strings.screens;
 
-const stateOf = ({ link }: Board) => (!link ? texts.noLink : link.on ? texts.on : texts.lastUsed(link.lastUsedDate && formatIsoDay(link.lastUsedDate)));
+/** The televisions first; the link when it is the only way in. */
+function stateOf({ link, televisions }: Board) {
+  if (!televisions.length) return linkState(link);
+  const on = televisions.filter((television) => television.on).length + (link?.on ? 1 : 0);
+  return on ? texts.on : strings.televisions.count(televisions.length);
+}
+const linkState = (link: Board['link']) => (!link ? texts.noLink : link.on ? texts.on : texts.lastUsed(link.lastUsedDate && formatIsoDay(link.lastUsedDate)));
 
 function Boards({ allowed, watch }: { allowed: boolean; watch: boolean }) {
   const focused = useIsFocused();
@@ -37,6 +45,7 @@ function Boards({ allowed, watch }: { allowed: boolean; watch: boolean }) {
           />
         </Divided>
       ))}
+      {items?.length && allowed ? <ConnectLink /> : null}
       {items && allowed ? (
         full ? (
           <Notice text={texts.full} />
@@ -61,7 +70,7 @@ export default function BoardsScreen() {
       <Txt style={styles.intro}>{texts.intro}</Txt>
       {allowed ? null : <Notice text={texts.forOwners} />}
       {kind ? <Boards allowed={allowed} watch={kind === 'administration'} /> : <Button label={strings.profile.signIn} kind="primary" onPress={() => router.push('/account/sign-in')} />}
-      {allowed ? <Meta style={styles.intro}>{texts.howTo}</Meta> : kind ? <LinkButton label={strings.kinds.title} onPress={() => router.push('/account/kind')} /> : null}
+      {allowed ? <Meta style={styles.intro}>{strings.televisions.how(spokenAddress('/tv'))}</Meta> : kind ? <LinkButton label={strings.kinds.title} onPress={() => router.push('/account/kind')} /> : null}
     </Screen>
   );
 }

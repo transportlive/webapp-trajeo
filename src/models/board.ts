@@ -1,5 +1,6 @@
 import type { Departure } from './departure';
 import type { Route } from './route';
+import type { Television } from './television';
 import type { VehicleKind } from './vehicle';
 
 export type BoardTheme = 'auto' | 'light' | 'dark';
@@ -53,6 +54,8 @@ export interface Board {
     /** A screen shows it now. */
     on: boolean;
   } | null;
+  /** Connected with a code, each on its own. */
+  televisions: Television[];
 }
 
 export interface BoardList {

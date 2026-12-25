@@ -15,9 +15,12 @@ import { DAY, HOUR, MIN_SAMPLE, coverageOf, dayCounts, delaysOf, entryOffset, ho
 export interface Boards {
   zones: Map<string, Zone>;
   commutes: Map<string, Commute>;
+  /** Of the commutes whose switch is on. */
+  rules: Map<string, any>;
+  deletedAlerts: Set<string>;
   widgets: Widget[] | null;
 }
-export const emptyBoards = (): Boards => ({ zones: new Map(), commutes: new Map(), widgets: null });
+export const emptyBoards = (): Boards => ({ zones: new Map(), commutes: new Map(), rules: new Map(), deletedAlerts: new Set(), widgets: null });
 
 const MAX = { zones: 10, commutes: 5, widgets: 12 };
 
@@ -37,6 +40,7 @@ export function saveItem(boards: Boards, resource: 'zones' | 'commutes', itemId:
 
 export function removeItem(boards: Boards, resource: 'zones' | 'commutes', itemId: string) {
   if (!boards[resource].delete(itemId)) throw new Failure(404, 'not_found');
+  boards.rules.delete(itemId);
 }
 
 /** Built from the favourites the first time, like the real server. */
@@ -187,6 +191,7 @@ export async function boardRoutes(call: Call): Promise<Answer | undefined> {
   const { method } = request;
   const [, resource, section, item, more] = call.path;
   if (resource !== 'me') return undefined;
+  if (more === 'alert') return undefined;
   if (section === 'zones' || section === 'commutes') {
     const { boards } = requireAccount(request);
     if (method === 'GET') return { json: { items: [...boards[section].values()] } };

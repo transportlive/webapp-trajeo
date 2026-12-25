@@ -16,5 +16,8 @@ import './detours.mjs';
 import './contributions.mjs';
 import './panel.mjs';
 import './displays.mjs';
+import './televisions.mjs';
 import './admin.mjs';
 import './languages.mjs';
+import './mail.mjs';
+import './commuteAlerts.mjs';

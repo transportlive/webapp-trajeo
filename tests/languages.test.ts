@@ -57,6 +57,7 @@ describe.each([['nl', nl], ['en', en]] as [string, Texts][])('texts in %s', (cod
     const built = leaves(texts.strings).filter((entry): entry is [string, (...args: unknown[]) => unknown] => typeof entry[1] === 'function');
     expect(built.length).toBeGreaterThan(200);
     const samples: Record<string, unknown[]> = {
+      'television.spoken': ['2C3F4H5J'],
       'traffic.section': [{ state: 'slow', ratio: 2, reference: 'usual', trips: 4, minutes: 15 }],
       'developers.limits': [{ unitsPerMinute: 60, unitsPerDay: 5000, tokensPerAccount: 5 }],
       'statistics.chart': ['A', 'B'],

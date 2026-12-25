@@ -13,12 +13,14 @@ export interface DisplayState {
   failed: boolean;
 }
 
+const NOTHING: DisplayState = { board: null, ended: false, failed: false };
+
 /**
  * Asks again and again, for as long as the page is open. One question at a time, one answer kept: nothing
  * grows with the days. The last answer stays when the network is lost.
  */
 export function useDisplay(secret: string | null): DisplayState {
-  const [state, setState] = useState<DisplayState>({ board: null, ended: false, failed: false });
+  const [{ of, ...state }, setState] = useState<DisplayState & { of: string | null }>({ ...NOTHING, of: secret });
   useEffect(() => {
     if (!secret) return;
     const controller = new AbortController();
@@ -31,12 +33,12 @@ export function useDisplay(secret: string | null): DisplayState {
         const board = await api.display(secret, controller.signal);
         failures = 0;
         wait = nextQuestion(0, null);
-        if (!controller.signal.aborted) setState({ board, ended: false, failed: false });
+        if (!controller.signal.aborted) setState({ of: secret, board, ended: false, failed: false });
       } catch (error) {
         const refused = error instanceof ApiError && error.status === 401;
         failures++;
         wait = refused ? ENDED_SECONDS : nextQuestion(failures, error instanceof ApiError ? error.retryAfter : null);
-        if (!controller.signal.aborted) setState(({ board }) => ({ board: refused ? null : board, ended: refused, failed: !refused }));
+        if (!controller.signal.aborted) setState(({ of: before, board }) => ({ of: secret, board: refused || before !== secret ? null : board, ended: refused, failed: !refused }));
       }
       if (!controller.signal.aborted) timer = setTimeout(() => void ask(), wait * 1000);
     };
@@ -55,5 +57,6 @@ export function useDisplay(secret: string | null): DisplayState {
       if (web) window.removeEventListener('online', now);
     };
   }, [secret]);
-  return state;
+  // What was said about another secret is not about this one.
+  return of === secret ? state : NOTHING;
 }

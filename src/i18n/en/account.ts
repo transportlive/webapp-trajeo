@@ -56,7 +56,6 @@ export const account: Translated<typeof fr> = {
     channel: 'Delays and cancellations',
     pushEnable: 'Turn on notifications',
     pushDenied: 'Notifications refused. You still follow the line in the app. You can allow notifications in the settings of your device.',
-    pushWeb: 'Notifications only exist in the iOS and Android app.',
     pushFailed: 'Notifications could not be turned on. Try again later.',
     pushFull: 'Notifications are already on for 10 devices. Turn them off on one of them to add this one.',
     limits: 'One notification per trip and per reason, at most four per day and per line. Never a place in the text on the lock screen.',

@@ -62,7 +62,9 @@ export const legalPages: LegalPage[] = [
         paragraphs: [
           'We bewaren uw e-mailadres, uw wachtwoord in gehashte vorm, uw schuilnaam, de versie van de aanvaarde voorwaarden, wat u volgt, uw punten en uw foto’s. Rechtsgrond: de overeenkomst tussen u en ons.',
           'Als u ze aanmaakt, bewaren we ook uw zones, uw vaste reizen en de samenstelling van uw overzicht. Die kunnen tonen waar u woont of werkt: alleen u ziet ze, u kunt ze één voor één verwijderen, en ze verdwijnen samen met het account.',
+          'Vraagt u een melding voor een reis, dan vergelijkt de server het volgende vertrek met wat de vervoerder aankondigt. Hij bewaart uw instellingen, en elke melding 48 uur lang: het vertrek, uw twee haltes en de reis die in de plaats wordt voorgesteld. Rechtsgrond: de dienst die u vraagt. Daaruit kunnen we niet afleiden of u hebt gereisd.',
           'De cijfers van het overzicht beschrijven het net. We noteren nooit welke voertuigen u neemt.',
+          'Op uw adres krijgt u alleen berichten van de dienst: link voor een vergeten wachtwoord, bevestiging van het adres, beveiligingsberichten, antwoord op uw aanvraag, beslissing over uw account. Nooit reclame, geen afbeeldingen en geen tracking. Een dienstverlener, Infomaniak, in Zwitserland, bezorgt ze voor ons. Onze server wist een bericht zodra het is vertrokken, of uiterlijk na drie dagen, en bewaart één dag een vingerafdruk van het adres om uw mailbox niet te overladen.',
           'Uw geboortedatum dient om de minimumleeftijd van 13 jaar na te gaan en wordt daarna gewist.',
           'Bij de registratie en het aanmelden stuurt de app een willekeurig kenmerk. Daaraan herkennen we uw toestel, zodat u niet wordt geblokkeerd als iemand anders uw wachtwoord probeert te raden.',
           'Duur: zolang uw account bestaat. Het verband tussen een melding en uw account wordt na 30 dagen verwijderd.',
@@ -73,6 +75,7 @@ export const legalPages: LegalPage[] = [
         paragraphs: [
           'Account voor handelaars of overheidsaccount: we bewaren uw schermen, met hun naam, hun haltes of plaats, hun lijnen en de dag waarop ze het laatst werden getoond. Ze verdwijnen samen met het account.',
           'De link van een scherm opent dat scherm en niets anders. We bewaren er alleen een vingerafdruk van. Een link die een jaar lang niet wordt gebruikt, wordt verwijderd.',
+          'Een televisie die met een code is gekoppeld, bewaart een geheim in haar browser. We bewaren de naam die u haar geeft, een vingerafdruk van dat geheim, de datum waarop ze is gekoppeld en de dag waarop ze het laatst iets toonde. U kunt ze op elk moment ontkoppelen; ze wordt verwijderd als ze een jaar lang niets toont.',
           'Aanvraag voor een overheidsaccount: organisatie, functie, professioneel adres, reden en antwoord worden door een persoon gelezen en na 180 dagen verwijderd. Rechtsgrond: uw aanvraag.',
           'Een scherm meet niets en filmt niets. Een controlebord toont totalen en lijnen, nooit een voertuig of een bestuurder.',
         ],
@@ -81,7 +84,7 @@ export const legalPages: LegalPage[] = [
         title: 'Beheer van de accounts',
         paragraphs: [
           'Een beheerder ziet uw e-mailadres, uw schuilnaam, uw soort account, de datum waarop het is gemaakt en het aantal schermen. Hij ziet geen wachtwoord, geen token, niet wat u volgt, geen plaats en geen reis. In de lijsten is uw e-mailadres verborgen; alleen de pagina van uw account toont het volledig.',
-          'Hij kan de soort van een account wijzigen, het schorsen of het verwijderen. Elke handeling en haar reden worden een jaar lang in een logboek bewaard. U vindt ze in de export van uw gegevens. Rechtsgrond: ons gerechtvaardigd belang om de dienst te beschermen en deze toegang te controleren.',
+          'Hij kan de soort van een account wijzigen, het schorsen of het verwijderen. Elke handeling en haar reden worden een jaar lang in een logboek bewaard. U vindt ze in de export van uw gegevens. Als het versturen van e-mails open is, krijgt u ook een bericht, met de reden als uw adres is bevestigd. Rechtsgrond: ons gerechtvaardigd belang om de dienst te beschermen en deze toegang te controleren.',
           'Is uw account geschorst, schrijf dan naar contact@trajeo.be om de reden te kennen, een kopie van uw gegevens te krijgen of ze te laten verwijderen.',
           'De gebruiksstatistieken zijn totalen per dag, twee jaar bewaard, zonder verband met een persoon.',
         ],
@@ -89,8 +92,10 @@ export const legalPages: LegalPage[] = [
       {
         title: 'Pushmeldingen',
         paragraphs: [
-          'Ze gaan via de diensten van Apple of Google. De tekst noemt de lijn en de vertraging, nooit een plaats die met u te maken heeft.',
-          'U kunt ze op elk moment weigeren of uitzetten in de instellingen van het toestel.',
+          'Ze staan uit zolang u er niet om vraagt. De tekst noemt de lijn, het uur en de vertraging, nooit een plaats die met u te maken heeft, behalve als u vraagt om uw haltes te noemen.',
+          'In de app gaan ze via de diensten van Apple of Google. Op de site gaan ze via de dienst van uw browser (Google, Mozilla, Apple of Microsoft): de tekst is versleuteld en die dienst kan hem niet lezen. Hij weet wel wanneer een bericht vertrekt en naar welke browser. We bewaren het adres dat die dienst aan uw browser geeft.',
+          'We wissen het als u zich afmeldt, als u de pushmeldingen uitzet, samen met uw account, en uiterlijk 30 dagen nadat u zich het laatst hebt aangemeld.',
+          'U kunt ze ook op elk moment uitzetten in de instellingen van het toestel of de browser.',
         ],
       },
       {

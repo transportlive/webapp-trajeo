@@ -1,7 +1,7 @@
 import { changePassword, forgetSession, signOut } from '@/api/session';
 import { leavePush, push, registerAgain } from '@/features/push';
 import { markAllForSync, releaseFollows } from '@/features/follows';
-import { goBack } from '@/features/navigation';
+import { goBack, openInTabs } from '@/features/navigation';
 import { preferences } from '@/features/preferences';
 
 /** After a sign-in: the follows of this device are offered to the account. */
@@ -10,6 +10,14 @@ export function afterSignIn() {
   preferences.set({ seenLevel: null });
   void registerAgain();
   goBack('/profile');
+}
+
+/** The page was opened by a link: there is no page to go back to. */
+export function afterReset() {
+  markAllForSync();
+  preferences.set({ seenLevel: null });
+  void registerAgain();
+  openInTabs('/profile');
 }
 
 /** Never waits for the network: what the server must know is sent when it answers. */

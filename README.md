@@ -21,7 +21,7 @@ npm run mock       # http://localhost:8090
 npm run web:mock   # le web, branché sur cette API
 ```
 
-Cette API vit dans `tools/`. Elle n'est jamais incluse dans l'app et ne sert jamais de secours. Elle répond aussi au contrat 1.1 (adresses, zones, tableau) ; `MOCK_V11=0` imite un serveur qui ne le connaît pas, `MOCK_FILM=general` ou `MOCK_FILM=none` un serveur qui ne montre pas le passé des bus dans une zone, ou pas du tout. `MOCK_SILENT=sncb` rend un transporteur muet, `MOCK_EXTRA=1` en ajoute un cinquième, `MOCK_HEADWAY=75` met près de 5 000 véhicules sur la carte.
+Cette API vit dans `tools/`. Elle n'est jamais incluse dans l'app et ne sert jamais de secours. Elle répond aussi au contrat 1.1 (adresses, zones, tableau) ; `MOCK_V11=0` imite un serveur qui ne le connaît pas, `MOCK_FILM=general` ou `MOCK_FILM=none` un serveur qui ne montre pas le passé des bus dans une zone, ou pas du tout. `MOCK_MAIL=none` imite un serveur qui n'envoie pas d'e-mails ; sinon `GET /mock/mails` montre les liens, et rien ne part. `MOCK_SILENT=sncb` rend un transporteur muet, `MOCK_EXTRA=1` en ajoute un cinquième, `MOCK_HEADWAY=75` met près de 5 000 véhicules sur la carte.
 
 ## Configuration
 
@@ -54,6 +54,7 @@ npm run android
 - [ ] Versions des conditions et de la licence photo : `src/config.ts` doit porter les mêmes que le serveur, sinon l'inscription est refusée.
 - [ ] Droits sur la mascotte (`assets/brand/mascot-source.webp`), qui sert aussi de logo.
 - [ ] Notifications : identifiants APNs et Firebase, côté serveur et dans le build.
+- [ ] Notifications du site : une clé côté serveur (`WEB_PUSH_PRIVATE_KEY`, voir son README) et rien ici. `public/sw.js` ne fait que les afficher : pas de cache. Sur iPhone, il faut d'abord ajouter le site à l'écran d'accueil.
 - [ ] Photos : elles restent masquées tant que le serveur ne les active pas. Il faut un modérateur ; ses écrans ne sont pas dans cette app.
 
 ## Publier le web
@@ -119,6 +120,8 @@ Reprenez aussi les limites de débit et de taille du proxy de `backend-bus/deplo
 `deploy/nginx.conf` et `deploy/docker-compose.production.yml` du dépôt backend montrent les trois conteneurs : `/api/v1/` va au serveur, le reste à ce conteneur.
 
 Un nouvel écran de l'app dont l'adresse commence par un mot nouveau s'ajoute à la liste de `deploy/image/nginx.conf`. `tests/siteRoutes.test.ts` le vérifie. Toute autre adresse répond 404.
+
+Les télévisions ouvrent `/tv`, qui affiche un code à taper dans « Connecter une télévision ». Le code JavaScript exporté utilise une syntaxe que seuls les navigateurs à partir de Chromium 85 lisent : une télévision plus ancienne reste sur une page vide et demande un boîtier ou un ordinateur. Aucune vraie télévision n'a été essayée.
 
 Tout éditeur qui ouvre un site au public doit donner son identité, par exemple dans un fichier passé avec `--env-file` :
 

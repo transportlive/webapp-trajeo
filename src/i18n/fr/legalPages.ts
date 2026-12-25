@@ -72,7 +72,9 @@ export const legalPages: LegalPage[] = [
         paragraphs: [
           "Nous conservons votre e-mail, votre mot de passe sous forme hachée, votre pseudonyme, la version des conditions acceptée, vos suivis, vos points et vos photos. Base légale : le contrat qui nous lie.",
           'Si vous les créez, nous conservons aussi vos zones, vos trajets habituels et la composition de votre tableau. Ils peuvent révéler où vous vivez ou travaillez : vous seul les voyez, vous pouvez les supprimer un par un, et ils partent avec le compte.',
+          'Si vous demandez une alerte pour un trajet, le serveur compare son prochain départ à ce que le transporteur annonce. Il garde vos réglages, et chaque alerte pendant 48 heures : le départ, vos deux arrêts et le trajet proposé à la place. Base légale : le service que vous demandez. Cela ne nous dit pas si vous avez voyagé.',
           'Les chiffres du tableau décrivent le réseau. Nous ne notons jamais les véhicules que vous prenez.',
+          'Votre adresse reçoit seulement des messages de service : lien pour un mot de passe oublié, confirmation de l’adresse, avis de sécurité, réponse à votre demande, décision sur votre compte. Jamais de publicité, ni image, ni suivi. Un prestataire, Infomaniak, en Suisse, les achemine pour nous. Notre serveur efface un message dès qu’il est parti, ou au plus tard après trois jours, et garde un jour une empreinte de l’adresse pour ne pas remplir votre boîte.',
           "Votre date de naissance vérifie l’âge minimum de 13 ans, puis elle est effacée.",
           'À l’inscription et à la connexion, l’app envoie un identifiant aléatoire. Il reconnaît votre appareil, pour ne pas vous bloquer quand quelqu’un d’autre essaie de deviner votre mot de passe.',
           "Durée : la vie de votre compte. Le lien entre un signalement et votre compte est supprimé après 30 jours.",
@@ -83,6 +85,7 @@ export const legalPages: LegalPage[] = [
         paragraphs: [
           'Compte commerçant ou administration : nous conservons vos écrans, avec leur nom, leurs arrêts ou leur lieu, leurs lignes et le jour de leur dernier affichage. Ils partent avec le compte.',
           'Le lien d’un écran ouvre cet écran et rien d’autre. Nous n’en gardons qu’une empreinte. Un lien que personne n’affiche pendant un an est supprimé.',
+          'Une télévision connectée avec un code garde un secret dans son navigateur. Nous conservons le nom que vous lui donnez, une empreinte de ce secret, la date de sa connexion et le jour de son dernier affichage. Vous pouvez la déconnecter à tout moment ; elle est retirée après un an sans affichage.',
           'Demande de compte administration : organisation, fonction, adresse professionnelle, motif et réponse sont lus par une personne, puis supprimés après 180 jours. Base légale : votre demande.',
           'Un écran ne mesure rien et ne filme rien. Une vigie montre des totaux et des lignes, jamais un véhicule ni un conducteur.',
         ],
@@ -91,7 +94,7 @@ export const legalPages: LegalPage[] = [
         title: 'Gestion des comptes',
         paragraphs: [
           'Un administrateur voit votre e-mail, votre pseudonyme, le type de votre compte, sa date de création et le nombre de vos écrans. Il ne voit ni mot de passe, ni jeton, ni suivi, ni lieu, ni trajet. Les listes masquent votre e-mail ; seule la page de votre compte le montre en entier.',
-          'Il peut changer le type d’un compte, le suspendre ou le supprimer. Chaque action et son motif sont notés dans un journal pendant un an. Vous les trouvez dans l’export de vos données. Base légale : notre intérêt légitime à protéger le service et à contrôler ces accès.',
+          'Il peut changer le type d’un compte, le suspendre ou le supprimer. Chaque action et son motif sont notés dans un journal pendant un an. Vous les trouvez dans l’export de vos données. Quand l’envoi d’e-mails est ouvert, vous recevez aussi un message, avec le motif si votre adresse est confirmée. Base légale : notre intérêt légitime à protéger le service et à contrôler ces accès.',
           'Si votre compte est suspendu, écrivez à contact@trajeo.be pour connaître le motif, recevoir une copie de vos données ou les faire supprimer.',
           'Les statistiques d’utilisation sont des totaux par jour, gardés deux ans, sans lien avec une personne.',
         ],
@@ -99,8 +102,10 @@ export const legalPages: LegalPage[] = [
       {
         title: 'Notifications',
         paragraphs: [
-          "Elles passent par les services d’Apple ou de Google. Leur texte cite la ligne et le retard, jamais un lieu qui vous est propre.",
-          "Vous pouvez les refuser ou les couper à tout moment dans les réglages de l’appareil.",
+          'Elles sont inactives tant que vous ne les demandez pas. Leur texte cite la ligne, l’heure et le retard, jamais un lieu qui vous est propre, sauf si vous demandez qu’il nomme vos arrêts.',
+          'Dans l’app, elles passent par les services d’Apple ou de Google. Sur le site, elles passent par le service de votre navigateur (Google, Mozilla, Apple ou Microsoft) : le texte est chiffré, ce service ne peut pas le lire. Il sait quand un message part et vers quel navigateur. Nous gardons l’adresse que ce service donne à votre navigateur.',
+          'Nous l’effaçons quand vous vous déconnectez, quand vous arrêtez les notifications, avec votre compte, et au plus tard 30 jours après votre dernière connexion.',
+          'Vous pouvez aussi les couper à tout moment dans les réglages de l’appareil ou du navigateur.',
         ],
       },
       {

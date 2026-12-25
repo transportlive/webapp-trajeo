@@ -6,6 +6,7 @@ import { apiTokensApi } from './apiTokens';
 import { boardsApi } from './boards';
 import { carriersApi } from './carriers';
 import { configApi } from './config';
+import { commuteAlertsApi } from './commuteAlerts';
 import { contributionsApi } from './contributions';
 import { dashboardApi } from './dashboard';
 import { departuresApi } from './departures';
@@ -17,8 +18,10 @@ import { networkApi } from './network';
 import { openDataApi } from './openData';
 import { photosApi } from './photos';
 import { plannerApi } from './planner';
+import { recoveryApi } from './recovery';
 import { reportsApi } from './reports';
 import { statisticsApi } from './statistics';
+import { televisionsApi } from './televisions';
 import { trafficApi } from './traffic';
 import { vehiclesApi } from './vehicles';
 import { zonesApi } from './zones';
@@ -32,6 +35,7 @@ export const api = {
   ...apiTokensApi,
   ...boardsApi,
   ...carriersApi,
+  ...commuteAlertsApi,
   ...configApi,
   ...contributionsApi,
   ...dashboardApi,
@@ -44,8 +48,10 @@ export const api = {
   ...openDataApi,
   ...photosApi,
   ...plannerApi,
+  ...recoveryApi,
   ...reportsApi,
   ...statisticsApi,
+  ...televisionsApi,
   ...trafficApi,
   ...vehiclesApi,
   ...zonesApi,

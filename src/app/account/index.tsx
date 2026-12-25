@@ -3,9 +3,11 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { api } from '@/api';
 import { session } from '@/api/session';
+import { AddressState } from '@/features/accounts/AddressState';
 import { ownsBoards, useKind, wrongPassword } from '@/features/accounts/kind';
 import { forgetAccount, renewPassword, signOutHere } from '@/features/account';
-import { push } from '@/features/push';
+import { useMailEnabled } from '@/features/config';
+import { forgetPush } from '@/features/push';
 import { openInTabs } from '@/features/navigation';
 import { strings } from '@/i18n';
 import { saveTextFile } from '@/lib/saveFile';
@@ -24,6 +26,7 @@ type Task = 'name' | 'email' | 'password' | 'export' | 'delete' | 'signOut';
 export default function AccountScreen() {
   const user = useStore(session, (state) => state.user);
   const kind = useKind();
+  const mailEnabled = useMailEnabled();
   const [name, setName] = useState(user?.displayName ?? '');
   const [email, setEmail] = useState('');
   const [emailPassword, setEmailPassword] = useState('');
@@ -59,7 +62,8 @@ export default function AccountScreen() {
 
   return (
     <Screen>
-      <Txt token="bodyStrong">{user.email}</Txt>
+      {user.email ? <Txt token="bodyStrong">{user.email}</Txt> : null}
+      <AddressState user={user} />
       <Meta>
         {strings.account.since(formatDate(user.createdAt))}
       </Meta>
@@ -107,7 +111,7 @@ export default function AccountScreen() {
             session.set({ user: await api.updateMe({ email: email.trim(), currentPassword: emailPassword }) });
             setEmail('');
             setEmailPassword('');
-            return strings.account.saved;
+            return mailEnabled ? strings.mail.emailSaved : strings.account.saved;
           })
         }
       />
@@ -176,7 +180,7 @@ export default function AccountScreen() {
                 void run('delete', async () => {
                   await api.deleteMe(deletePassword);
                   // The server forgot this device with the account.
-                  push.set({ token: null });
+                  forgetPush();
                   await forgetAccount();
                   openInTabs('/following');
                 })

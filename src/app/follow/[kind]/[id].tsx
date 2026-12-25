@@ -1,17 +1,15 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { session } from '@/api/session';
 import type { FollowKind } from '@/models/favorite';
 import { DEFAULT_NOTIFY, removeFollow, saveFollow, useFollow } from '@/features/follows';
 import { goBack } from '@/features/navigation';
 import { useRoute } from '@/features/network';
-import { enablePush, push, pushSupported } from '@/features/push';
+import { NotificationsHere } from '@/features/NotificationsHere';
 import { strings } from '@/i18n';
 import { placeName } from '@/i18n/names';
-import { useStore } from '@/lib/store';
 import { space } from '@/theme/tokens';
-import { Button, ButtonRow, LinkButton } from '@/ui/Button';
+import { Button, ButtonRow } from '@/ui/Button';
 import { DayPicker } from '@/ui/DayPicker';
 import { Field } from '@/ui/Field';
 import { LineSign } from '@/features/transit/LineSign';
@@ -19,7 +17,6 @@ import { RouteTags } from '@/features/transit/RouteTags';
 import { SectionTitle, SwitchRow } from '@/ui/Rows';
 import { Screen } from '@/ui/Screen';
 import { Segmented } from '@/ui/Segmented';
-import { Notice } from '@/ui/States';
 import { Meta, Txt } from '@/ui/Txt';
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -29,8 +26,6 @@ export default function FollowRuleScreen() {
   const { kind, id, name = '' } = useLocalSearchParams<{ kind: FollowKind; id: string; name?: string }>();
   const existing = useFollow(kind, id);
   const route = useRoute(kind === 'route' ? id : null);
-  const signedIn = useStore(session, (state) => state.status === 'signedIn');
-  const pushToken = useStore(push, (state) => state.token);
   const initial = existing?.notify ?? DEFAULT_NOTIFY;
   const [days, setDays] = useState(initial.days);
   const [allDay, setAllDay] = useState(!initial.from);
@@ -38,8 +33,6 @@ export default function FollowRuleScreen() {
   const [to, setTo] = useState(initial.to ?? '09:00');
   const [delay, setDelay] = useState(initial.delayMinutes ?? 0);
   const [alerts, setAlerts] = useState(initial.alerts);
-  const [pushNote, setPushNote] = useState<string | null>(null);
-  const [asking, setAsking] = useState(false);
 
   const start = normalizeTime(from.trim());
   const end = normalizeTime(to.trim());
@@ -49,13 +42,6 @@ export default function FollowRuleScreen() {
   const save = () => {
     saveFollow(kind, id, label, { alerts, delayMinutes: delay || null, days, from: allDay ? null : start, to: allDay ? null : end });
     goBack('/following');
-  };
-
-  const askPush = async () => {
-    setAsking(true);
-    const result = await enablePush();
-    setAsking(false);
-    setPushNote(result === 'granted' ? null : result === 'denied' ? strings.rule.pushDenied : result === 'full' ? strings.rule.pushFull : result === 'failed' ? strings.rule.pushFailed : strings.rule.pushWeb);
   };
 
   return (
@@ -96,23 +82,7 @@ export default function FollowRuleScreen() {
       <SwitchRow label={strings.rule.alerts} value={alerts} onChange={setAlerts} />
 
       <View style={styles.push}>
-        {!pushSupported ? (
-          <Meta>
-            {strings.rule.pushWeb}
-          </Meta>
-        ) : !signedIn ? (
-          <>
-            <Meta>
-              {strings.rule.needsAccount}
-            </Meta>
-            <LinkButton label={strings.rule.createAccount} onPress={() => router.push('/account/sign-in')} />
-          </>
-        ) : pushToken ? (
-          <Txt token="meta">{strings.rule.pushOn}</Txt>
-        ) : (
-          <Button label={strings.rule.pushEnable} busy={asking} onPress={() => void askPush()} />
-        )}
-        {pushNote ? <Notice text={pushNote} /> : null}
+        <NotificationsHere />
         <Meta>
           {strings.rule.limits}
         </Meta>

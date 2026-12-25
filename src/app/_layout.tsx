@@ -27,6 +27,7 @@ import { loadPlaceNames } from '@/features/placeNames';
 import { finishLeaving, keepPushToken, listenToNotifications } from '@/features/push';
 import { strings } from '@/i18n';
 import { keepInsideApp } from '@/lib/browserHistory';
+import { keepSecretsOut, takeMailSecret } from '@/lib/mailLink';
 import { useStore } from '@/lib/store';
 import { mapCode } from '@/map/library';
 import { fonts, palettes, size } from '@/theme/tokens';
@@ -38,6 +39,8 @@ import { Screen } from '@/ui/Screen';
 import { Notice } from '@/ui/States';
 
 keepInsideApp();
+if (Platform.OS === 'web' && typeof window !== 'undefined') keepSecretsOut();
+takeMailSecret();
 startLanguage();
 
 const FONTS = {
@@ -50,7 +53,7 @@ const FONTS = {
 const FONT_PATIENCE_MS = 4_000;
 
 /** A television shows one board for weeks: the map, the account and the list of lines stay out of its page. */
-const ON_DISPLAY = Platform.OS === 'web' && typeof window !== 'undefined' && window.location.pathname === '/display';
+const ON_DISPLAY = Platform.OS === 'web' && typeof window !== 'undefined' && /^\/(display|tv)\/?$/.test(window.location.pathname);
 
 /** The page that waits under the first one, for the way back. */
 export const unstable_settings = ON_DISPLAY ? {} : { initialRouteName: '(tabs)' };
@@ -170,16 +173,23 @@ function Pages() {
           <Stack.Screen name="progress" options={{ title: strings.progress.title }} />
           <Stack.Screen name="account/sign-in" options={{ title: strings.account.signInTitle }} />
           <Stack.Screen name="account/register" options={{ title: strings.account.registerTitle }} />
+          <Stack.Screen name="account/forgotten" options={{ title: strings.mail.forgottenTitle }} />
+          <Stack.Screen name="account/reset" options={{ title: strings.mail.resetTitle }} />
+          <Stack.Screen name="account/confirm" options={{ title: strings.mail.confirmTitle }} />
           <Stack.Screen name="account/index" options={{ title: strings.account.manageTitle }} />
           <Stack.Screen name="account/kind" options={{ title: strings.kinds.title }} />
           <Stack.Screen name="boards/index" options={{ title: strings.screens.entry }} />
           <Stack.Screen name="boards/[id]" options={{ title: strings.screens.editTitle }} />
+          <Stack.Screen name="boards/connect" options={{ title: strings.televisions.connect }} />
+          <Stack.Screen name="tv" options={{ headerShown: false, title: strings.television.title }} />
           <Stack.Screen name="display" options={{ headerShown: false, title: APP_NAME }} />
           <Stack.Screen name="places" options={{ title: strings.places.settings }} />
           <Stack.Screen name="board/index" options={{ title: strings.board.title }} />
           <Stack.Screen name="board/add" options={{ title: strings.board.addTitle }} />
           <Stack.Screen name="board/places" options={{ title: strings.board.places }} />
           <Stack.Screen name="board/commute/[id]" options={{ title: strings.commute.editTitle }} />
+          <Stack.Screen name="board/alerts/index" options={{ title: strings.commuteAlert.title }} />
+          <Stack.Screen name="board/alerts/[id]" options={{ title: strings.commuteAlert.title }} />
           <Stack.Screen name="photos/[routeId]" options={{ title: strings.photos.title }} />
           <Stack.Screen name="photos/new" options={{ title: strings.photoNew.title }} />
           <Stack.Screen name="photos/mine" options={{ title: strings.photos.mine }} />

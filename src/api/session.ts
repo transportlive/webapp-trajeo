@@ -1,4 +1,5 @@
 import { clearResources } from '@/api/resource';
+import { language } from '@/i18n/language';
 import { getDeviceId } from '@/lib/device';
 import { isFirstLaunch } from '@/lib/firstLaunch';
 import { secureToken } from '@/lib/secureToken';
@@ -105,6 +106,7 @@ export async function signIn(email: string, password: string) {
   await start(await request<AuthResult>('/v1/auth/login', { method: 'POST', body: { email, password }, headers: await deviceHeaders() }));
 }
 
+/** The e-mails leave in the language that is read now. */
 export async function register(body: {
   email: string;
   password: string;
@@ -113,7 +115,12 @@ export async function register(body: {
   termsVersion: string;
   kind?: 'user' | 'merchant';
 }) {
-  await start(await request<AuthResult>('/v1/auth/register', { method: 'POST', body, headers: await deviceHeaders() }));
+  await start(await request<AuthResult>('/v1/auth/register', { method: 'POST', body: { ...body, language: language() }, headers: await deviceHeaders() }));
+}
+
+/** With the secret of an e-mail. Ends every session of the account; the answer holds a new one for this device. */
+export async function resetPassword(token: string, newPassword: string) {
+  await start(await request<AuthResult>('/v1/auth/password/reset', { method: 'POST', body: { token, newPassword }, headers: await deviceHeaders() }));
 }
 
 /** Ends every session of the account, on all devices. The answer holds a new one for this device. */

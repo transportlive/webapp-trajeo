@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { api } from '@/api';
-import { WEB_ORIGIN } from '@/config';
 import { CodeBlock } from '@/features/developers/CodeBlock';
 import { openOutside } from '@/features/navigation';
 import { strings } from '@/i18n';
@@ -14,9 +13,9 @@ import { SectionTitle } from '@/ui/Rows';
 import { ErrorNotice, Notice } from '@/ui/States';
 import { Meta, Txt } from '@/ui/Txt';
 import { ExternalLink } from '@/ui/icons';
+import { siteOrigin } from './page';
 
 const texts = strings.screens;
-const origin = () => (Platform.OS === 'web' ? window.location.origin : WEB_ORIGIN);
 
 /** The link of a screen: made, replaced, cut. Its secret is only here, and gone with the page. */
 export function LinkPart({ board, onChanged }: { board: Board; onChanged: (board: Board) => void }) {
@@ -49,7 +48,7 @@ export function LinkPart({ board, onChanged }: { board: Board; onChanged: (board
       setCut(true);
       onChanged({ ...board, link: null });
     });
-  const address = secret && displayLink(origin(), secret);
+  const address = secret && displayLink(siteOrigin(), secret);
   return (
     <View style={styles.part}>
       <SectionTitle>{texts.link}</SectionTitle>
@@ -69,7 +68,7 @@ export function LinkPart({ board, onChanged }: { board: Board; onChanged: (board
       {link ? <Meta>{texts.renewNote}</Meta> : null}
       {error ? <ErrorNotice error={error} /> : null}
       <ButtonRow>
-        <Button label={link ? texts.renewLink : texts.makeLink} kind={link ? 'secondary' : 'primary'} busy={busy === 'make'} onPress={() => void make()} />
+        <Button label={link ? texts.renewLink : texts.makeLink} busy={busy === 'make'} onPress={() => void make()} />
         {link ? <Button label={texts.revokeLink} kind="danger" busy={busy === 'cut'} onPress={() => void revoke()} /> : null}
       </ButtonRow>
       <Meta>{texts.howTo}</Meta>
