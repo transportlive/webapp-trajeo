@@ -20,7 +20,7 @@ describe('places', () => {
     expect(places.get()).toMatchObject({ home: null, work: null, recent: [] });
   });
   it('knows what may be an address, and never sends it in a URL', () => {
-    for (const text of ['rue de fer', 'Rue de Fer 12 namur', '12 rue de fer', 'grand place 3', 'av. reine astrid', 'Hauptstraße 5', 'fer 12b']) expect([text, looksLikeAddress(text)]).toEqual([text, true]);
+    for (const text of ['rue de fer', 'Rue de Fer 12 namur', '12 rue de fer', 'grand place 3', 'av. reine astrid', 'Hauptstraße 5', 'fer 12b', 'Kerkstraat', 'Gentsesteenweg 12', 'Koningin Astridlaan', 'church road']) expect([text, looksLikeAddress(text)]).toEqual([text, true]);
     for (const text of ['gare', 'liège guillemins', '71', '54R', 'namur', 'placet']) expect([text, looksLikeAddress(text)]).toEqual([text, false]);
     expect(withoutNumbers('rue de fer 12b, namur')).toBe('rue de fer namur');
   });

@@ -12,7 +12,7 @@ import type { Stop } from '@/models/stop';
 import { follows, followedRouteIds } from '@/features/follows';
 import { locate } from '@/features/location';
 import { StopRow } from '@/features/stops/StopRow';
-import { goBack, openLine, openStop } from '@/features/navigation';
+import { goBack, openInTabs, openLine, openStop } from '@/features/navigation';
 import { network, searchRoutes } from '@/features/network';
 import { preferences, rememberSearch } from '@/features/preferences';
 import type { RecentSearch } from '@/features/preferences';
@@ -21,6 +21,7 @@ import type { Pick } from '@/features/picker';
 import { looksLikeAddress, lacksNumber, placeLines, places, rememberPlace, useAddressAttribution, useAddresses, withoutNumbers } from '@/features/places';
 import type { TripPlace } from '@/features/trip';
 import { strings } from '@/i18n';
+import { placeName } from '@/i18n/names';
 import { useResource } from '@/api/resource';
 import { useStore } from '@/lib/store';
 import { radius, size, space, type as typeTokens } from '@/theme/tokens';
@@ -33,12 +34,14 @@ import { ErrorNotice, Notice } from '@/ui/States';
 import { Meta, Txt } from '@/ui/Txt';
 
 const DEBOUNCE_MS = 200;
+/** The server refuses more. */
+const MAX_QUERY = 100;
 
 /** The sheet of a point opens on the map, at its centre. */
 function showCenter() {
   const { lastView } = preferences.get();
   if (lastView) showPoint(lastView.center);
-  else router.dismissTo('/');
+  else openInTabs('/');
 }
 
 type Item =
@@ -87,15 +90,16 @@ function PlaceRow({ icon: Icon, title, detail, spoken, onPress }: { icon: Lucide
   );
 }
 
-const TITLES: Record<Pick, string> = {
-  from: strings.trip.pickFrom,
-  to: strings.trip.pickTo,
-  zone: strings.zone.search,
-  home: strings.places.pickHome,
-  work: strings.places.pickWork,
-  route: strings.board.needRoute,
-  stop: strings.board.needStop,
-  stopTo: strings.commute.toStop,
+const TITLES: Record<Pick, () => string> = {
+  from: () => strings.trip.pickFrom,
+  to: () => strings.trip.pickTo,
+  zone: () => strings.zone.search,
+  home: () => strings.places.pickHome,
+  work: () => strings.places.pickWork,
+  route: () => strings.board.needRoute,
+  stop: () => strings.board.needStop,
+  stopTo: () => strings.commute.toStop,
+  area: () => strings.screens.pickPlace,
 };
 
 export default function SearchScreen() {
@@ -182,6 +186,10 @@ export default function SearchScreen() {
       const list: Item[] = [];
       if (forPlace) {
         list.push({ type: 'action', key: 'mine', icon: LocateFixed, title: strings.location.mine, run: () => void takeMyPosition() });
+        if (pick === 'area') {
+          const center = preferences.get().lastView?.center;
+          if (center) list.push({ type: 'action', key: 'point', icon: MapPinned, title: strings.screens.mapCenter, detail: strings.screens.mapCenterDetail, run: () => takePlace({ ...center, name: '' }, false) });
+        }
         if (pick === 'from' || pick === 'to') {
           list.push({ type: 'action', key: 'point', icon: MapPinned, title: strings.search.onMap, detail: strings.map.usePointDetail, run: showCenter });
           for (const [side, icon] of [['home', House], ['work', BriefcaseBusiness]] as const) {
@@ -191,7 +199,7 @@ export default function SearchScreen() {
               key: side,
               icon,
               title: strings.places[side],
-              detail: place?.name ?? strings.places.none,
+              detail: place ? placeName(place.name) : strings.places.none,
               run: () => (place ? takePlace({ ...place, name: strings.places[side] }, false) : router.push({ pathname: '/search', params: { pick: side } })),
             });
           }
@@ -205,7 +213,7 @@ export default function SearchScreen() {
       if ((forPlace || !pick) && saved.recent.length) {
         list.push(title('recent-places', strings.places.recent, () => places.set({ recent: [] })));
         list.push(
-          ...saved.recent.map((place): Item => ({ type: 'action', key: `${place.lat},${place.lon}`, icon: MapPin, title: place.name, run: () => takePlace(place, true) })),
+          ...saved.recent.map((place): Item => ({ type: 'action', key: `${place.lat},${place.lon}`, icon: MapPin, title: placeName(place.name), run: () => takePlace(place, true) })),
         );
       }
       return list;
@@ -273,7 +281,7 @@ export default function SearchScreen() {
   const placeholder = forPlace ? strings.trip.choose : pick === 'route' ? strings.board.needRoute : pick ? strings.commute.choose : strings.search.placeholder;
   return (
     <Screen scroll={false}>
-      <Stack.Screen options={{ title: pick ? TITLES[pick] : strings.search.title }} />
+      <Stack.Screen options={{ title: pick ? TITLES[pick]() : strings.search.title }} />
       <View style={[styles.field, { borderColor: palette.accent, backgroundColor: palette.raised }]}>
         <Search size={size.icon} strokeWidth={1.75} color={palette.inkSecondary} />
         <TextInput
@@ -287,6 +295,7 @@ export default function SearchScreen() {
           placeholderTextColor={palette.inkSecondary}
           accessibilityLabel={placeholder}
           autoCorrect={false}
+          maxLength={MAX_QUERY}
           returnKeyType="search"
           selectionColor={palette.accent}
           style={[typeTokens.body, styles.input, { color: palette.ink }, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]}

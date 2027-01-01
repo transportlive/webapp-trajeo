@@ -4,6 +4,8 @@ import { cachedList } from '@/features/cachedList';
 import { migrateStoredIds } from '@/features/idMigration';
 import { createStore, useStore } from '@/lib/store';
 import { normalizeText } from '@/lib/network';
+import { compareNumbers, compareTexts } from '@/i18n/formats';
+import { placeName } from '@/i18n/names';
 
 export interface NetworkState {
   version: string | null;
@@ -49,7 +51,8 @@ export function searchRoutes(items: Route[], text: string, followed: Set<string>
   const scored: { route: Route; score: number }[] = [];
   for (const route of items) {
     const number = normalizeText(route.shortName);
-    const name = normalizeText(route.longName);
+    // Whatever the language of the app, both names are known here.
+    const name = normalizeText(`${route.longName} ${placeName(route.longName)}`);
     let score = number === needle ? 0 : number.startsWith(needle) ? 1 : -1;
     if (score < 0 && words.every((word) => number === word || name.includes(word))) score = 2;
     if (score < 0) continue;
@@ -58,8 +61,8 @@ export function searchRoutes(items: Route[], text: string, followed: Set<string>
   scored.sort(
     (a, b) =>
       a.score - b.score ||
-      a.route.shortName.localeCompare(b.route.shortName, 'fr', { numeric: true }) ||
-      a.route.longName.localeCompare(b.route.longName, 'fr'),
+      compareNumbers(a.route.shortName, b.route.shortName) ||
+      compareTexts(a.route.longName, b.route.longName),
   );
   return scored.slice(0, limit).map(({ route }) => route);
 }

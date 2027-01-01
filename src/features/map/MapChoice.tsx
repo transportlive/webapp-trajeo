@@ -7,9 +7,10 @@ import { useNearestAddress } from '@/features/places';
 import { setTripPlace } from '@/features/trip';
 import { TouchedStreets } from '@/features/traffic/TrafficParts';
 import { startZone } from '@/features/zone';
+import type { Choice } from '@/features/map/choice';
 import { NearbyStops } from '@/features/stops/NearbyStops';
 import { strings } from '@/i18n';
-import type { LatLon } from '@/lib/geo';
+import { placeName } from '@/i18n/names';
 import { useServiceNow } from '@/lib/clock';
 import { formatAge, formatVehicleDelay } from '@/lib/time';
 import { useStore } from '@/lib/store';
@@ -21,27 +22,18 @@ import { PeekArea } from '@/ui/Sheet';
 import { SheetHeader } from '@/ui/SheetHeader';
 import { Txt } from '@/ui/Txt';
 
-export type Choice = { kind: 'vehicles'; handles: number[] } | { kind: 'point'; point: LatLon & { name?: string } } | { kind: 'traffic'; ids: number[] };
-
-interface MapChoiceProps<T extends Choice> {
-  choice: T;
-  onClose: () => void;
-  onVehicle: (handle: number) => void;
-}
-
-export function MapChoice({ choice, ...props }: MapChoiceProps<Choice>) {
-  if (choice.kind === 'traffic') return <TouchedStreets ids={choice.ids} onClose={props.onClose} />;
-  return <PlaceChoice choice={choice} {...props} />;
+export function MapChoice({ choice }: { choice: Choice }) {
+  return choice.kind === 'traffic' ? <TouchedStreets ids={choice.ids} /> : <PlaceChoice choice={choice} />;
 }
 
 /** Several vehicles under the finger, or a point held on the map. */
-function PlaceChoice({ choice, onClose, onVehicle }: MapChoiceProps<Exclude<Choice, { kind: 'traffic' }>>) {
+function PlaceChoice({ choice }: { choice: Exclude<Choice, { kind: 'traffic' }> }) {
   const now = useServiceNow();
   const routeAt = useStore(network, (state) => state.at);
   const address = useNearestAddress(choice.kind === 'point' && !choice.point.name ? choice.point : null);
   const title = choice.kind === 'vehicles' ? strings.map.overlap(choice.handles.length) : (choice.point.name ?? strings.map.pointTitle);
   const header = (
-    <SheetHeader title={title} onClose={onClose}>
+    <SheetHeader title={title}>
       {address ? <Txt color="inkSecondary">{address}</Txt> : null}
     </SheetHeader>
   );
@@ -58,9 +50,9 @@ function PlaceChoice({ choice, onClose, onVehicle }: MapChoiceProps<Exclude<Choi
             <Divided key={handle}>
               <ListRow
                 lead={<LineSign route={route} />}
-                title={route.longName}
+                title={placeName(route.longName)}
                 detail={`${formatVehicleDelay(record.delay)} · ${record.estimated ? strings.vehicle.estimatedShort : formatAge(now - record.positionTime)}`}
-                onPress={() => onVehicle(handle)}
+                onPress={() => router.replace({ pathname: '/vehicle/[handle]', params: { handle: String(handle) } })}
               />
             </Divided>
           );
@@ -71,7 +63,8 @@ function PlaceChoice({ choice, onClose, onVehicle }: MapChoiceProps<Exclude<Choi
 
   const go = (side: 'from' | 'to') => {
     setTripPlace(side, { ...choice.point, name: choice.point.name ?? address ?? strings.trip.point });
-    onClose();
+    // The map is left without this sheet.
+    router.back();
     router.navigate('/trip');
   };
   return (

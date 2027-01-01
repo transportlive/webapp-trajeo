@@ -1,8 +1,10 @@
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { useCarrier } from '@/features/carriers';
+import { openOnMap } from '@/features/navigation';
 import { LineSign } from '@/features/transit/LineSign';
 import { strings } from '@/i18n';
+import { placeName } from '@/i18n/names';
 import { useServiceNow } from '@/lib/clock';
 import type { AnnouncedDetour, Detour } from '@/models/detour';
 import type { Route } from '@/models/route';
@@ -12,11 +14,12 @@ import { Check, SignpostBig } from '@/ui/icons';
 import { Pressy } from '@/ui/Pressy';
 import { Divided } from '@/ui/Rows';
 import { Meta, Txt } from '@/ui/Txt';
-import { TITLES, detourRouteIds, detourSummary, routesOf, useLines } from './texts';
+import { detourRouteIds, detourSummary, detourTitle, routesOf, useLines } from './texts';
 
 const MAX_SIGNS = 5;
+const MAX_STOPS = 3;
 
-export const openDetour = (id: string) => router.push({ pathname: '/detour/[id]', params: { id } });
+export const openDetour = (id: string) => openOnMap({ pathname: '/detour/[id]', params: { id } });
 
 export function LineSigns({ routes }: { routes: Route[] }) {
   return (
@@ -61,7 +64,7 @@ export function DetourRow({ detour, showLines = true }: { detour: Detour; showLi
   const byId = useLines();
   return (
     <Row
-      title={TITLES[detour.state]}
+      title={detourTitle(detour.state)}
       detail={detourSummary(detour, now, byId)}
       isOver={detour.state === 'over'}
       routes={showLines ? routesOf(detourRouteIds(detour), byId) : undefined}
@@ -71,14 +74,30 @@ export function DetourRow({ detour, showLines = true }: { detour: Detour; showLi
   );
 }
 
+const namesOf = (item: AnnouncedDetour) => [...new Set(item.stops.map((stop) => placeName(stop.name)))];
+const wordsOf = ({ notice }: AnnouncedDetour) => notice.description || notice.header;
+
+/** An operator writes one notice for each stop, often in the same words: those that would read the same are one. */
+export function mergeNotices(items: AnnouncedDetour[]): AnnouncedDetour[] {
+  const merged = new Map<string, AnnouncedDetour>();
+  for (const item of items) {
+    const key = JSON.stringify([item.notice.carrierId, wordsOf(item), namesOf(item)]);
+    const known = merged.get(key);
+    merged.set(key, known ? { ...known, routeIds: [...new Set([...known.routeIds, ...item.routeIds])] } : item);
+  }
+  return [...merged.values()];
+}
+
 export function AnnouncedRow({ item, showLines = true }: { item: AnnouncedDetour; showLines?: boolean }) {
   const byId = useLines();
   const { carrierId } = item.notice;
   const carrier = useCarrier(carrierId)?.shortName ?? carrierId;
+  const stops = namesOf(item);
   return (
     <Row
       title={strings.detour.announcedBy(carrier)}
-      detail={item.notice.description || item.notice.header}
+      detail={wordsOf(item)}
+      note={stops.length ? strings.detour.atStops(stops.slice(0, MAX_STOPS), Math.max(0, stops.length - MAX_STOPS)) : null}
       routes={showLines ? routesOf(item.routeIds, byId) : undefined}
       onPress={() => router.push({ pathname: '/alerts/[id]', params: { id: item.notice.alertId } })}
     />

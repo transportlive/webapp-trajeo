@@ -44,7 +44,7 @@ export const lacksNumber = (query: string, found: GeoPlace[]) =>
   HOUSE.test(query) && found[0]?.kind === 'street' && !/\d/.test(placeLines(found[0]).title);
 
 const STREET_WORD =
-  /(^|\s)(rue|avenue|av|boulevard|bd|chauss[ée]e|place|pl|all[ée]e|chemin|clos|impasse|quai|route|sentier|square|ruelle|dr[èe]ve|faubourg|cit[ée]|r[ée]sidence|voie|am|auf|zum|zur)\.?\s|(stra(ss|ß)e|weg|platz|gasse)(\s|$)/i;
+  /(^|\s)(rue|avenue|av|boulevard|bd|chauss[ée]e|place|pl|all[ée]e|chemin|clos|impasse|quai|route|sentier|square|ruelle|dr[èe]ve|faubourg|cit[ée]|r[ée]sidence|voie|am|auf|zum|zur)\.?\s|(stra(ss|ß)e|weg|platz|gasse|straat|laan|plein|dreef|kaai|lei|baan|steeg|hof)(\s|$)|(^|\s)(street|road|lane|square)(\s|$)/i;
 const HOUSE_NUMBER = /(^|\s)\d{1,4}\s?[a-z]?($|[\s,])/i;
 
 /** True for what may be someone's address: such a text goes in the body of a POST, never in a URL. */

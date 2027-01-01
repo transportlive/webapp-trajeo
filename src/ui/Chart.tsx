@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 import { strings } from '@/i18n';
+import { colon } from '@/i18n/formats';
 import type { ChartMark } from '@/lib/chart';
 import { barPath, hatchPath, niceMax, segments } from '@/lib/chart';
 import { space } from '@/theme/tokens';
@@ -74,7 +75,7 @@ export function Chart({ title, kind, marks, series, format, axis = format, few, 
   const reading = (index: number) => {
     const mark = marks[index];
     const values = mark.missing || series.length === 1 ? valueText(index, series[0]) : series.map((line) => `${line.name} ${valueText(index, line)}`).join(', ');
-    return [`${mark.label}\u00a0: ${values}`, partText(mark)].filter(Boolean).join(', ');
+    return [`${mark.label}${colon()} ${values}`, partText(mark)].filter(Boolean).join(', ');
   };
   const pickAt = (x: number) => setPicked(Math.max(0, Math.min(marks.length - 1, Math.floor(x / slot))));
   const move = (delta: number) => setPicked(Math.max(0, Math.min(marks.length - 1, picked === null ? (delta > 0 ? 0 : marks.length - 1) : picked + delta)));

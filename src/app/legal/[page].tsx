@@ -5,9 +5,9 @@ import { MAP_ATTRIBUTION, PUBLISHER, TERMS_VERSION } from '@/config';
 import type { PublisherIdentity } from '@/config';
 import { NetworkAttributions } from '@/features/Attributions';
 import { openOutside } from '@/features/navigation';
+import { usePageTitle } from '@/lib/pageTitle';
 import { useAddressAttribution } from '@/features/places';
-import { strings } from '@/i18n';
-import { legalPages } from '@/i18n/fr/legalPages';
+import { legalPages, strings } from '@/i18n';
 import { space } from '@/theme/tokens';
 import { LinkButton } from '@/ui/Button';
 import { SectionTitle } from '@/ui/Rows';
@@ -59,6 +59,7 @@ function Sources() {
 export default function LegalPageScreen() {
   const { page: slug } = useLocalSearchParams<{ page: string }>();
   const page = legalPages.find((item) => item.slug === slug);
+  usePageTitle(page?.title);
   if (!page) {
     return (
       <Screen>
@@ -72,6 +73,7 @@ export default function LegalPageScreen() {
       <Txt token="title" heading>
         {page.title}
       </Txt>
+      {strings.legal.translated ? <Notice text={strings.legal.translated} /> : null}
       {identified ? <Publisher /> : null}
       {slug === 'sources' ? <Sources /> : null}
       {page.sections.map((section) => (

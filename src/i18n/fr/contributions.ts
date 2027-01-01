@@ -1,3 +1,4 @@
+import { byKey } from '../types';
 import { plural } from './words';
 
 export const contributions = {
@@ -31,10 +32,10 @@ export const contributions = {
     },
     notGiven: 'Non indiqué',
     noEmail: 'Aucune adresse : répondez sur GitHub.',
-    wishes: { code: 'code', translation: 'traduction', design: 'design', testing: 'tests et accessibilité', data: 'données', documentation: 'documentation', other: 'autre' } as Record<string, string>,
-    languages: { fr: 'français', nl: 'néerlandais', de: 'allemand', en: 'anglais', other: 'autre' } as Record<string, string>,
-    sectors: { transport: 'transport public', municipality: 'commune ou autorité', university: 'université ou école', press: 'presse', association: 'association', other: 'autre' } as Record<string, string>,
-    requests: { source: 'lire le code source', audit: 'audit de sécurité ou d’accessibilité', data: 'données et recherche', partnership: 'partenariat', other: 'autre' } as Record<string, string>,
+    wishes: byKey({ code: 'code', translation: 'traduction', design: 'design', testing: 'tests et accessibilité', data: 'données', documentation: 'documentation', other: 'autre' }),
+    languages: byKey({ fr: 'français', nl: 'néerlandais', de: 'allemand', en: 'anglais', other: 'autre' }),
+    sectors: byKey({ transport: 'transport public', municipality: 'commune ou autorité', university: 'université ou école', press: 'presse', association: 'association', other: 'autre' }),
+    requests: byKey({ source: 'lire le code source', audit: 'audit de sécurité ou d’accessibilité', data: 'données et recherche', partnership: 'partenariat', other: 'autre' }),
     unverified: 'Rien n’est vérifié. Avant de donner un accès, assurez-vous que ce compte est bien celui de la personne.',
     unverifiedInstitution: 'Rien n’est vérifié. Avant de donner un accès, contactez l’organisation par une adresse que vous trouvez vous-même.',
     openProfile: 'Ouvrir le profil GitHub',

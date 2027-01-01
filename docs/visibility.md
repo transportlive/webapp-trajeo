@@ -35,6 +35,8 @@ curl -sI https://trajeo.be/account | grep -i x-robots-tag # noindex
 curl -sI https://trajeo.be/nimporte-quoi | head -1        # 404
 ```
 
+Vérifiez aussi l'aperçu d'un arrêt partagé, qui doit donner son nom : partagez un arrêt dans l'app, puis `curl -s <le lien> | grep -o '<title>.*</title>'`. Envoyez-vous ensuite ce lien par WhatsApp et par Messenger.
+
 ## 3. La première semaine
 
 1. **Google Search Console** : créez une propriété « Domaine », prouvez-la par un enregistrement DNS (aucun fichier ni script à ajouter au site), puis envoyez `https://trajeo.be/sitemap.xml`. Regardez le réglage qui concerne les réponses par IA : le site doit y être accepté pour y paraître.

@@ -3,6 +3,8 @@ export interface Alert {
   carrierId?: string;
   header: string;
   description: string;
+  /** The one it is really written in. An older server does not say. */
+  language?: string;
   url?: string | null;
   cause: number;
   effect: number;

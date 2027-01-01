@@ -7,6 +7,7 @@ import { TrafficSwitch } from '@/features/traffic/TrafficParts';
 import { strings } from '@/i18n';
 import { NO_FILTER, isFiltered } from '@/lib/networkFilter';
 import { useStore } from '@/lib/store';
+import { useEscape } from '@/lib/useEscape';
 import { radius, space } from '@/theme/tokens';
 import { usePalette, useScheme } from '@/theme/useTheme';
 import { IconButton, LinkButton } from '@/ui/Button';
@@ -29,6 +30,7 @@ export function useFloating() {
 
 function Panel({ title, onClose, maxHeight, children }: { title: string; onClose: () => void; maxHeight: number; children: React.ReactNode }) {
   const floating = useFloating();
+  useEscape(onClose);
   return (
     <View style={[styles.panel, floating, { maxHeight }]}>
       <ScrollView>

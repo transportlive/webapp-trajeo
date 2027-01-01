@@ -1,6 +1,6 @@
 import { api } from '@/api';
 import { useResource } from '@/api/resource';
-import { AnnouncedRow, DetourRow } from '@/features/detours/DetourRow';
+import { AnnouncedRow, DetourRow, mergeNotices } from '@/features/detours/DetourRow';
 import { strings } from '@/i18n';
 import { SectionTitle } from '@/ui/Rows';
 import { Screen } from '@/ui/Screen';
@@ -23,7 +23,7 @@ export default function DetoursScreen() {
         <>
           <SectionTitle>{strings.detour.listAnnounced}</SectionTitle>
           <Meta>{strings.detour.listAnnouncedText}</Meta>
-          {announced.map((item) => (
+          {mergeNotices(announced).map((item) => (
             <AnnouncedRow key={item.notice.alertId} item={item} />
           ))}
         </>

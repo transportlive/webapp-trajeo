@@ -2,10 +2,16 @@ import { deviceIdStore } from './deviceIdStore';
 
 let cached: Promise<string> | null = null;
 
-function randomUuid(): string {
-  const bytes = new Uint8Array(16);
+/** From the generator of the device where there is one: the web always has it. */
+export function randomBytes(count: number): Uint8Array {
+  const bytes = new Uint8Array(count);
   if (globalThis.crypto?.getRandomValues) globalThis.crypto.getRandomValues(bytes);
-  else for (let i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256);
+  else for (let i = 0; i < count; i++) bytes[i] = Math.floor(Math.random() * 256);
+  return bytes;
+}
+
+function randomUuid(): string {
+  const bytes = randomBytes(16);
   bytes[6] = (bytes[6] & 0x0f) | 0x40;
   bytes[8] = (bytes[8] & 0x3f) | 0x80;
   const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');

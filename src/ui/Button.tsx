@@ -16,10 +16,12 @@ interface ButtonProps {
   busy?: boolean;
   selected?: boolean;
   hint?: string;
+  /** Full wording when the label is short. */
+  spoken?: string;
   style?: StyleProp<ViewStyle>;
 }
 
-export function Button({ label, onPress, kind = 'secondary', icon: Icon, disabled, busy, selected, hint, style }: ButtonProps) {
+export function Button({ label, onPress, kind = 'secondary', icon: Icon, disabled, busy, selected, hint, spoken, style }: ButtonProps) {
   const palette = usePalette();
   const looks: Record<string, { background: string; border: string; text: keyof Palette }> = {
     primary: { background: palette.accent, border: palette.accent, text: 'accentOn' },
@@ -32,7 +34,7 @@ export function Button({ label, onPress, kind = 'secondary', icon: Icon, disable
     <Pressy
       onPress={onPress}
       disabled={disabled || busy}
-      accessibilityLabel={label}
+      accessibilityLabel={spoken ?? label}
       accessibilityHint={hint}
       accessibilityState={{ disabled: Boolean(disabled || busy), busy: Boolean(busy), ...(selected === undefined ? null : { selected }) }}
       style={[styles.button, { backgroundColor: look.background, borderColor: look.border }, style]}

@@ -135,13 +135,13 @@ export function SlowedStreets({ onOpen }: { onOpen: (section: TrafficSection) =>
 }
 
 /** What was touched on the map: often both directions of a street. */
-export function TouchedStreets({ ids, onClose }: { ids: number[]; onClose: () => void }) {
+export function TouchedStreets({ ids }: { ids: number[] }) {
   const view = useStore(trafficState, (state) => state.view);
   const sections = ids.flatMap((id) => view?.items.find((item) => item.id === id) ?? []);
   return (
     <View>
       <PeekArea>
-        <SheetHeader title={strings.traffic.here} onClose={onClose}>
+        <SheetHeader title={strings.traffic.here}>
           <TrafficUpdated />
         </SheetHeader>
         {sections.slice(0, 1).map((section) => <SectionRow key={section.id} section={section} />)}

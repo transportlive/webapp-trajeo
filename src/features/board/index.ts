@@ -88,6 +88,10 @@ export const newWidget = (type: WidgetType, params: Record<string, string>): Wid
   params,
 });
 
+/** Two blocks with the same figures. */
+export const isSameWidget = (one: Widget, other: Widget) =>
+  one.type === other.type && Object.keys({ ...one.params, ...other.params }).every((name) => one.params[name] === other.params[name]);
+
 /** Moves one block by one place. Returns the same list when it is already at the end. */
 export function moveWidget(widgets: Widget[], id: string, delta: 1 | -1): Widget[] {
   const from = widgets.findIndex((widget) => widget.id === id);

@@ -13,6 +13,7 @@ import { useRoute } from '@/features/network';
 import { PastLink } from '@/features/PastLink';
 import { StopTimeline } from '@/features/StopTimeline';
 import { strings } from '@/i18n';
+import { placeName } from '@/i18n/names';
 import { useServiceNow } from '@/lib/clock';
 import { buildPath, decodePolyline, projectOnPath } from '@/lib/geo';
 import { kindName, kindNoun, kindOfRoute, parseHandle } from '@/lib/network';
@@ -111,7 +112,7 @@ export default function VehiclePage() {
 
   const age = now - data.positionTime;
   const lost = freshnessOf(age) === 'lost' || gone;
-  const headsign = data.headsign ?? route?.longName ?? '';
+  const headsign = placeName(data.headsign ?? route?.longName ?? '');
   const estimated = data.estimated ?? false;
   // Nobody measured the speed of an estimated position.
   const speed = !estimated && freshnessOf(age) === 'live' ? formatSpeed(data.speedKmh) : null;
@@ -121,7 +122,7 @@ export default function VehiclePage() {
   const followedStops = new Set(followed.filter((item) => item.kind === 'stop').map((item) => item.id));
   const stops = (allStops ? data.nextStops : data.nextStops.slice(0, FIRST_STOPS)).map((stop) => ({
     key: stop.stopId,
-    name: stop.name,
+    name: placeName(stop.name),
     scheduled: stop.scheduled,
     expected: lost ? null : stop.expected,
     skipped: stop.skipped,
@@ -142,6 +143,7 @@ export default function VehiclePage() {
       <PeekArea>
         <SheetHeader
           title={strings.vehicle.towards(headsign)}
+          pageTitle={[route && strings.common.line(route.shortName), strings.vehicle.towards(headsign)].filter(Boolean).join(', ')}
           lead={
             <Pressy
               accessibilityLabel={strings.vehicle.openLine(line)}

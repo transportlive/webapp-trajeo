@@ -1,3 +1,4 @@
+import { placeName } from '@/i18n/names';
 import { useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { api } from '@/api';
@@ -23,7 +24,7 @@ export default function LineStatisticsScreen() {
           <VehicleSign large height={48} route={route} />
           <View style={styles.grow}>
             <Txt token="title" heading>
-              {route.longName}
+              {placeName(route.longName)}
             </Txt>
             <RouteTags route={route} />
           </View>

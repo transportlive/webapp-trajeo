@@ -5,9 +5,10 @@ import { carrierNames } from '@/features/carriers';
 import { ModeSummary } from '@/features/ModeSummary';
 import { network } from '@/features/network';
 import { strings } from '@/i18n';
+import { datesBetween, localDate } from '@/lib/brussels';
 import { kindName } from '@/lib/network';
 import { useStore } from '@/lib/store';
-import { formatClock, formatDelay, formatDuration } from '@/lib/time';
+import { formatClock, formatDelay, formatDuration, formatIsoDay } from '@/lib/time';
 import { walkSummary } from '@/lib/transfer';
 import { space } from '@/theme/tokens';
 import { Divider } from '@/ui/Rows';
@@ -42,6 +43,18 @@ export function tightestTransfer(legs: PlanLeg[]): number | null {
   return tightest;
 }
 
+/** When to leave, with the day unless it is today. Never "now" for a trip that has left. */
+export function departureText(at: number, now: number): string {
+  const [day, time, wait] = [localDate(at), formatClock(at), at - now];
+  const isToday = day === localDate(now);
+  if (wait <= -60) return isToday ? strings.trip.left(time) : strings.trip.leftOn(formatIsoDay(day), time);
+  if (wait < 3600) return strings.trip.leaveIn(Math.max(0, Math.floor(wait / 60)));
+  if (isToday) return strings.trip.leaveAtTime(time);
+  // Noon to noon: a day is not always 24 hours long.
+  const nextDay = datesBetween(now, now + 2 * 86_400)[1];
+  return day === nextDay ? strings.trip.leaveTomorrow(time) : strings.trip.leaveOn(formatIsoDay(day), time);
+}
+
 export const ItineraryRow = memo(function ItineraryRow({ itinerary, note, now, onPress }: {
   itinerary: Itinerary;
   note: string | null;
@@ -50,9 +63,8 @@ export const ItineraryRow = memo(function ItineraryRow({ itinerary, note, now, o
 }) {
   const routes = useStore(network, (state) => state.byId);
   const ride = itinerary.legs.find((leg) => leg.mode !== 'walk');
-  const wait = itinerary.departure - now;
   const slack = tightestTransfer(itinerary.legs);
-  const start = wait < 3600 ? strings.trip.leaveIn(Math.max(0, Math.floor(wait / 60))) : strings.trip.leaveAtTime(formatClock(itinerary.departure));
+  const start = departureText(itinerary.departure, now);
   const span = `${formatClock(itinerary.departure)} – ${formatClock(itinerary.arrival)}`;
   const duration = formatDuration(itinerary.arrival - itinerary.departure);
   const spoken = itinerary.legs

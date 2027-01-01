@@ -3,12 +3,13 @@ import { useEffect, useMemo, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ApiError } from '@/api/client';
 import { useCarrier } from '@/features/carriers';
-import { TITLES, detourRouteIds, detourSummary, formatMoment, routesOf, useLines } from '@/features/detours/texts';
+import { detourRouteIds, detourSummary, detourTitle, formatMoment, routesOf, useLines } from '@/features/detours/texts';
 import { LineSigns } from '@/features/detours/DetourRow';
 import { useDetour } from '@/features/detours/useDetours';
 import { focusMap, useMapScene } from '@/features/mapScene';
 import { LineSign } from '@/features/transit/LineSign';
 import { strings } from '@/i18n';
+import { placeName } from '@/i18n/names';
 import { useServiceNow } from '@/lib/clock';
 import type { Detour, DetourStop } from '@/models/detour';
 import { space } from '@/theme/tokens';
@@ -109,7 +110,7 @@ export default function DetourPage() {
   return (
     <View>
       <PeekArea>
-        <SheetHeader title={TITLES[detour.state]}>
+        <SheetHeader title={detourTitle(detour.state)}>
           <Txt token="bodyStrong">{detourSummary(detour, now, byId)}</Txt>
           <Txt token="meta">{sentenceOf(detour, now)}</Txt>
         </SheetHeader>
@@ -125,7 +126,7 @@ export default function DetourPage() {
           {stopsByName(detour.stops).map((stop) => (
             <Divided key={stop.id}>
               <ListRow
-                title={stop.name}
+                title={placeName(stop.name)}
                 detail={strings.detour.passing(routesOf(stop.routeIds, byId).map((route) => route.shortName))}
                 onPress={() => router.push({ pathname: '/stop/[stopId]', params: { stopId: stop.id } })}
               />
@@ -139,9 +140,9 @@ export default function DetourPage() {
         <Divided key={route.id}>
           <ListRow
             lead={<LineSign route={route} />}
-            title={route.longName}
-            detail={[...new Set(detour.ways.flatMap((way) => way.lines.filter((line) => line.routeId === route.id).map((line) => strings.vehicle.towards(line.headsign))))].join(' · ')}
-            label={`${strings.common.line(route.shortName)}, ${route.longName}`}
+            title={placeName(route.longName)}
+            detail={[...new Set(detour.ways.flatMap((way) => way.lines.filter((line) => line.routeId === route.id).map((line) => strings.vehicle.towards(placeName(line.headsign)))))].join(' · ')}
+            label={`${strings.common.line(route.shortName)}, ${placeName(route.longName)}`}
             onPress={() => router.push({ pathname: '/line/[routeId]', params: { routeId: route.id } })}
           />
         </Divided>

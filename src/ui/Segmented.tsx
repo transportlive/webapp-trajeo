@@ -2,13 +2,15 @@ import { StyleSheet, View } from 'react-native';
 import { radius, size, space } from '@/theme/tokens';
 import { usePalette } from '@/theme/useTheme';
 import { Pressy } from './Pressy';
-import { Txt } from './Txt';
+import { spokenIn, Txt } from './Txt';
 
 interface Option<T> {
   value: T;
   label: string;
   /** Full wording when the label is short. */
   spoken?: string;
+  /** When the label is in another language than the page. */
+  lang?: string;
 }
 
 /** Exclusive choice. Wraps instead of truncating. */
@@ -33,7 +35,7 @@ export function Segmented<T extends string | number>({ options, value, onChange,
             onPress={() => onChange(option.value)}
             style={[styles.segment, selected && { backgroundColor: palette.raised, borderColor: palette.accent }]}
           >
-            <Txt token="label" color={selected ? 'accent' : 'ink'} style={styles.text}>
+            <Txt token="label" color={selected ? 'accent' : 'ink'} style={styles.text} {...spokenIn(option.lang)}>
               {option.label}
             </Txt>
           </Pressy>

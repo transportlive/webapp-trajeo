@@ -115,7 +115,27 @@ export async function register(page, email, password) {
   await page.getByText(email).first().waitFor();
 }
 
+/** Page and secret of the last e-mail that would have been sent to this address. */
+export async function lastLink(email, purpose) {
+  const mails = await fetch(`${API}/mock/mails`).then((response) => response.json());
+  return mails.filter((mail) => mail.to === email && mail.purpose === purpose).at(-1)?.path;
+}
+
+/** Signed in, opens the link of the first e-mail. */
+export async function confirmAddress(page, email) {
+  await goTo(page, await lastLink(email, 'address'));
+  await page.getByRole('button', { name: 'Confirmer mon adresse' }).click();
+  await page.getByText('Adresse confirmée.').first().waitFor();
+}
+
 export const anyVehicle = async () => (await fetch(`${API}/v1/vehicles`).then((response) => response.json())).items.find((item) => !item.stale && !item.estimated && item.carrierId === 'tec');
 
 export const nearNamur = (target) =>
   target.addInitScript(() => localStorage.setItem('trajeo.preferences', JSON.stringify({ welcomed: true, lastView: { center: { lat: 50.4669, lon: 4.8675 }, zoom: 14 } })));
+
+/** Goes to an address without loading the page: a session of the web app ends with its page. */
+export const goTo = (page, path) =>
+  page.evaluate((to) => {
+    history.pushState(null, '', to);
+    dispatchEvent(new PopStateEvent('popstate', { state: null }));
+  }, path);

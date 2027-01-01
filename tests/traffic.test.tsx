@@ -18,7 +18,7 @@ import type { TrafficSection, TrafficView } from '@/models/traffic';
 import { contrastRatio } from '@/theme/signColors';
 import { palettes } from '@/theme/tokens';
 
-jest.mock('@/ui/Sheet', () => ({ PeekArea: ({ children }: { children: React.ReactNode }) => children }));
+jest.mock('@/ui/Sheet', () => ({ PeekArea: ({ children }: { children: React.ReactNode }) => children, useSheet: () => ({ close: () => {} }) }));
 
 const section = (patch: Partial<TrafficSection> = {}): TrafficSection => ({
   // From 50.00 N, 4.00 E to 50.00 N, 4.01 E.
@@ -138,11 +138,11 @@ describe('panel and sheet', () => {
   });
   it('explains what was touched, even once it is gone', async () => {
     trafficState.set({ status: 'known', view: answer([section(), section({ id: 2, state: 'free' })], { demo: true }) });
-    await render(<TouchedStreets ids={[1, 2]} onClose={() => {}} />);
+    await render(<TouchedStreets ids={[1, 2]} />);
     expect(screen.getAllByText('De Gare à Pont')).toHaveLength(2);
     expect(screen.getByText(new RegExp(strings.traffic.demoShort))).toBeTruthy();
     expect(screen.getByText(strings.traffic.busesOnly)).toBeTruthy();
-    await screen.rerender(<TouchedStreets ids={[9]} onClose={() => {}} />);
+    await screen.rerender(<TouchedStreets ids={[9]} />);
     expect(screen.getByText(strings.traffic.gone)).toBeTruthy();
   });
 });

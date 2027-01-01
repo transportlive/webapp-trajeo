@@ -6,7 +6,8 @@ import { carrierNames } from '@/features/carriers';
 import { useRoute } from '@/features/network';
 import { openLine } from '@/features/navigation';
 import { strings } from '@/i18n';
-import { countedText, dayMarks, delayText, hourMarks, HOUR_TICKS, isSmall, coverageText, enough, percent } from '@/lib/stats';
+import { placeName } from '@/i18n/names';
+import { countedText, dayMarks, delayText, hourMarks, hourTicks, isSmall, coverageText, enough, percent } from '@/lib/stats';
 import { formatIsoDay } from '@/lib/time';
 import { niceMinutes } from '@/lib/chart';
 import { space } from '@/theme/tokens';
@@ -38,20 +39,20 @@ export function RouteDelayRow({ item, rounded = false }: { item: RouteDelay; rou
   return (
     <ListRow
       lead={<LineSign route={route ?? { shortName: '?', color: null }} />}
-      title={route?.longName ?? item.routeId}
+      title={placeName(route?.longName ?? item.routeId)}
       detail={detail}
-      label={[strings.common.line(route?.shortName ?? '?'), route?.longName, detail].filter(Boolean).join(', ')}
+      label={[strings.common.line(route?.shortName ?? '?'), route && placeName(route.longName), detail].filter(Boolean).join(', ')}
       onPress={route ? () => openLine(route.id) : undefined}
     />
   );
 }
 
 /** How the number of passages of a zone is written in a chart. */
-export const zoneCounts = {
+export const zoneCounts = () => ({
   format: strings.stats.aboutPassages,
   axis: strings.stats.passages,
   few: { text: strings.stats.fewShort, legend: strings.stats.fewLegend },
-};
+});
 
 /** The circle and the hours that were counted, and why they are not exactly those asked for. */
 export function CountedZone({ zone }: { zone: ZoneArea }) {
@@ -99,9 +100,9 @@ export function ZoneResults({ data }: { data: ZoneHistory }) {
             kind="bars"
             marks={hours.marks}
             series={[{ name: strings.stats.count, values: hours.pick((item) => enough(item.count), null) }]}
-            {...zoneCounts}
+            {...zoneCounts()}
             head={strings.stats.hour}
-            ticks={HOUR_TICKS}
+            ticks={hourTicks()}
           />
           <Meta>
             {`${strings.stats.perHourNote} ${strings.stats.countNote}`}
@@ -114,7 +115,7 @@ export function ZoneResults({ data }: { data: ZoneHistory }) {
               series={[{ name: strings.stats.median, values: hours.pick((item) => item.medianDelay ?? null, null) }]}
               format={delayText}
               head={strings.stats.hour}
-              ticks={HOUR_TICKS}
+              ticks={hourTicks()}
               scale={niceMinutes}
             />
           ) : null}
@@ -124,7 +125,7 @@ export function ZoneResults({ data }: { data: ZoneHistory }) {
               kind="bars"
               marks={days.marks}
               series={[{ name: strings.stats.count, values: days.pick((item) => enough(item.passages), null) }]}
-              {...zoneCounts}
+              {...zoneCounts()}
               head={strings.stats.day}
               ticks={days.ticks.map(formatIsoDay)}
             />

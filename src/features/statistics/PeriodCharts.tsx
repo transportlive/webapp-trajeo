@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { strings } from '@/i18n';
+import { formatNumber } from '@/i18n/formats';
 import type { ChartMark } from '@/lib/chart';
 import { niceMax, niceMinutes, shareFloor } from '@/lib/chart';
 import { formatCount, formatShare, partsOf, periodShortName, valuesOf } from '@/lib/statistics';
 import type { Measure } from '@/lib/statistics';
-import { HOUR_TICKS, delayText } from '@/lib/stats';
+import { hourTicks, delayText } from '@/lib/stats';
 import type { HourFigures, StatisticsReport, TripFigures } from '@/models/statistics';
 import { space } from '@/theme/tokens';
 import { Chart } from '@/ui/Chart';
@@ -21,7 +22,7 @@ const looks: Record<Measure, { format: (value: number) => string; axis?: (value:
   onTime: { format: formatShare, scale: () => 1, floor: shareFloor },
   delay: { format: delayText, scale: niceMinutes },
   cancelled: { format: formatShare },
-  trips: { format: formatCount, axis: (value) => value.toLocaleString('fr-BE'), scale: (max) => niceMax(max) },
+  trips: { format: formatCount, axis: formatNumber, scale: (max) => niceMax(max) },
 };
 
 function MeasureChart({ measure, detail, head, marks, ticks, own, other, names }: {
@@ -101,7 +102,7 @@ export function PeriodCharts({ report, other }: { report: StatisticsReport; othe
             detail={texts.byHour}
             head={texts.hour}
             marks={HOURS.map((hour) => ({ label: `${hour} h` }))}
-            ticks={HOUR_TICKS}
+            ticks={hourTicks()}
             own={hours}
             other={other?.hours ? hourly(other.hours) : null}
           />

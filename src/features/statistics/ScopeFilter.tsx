@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { useCarriers } from '@/features/carriers';
 import { CarrierBadge } from '@/features/transit/CarrierBadge';
 import { strings } from '@/i18n';
+import { colon } from '@/i18n/formats';
 import { kindName } from '@/lib/network';
 import { kindsOf } from '@/lib/networkFilter';
 import type { DayFilter, StatisticsScope } from '@/models/statistics';
@@ -42,7 +43,7 @@ export function ScopeFilter({ scope, onChange, line, withDays }: {
   };
   return (
     <View style={open ? styles.open : null}>
-      <LinkButton label={open ? texts.filterClose : `${texts.filter}\u00a0: ${summary}`} icon={open ? X : Funnel} onPress={() => setOpen(!open)} />
+      <LinkButton label={open ? texts.filterClose : `${texts.filter}${colon()} ${summary}`} icon={open ? X : Funnel} onPress={() => setOpen(!open)} />
       {open && !line && carriers.length > 1 ? (
         <>
           <Txt token="label">{strings.carriers.title}</Txt>

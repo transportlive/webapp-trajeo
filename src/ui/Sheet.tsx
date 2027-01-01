@@ -23,9 +23,11 @@ interface SheetControl {
   setPeek: (height: number) => void;
   /** Opens the sheet of a point, as a long press on the map does. */
   choosePoint: (point: LatLon) => void;
+  /** Closes the page of the sheet. */
+  close: () => void;
 }
 
-export const SheetContext = createContext<SheetControl>({ level: 'half', setLevel: () => {}, panel: false, setPeek: () => {}, choosePoint: () => {} });
+export const SheetContext = createContext<SheetControl>({ level: 'half', setLevel: () => {}, panel: false, setPeek: () => {}, choosePoint: () => {}, close: () => {} });
 export const useSheet = () => use(SheetContext);
 
 export const sheetHeights = (available: number, peek: number): Record<SheetLevel, number> => ({

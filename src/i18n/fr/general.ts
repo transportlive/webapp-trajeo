@@ -1,4 +1,5 @@
 import { APP_NAME } from '@/config';
+import { byKey } from '../types';
 import { wait } from './words';
 
 export const general = {
@@ -24,6 +25,9 @@ export const general = {
     minutes: (min: number) => `${min} min`,
     inMinutes: (text: string) => (text === 'maintenant' ? 'maintenant' : /min$/.test(text) ? `dans ${text}` : `à ${text}`),
     scheduled: 'prévu',
+    hour: (hour: number) => `${hour} h`,
+    /** "1 h 05" */
+    duration: (hours: number, minutes: string) => `${hours} h ${minutes}`,
   },
   delay: {
     onTime: "à l’heure",
@@ -52,12 +56,12 @@ export const general = {
     notFound: "Cette page n’existe pas ou n’existe plus.",
     openMap: 'Ouvrir la carte',
     crashed: "Cet écran a rencontré une erreur.",
-    byCode: {
+    byCode: byKey({
       bad_request: 'Certaines informations ne sont pas valides. Vérifiez les champs.',
       unauthorized: 'Votre session est terminée. Reconnectez-vous.',
       invalid_credentials: 'E-mail ou mot de passe incorrect.',
       forbidden: "Vous n’avez pas accès à cette fonction.",
-      not_found: "Cet élément n’existe plus.",
+      not_found: "Cet élément n’existe pas ou n’existe plus.",
       conflict: 'Cette action n’est plus possible : la limite est atteinte, ou la décision est déjà prise.',
       too_many_pending: 'Vous avez déjà 20 photos en attente de validation. Attendez une décision avant d’en envoyer une autre.',
       email_taken: 'Un compte existe déjà avec cet e-mail. Connectez-vous.',
@@ -71,8 +75,25 @@ export const general = {
       unsupported_media: "Ce format d’image n’est pas accepté.",
       rate_limited: 'Trop de demandes. Réessayez dans quelques minutes.',
       unavailable: 'Service momentanément indisponible.',
+      suspended: 'Ce compte est suspendu. Écrivez à contact@trajeo.be pour savoir pourquoi, recevoir une copie de vos données ou les faire supprimer.',
+      boards_left: 'Supprimez d’abord vos écrans.',
+      last_admin: 'C’est le dernier administrateur : il ne peut être ni retiré, ni suspendu, ni supprimé.',
+      other_admin: 'Un autre administrateur ne se modifie que sur le serveur.',
+      account_too_new: 'Votre compte est trop récent. Réessayez trois jours après sa création.',
+      email_unverified: 'Confirmez d’abord l’adresse de votre compte, dans « Gérer mon compte ».',
+      already_verified: 'Cette adresse est déjà confirmée.',
+      address_unproven: 'Cette adresse n’a jamais été confirmée : le lien permet seulement de la reprendre.',
+      link_expired: 'Ce lien ne marche plus : il a déjà servi, ou il est trop ancien.',
+      link_opened: 'Ce lien a déjà été ouvert dans une autre page. Demandez-en un nouveau.',
+      request_changed: 'La personne a changé sa demande. Rechargez la page et relisez-la.',
+      request_waiting: 'Une demande est déjà en cours, ou votre compte l’a déjà obtenue.',
+      invalid_field: 'Un champ n’est pas valide. Vérifiez ce que vous avez écrit.',
+      unknown_line: 'Une ligne choisie n’existe plus. Retirez-la, puis réessayez.',
+      unknown_stop: 'Un arrêt choisi n’existe plus. Retirez-le, puis réessayez.',
+      link_ended: 'Ce lien ne fonctionne plus.',
+      unknown_code: 'Aucune télévision n’affiche ce code en ce moment. Vérifiez-le, ou tapez le nouveau code si celui-ci a changé.',
       internal: 'Le serveur a rencontré une erreur. Réessayez.',
-    } as Record<string, string>,
+    }),
   },
   sources: {
     title: 'Sources et licences',
@@ -89,6 +110,8 @@ export const general = {
     title: 'Informations légales',
     missing: 'À compléter par l’éditeur avant toute publication.',
     version: (date: string) => `Version du ${date}. Texte à faire valider par un avocat avant publication.`,
+    /** Above the legal pages of the other languages, until a lawyer has read them. */
+    translated: '',
     fields: {
       name: 'Éditeur',
       address: 'Adresse',

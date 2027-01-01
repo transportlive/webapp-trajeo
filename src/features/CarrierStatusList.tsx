@@ -3,6 +3,7 @@ import { api } from '@/api';
 import type { Carrier } from '@/models/carrier';
 import { useCarriers } from '@/features/carriers';
 import { strings } from '@/i18n';
+import { formatNumber } from '@/i18n/formats';
 import { kindsText } from '@/lib/network';
 import { useResource } from '@/api/resource';
 import { formatClock } from '@/lib/time';
@@ -28,7 +29,7 @@ function StatusRow({ carrier }: { carrier: Carrier }) {
         title={carrier.name}
         detail={state ? `${detail}\n${state}` : detail}
         label={[carrier.name, count, detail, state].filter(Boolean).join(', ')}
-        trail={data ? <Txt token="bodyStrong">{data.vehicles.toLocaleString('fr-BE')}</Txt> : null}
+        trail={data ? <Txt token="bodyStrong">{formatNumber(data.vehicles)}</Txt> : null}
       />
     </Divided>
   );

@@ -26,7 +26,8 @@ RUN . /etc/os-release \
 USER 101
 COPY --from=build /app/dist /srv/trajeo
 COPY --from=build /page/index.html /etc/nginx/trajeo/
-COPY deploy/_headers deploy/image/nginx.conf deploy/image/pages.conf deploy/image/*.html deploy/image/*.txt /etc/nginx/trajeo/
+COPY deploy/_headers deploy/image/nginx.conf deploy/image/pages.conf deploy/image/preview.conf deploy/image/*.html deploy/image/*.txt /etc/nginx/trajeo/
+COPY deploy/image/home /etc/nginx/trajeo/home
 COPY --chmod=755 deploy/image/start.sh /start.sh
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s CMD ["wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]

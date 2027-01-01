@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { erasePlaces, places } from '@/features/places';
 import { strings } from '@/i18n';
+import { placeName } from '@/i18n/names';
 import { useStore } from '@/lib/store';
 import { space } from '@/theme/tokens';
 import { Button, IconButton, LinkButton } from '@/ui/Button';
@@ -39,10 +40,10 @@ export default function PlacesScreen() {
           {recent.map((place) => (
             <View key={`${place.lat},${place.lon}`} style={styles.row}>
               <View style={styles.grow}>
-                <ListRow title={place.name} />
+                <ListRow title={placeName(place.name)} />
               </View>
               <IconButton
-                label={strings.places.erase(place.name)}
+                label={strings.places.erase(placeName(place.name))}
                 icon={X}
                 onPress={() => places.set({ recent: recent.filter((other) => other !== place) })}
               />

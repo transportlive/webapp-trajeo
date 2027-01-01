@@ -1,6 +1,4 @@
-import { strings } from '@/i18n';
-import { legalPages } from '@/i18n/fr/legalPages';
-import { learnPages } from '@/i18n/fr/learnPages';
+import { learnPages, legalPages, strings } from '@/i18n';
 import { noBreak, typeset } from '@/i18n/typography';
 
 function texts(value: unknown): string[] {

@@ -1,4 +1,5 @@
 import { clearResources } from '@/api/resource';
+import { language } from '@/i18n/language';
 import { getDeviceId } from '@/lib/device';
 import { isFirstLaunch } from '@/lib/firstLaunch';
 import { secureToken } from '@/lib/secureToken';
@@ -105,14 +106,21 @@ export async function signIn(email: string, password: string) {
   await start(await request<AuthResult>('/v1/auth/login', { method: 'POST', body: { email, password }, headers: await deviceHeaders() }));
 }
 
+/** The e-mails leave in the language that is read now. */
 export async function register(body: {
   email: string;
   password: string;
   displayName: string;
   birthDate: string;
   termsVersion: string;
+  kind?: 'user' | 'merchant';
 }) {
-  await start(await request<AuthResult>('/v1/auth/register', { method: 'POST', body, headers: await deviceHeaders() }));
+  await start(await request<AuthResult>('/v1/auth/register', { method: 'POST', body: { ...body, language: language() }, headers: await deviceHeaders() }));
+}
+
+/** With the key of an opened link. Ends every session of the account; the answer holds a new one for this device. */
+export async function resetPassword(key: string, newPassword: string) {
+  await start(await request<AuthResult>('/v1/auth/password/reset', { method: 'POST', body: { token: key, newPassword }, headers: await deviceHeaders() }));
 }
 
 /** Ends every session of the account, on all devices. The answer holds a new one for this device. */
@@ -121,6 +129,8 @@ export async function changePassword(currentPassword: string, newPassword: strin
     method: 'PATCH',
     body: { currentPassword, newPassword },
     auth: true,
+    // The server forgets the other devices.
+    headers: await deviceHeaders(),
   });
   await accept(fresh);
 }

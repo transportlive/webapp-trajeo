@@ -24,6 +24,9 @@ import { Screen } from '@/ui/Screen';
 import { ErrorNotice, Notice } from '@/ui/States';
 import { Meta, Txt } from '@/ui/Txt';
 
+/** What the server takes for a model. */
+const MODEL = /^[\p{L}\p{N} .\-/+'()]*$/u;
+
 export default function NewPhotoScreen() {
   const { routeId } = useLocalSearchParams<{ routeId: string }>();
   const route = useRoute(routeId);
@@ -63,6 +66,7 @@ export default function NewPhotoScreen() {
     );
   }
 
+  const modelInvalid = !MODEL.test(model);
   const pick = async (source: 'camera' | 'library') => {
     setNote(null);
     // The library opens the system picker, which needs no permission.
@@ -93,7 +97,7 @@ export default function NewPhotoScreen() {
       form.append('licenseVersion', PHOTO_LICENSE_VERSION);
       form.append('openDataConsent', String(openData));
       if (model.trim()) form.append('vehicleModel', model.trim());
-      await appendFile(form, 'image', photo.uri);
+      appendFile(form, 'image', photo);
       await api.sendPhoto(form);
       invalidateResources('me/photos');
       setSent(true);
@@ -121,7 +125,7 @@ export default function NewPhotoScreen() {
       {note ? <Notice text={note} tone="danger" /> : null}
       {photo ? (
         <>
-          <Field label={strings.photoNew.model} value={model} onChangeText={setModel} maxLength={60} />
+          <Field label={strings.photoNew.model} value={model} onChangeText={(text) => setModel(text.replace(/’/g, "'"))} maxLength={60} error={modelInvalid ? strings.photoNew.modelInvalid : null} />
           <CheckRow label={strings.photoNew.check} checked={checked} onChange={setChecked} />
           <CheckRow label={strings.photoNew.license} checked={licensed} onChange={setLicensed} />
           <CheckRow label={strings.photoNew.openData} checked={openData} onChange={setOpenData} />
@@ -129,7 +133,7 @@ export default function NewPhotoScreen() {
             {`${strings.photoNew.credit(user.displayName)}. ${strings.photoNew.process}`}
           </Meta>
           {error ? <ErrorNotice error={error} /> : null}
-          <Button label={strings.photoNew.send} kind="primary" busy={busy} disabled={!checked || !licensed} onPress={() => void send()} />
+          <Button label={strings.photoNew.send} kind="primary" busy={busy} disabled={!checked || !licensed || modelInvalid} onPress={() => void send()} />
         </>
       ) : null}
       <Button label={strings.common.cancel} onPress={() => goBack('/')} style={styles.stack} />

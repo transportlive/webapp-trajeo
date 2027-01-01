@@ -8,14 +8,17 @@ import { EMPTY_SCENE, collection, focusMap, stopFeature, useMapScene } from '@/f
 import { setTripPlace } from '@/features/trip';
 import { departureKey, openDeparture, placeText } from '@/features/stops/NearbyStops';
 import { strings } from '@/i18n';
+import { placeName } from '@/i18n/names';
+import { compareNumbers } from '@/i18n/formats';
 import { useServiceNow } from '@/lib/clock';
 import { groupLines } from '@/lib/lineGroups';
 import { kindsText, platformText } from '@/lib/network';
 import { useResource } from '@/api/resource';
 import { useStore } from '@/lib/store';
 import { space } from '@/theme/tokens';
-import { AlertList } from '@/features/transit/AlertRow';
-import { Button, ButtonRow, LinkButton } from '@/ui/Button';
+import { StopAlerts } from '@/features/transit/StopAlerts';
+import { StopActions } from '@/features/share/StopActions';
+import { Button, LinkButton } from '@/ui/Button';
 import { CarrierBadge } from '@/features/transit/CarrierBadge';
 import { FollowButton } from '@/features/transit/FollowButton';
 import { LineFilter } from '@/features/transit/LineFilter';
@@ -73,13 +76,16 @@ export default function StopPage() {
     return () => clearTimeout(timer);
   }, [stop]);
 
-  if (!stop) return <SheetPending title={strings.stop.title} resource={detail} />;
+  if (!stop) {
+    const gone = { text: strings.share.stopGone, action: strings.share.findStop, onAction: () => router.push('/search') };
+    return <SheetPending title={strings.stop.title} resource={detail} gone={gone} />;
+  }
 
   const platforms = detail.data!.platforms;
   const trains = stop.kinds?.length === 1 && stop.kinds[0] === 'train';
   const named = platforms
     .filter((item) => item.platform)
-    .sort((a, b) => a.platform!.localeCompare(b.platform!, 'fr', { numeric: true }));
+    .sort((a, b) => compareNumbers(a.platform!, b.platform!));
   const wheelchair = platform ? (platforms.find((item) => item.id === platform)?.wheelchair ?? 0) : stop.wheelchair;
   const wanted = groups.find((group) => group.key === lineFilter)?.ids;
   const items = departures.data?.items.filter((item) => !wanted || wanted.includes(item.routeId));
@@ -87,7 +93,7 @@ export default function StopPage() {
   return (
     <View>
       <PeekArea>
-        <SheetHeader title={stop.name}>
+        <SheetHeader title={placeName(stop.name)}>
           {position ? <Meta>{placeText(position, stop)}</Meta> : null}
           <View style={styles.tags}>
             <CarrierBadge carrierId={stop.carrierId} />
@@ -95,7 +101,7 @@ export default function StopPage() {
           </View>
           <Txt token="meta">{strings.stop.accessible[wheelchair]}</Txt>
         </SheetHeader>
-        <ButtonRow>
+        <StopActions id={stopId} name={placeName(stop.name)}>
           <FollowButton kind="stop" id={stopId} name={stop.name} />
           <Button
             label={strings.stop.go}
@@ -104,11 +110,11 @@ export default function StopPage() {
               router.navigate('/trip');
             }}
           />
-        </ButtonRow>
+        </StopActions>
       </PeekArea>
 
       <StopDetours stopId={stopId} />
-      <AlertList alerts={detail.data!.alerts} />
+      <StopAlerts alerts={detail.data!.alerts} stopId={stopId} platforms={platforms.length} />
 
       <SectionTitle>{strings.stop.departures}</SectionTitle>
       {named.length > 1 && named.length <= MAX_PLATFORM_TABS ? (

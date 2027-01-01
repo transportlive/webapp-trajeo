@@ -10,8 +10,10 @@ import { ModeSummary } from '@/features/ModeSummary';
 import { EMPTY_SCENE, collection, focusMap, lineFeature, stopFeature, useMapScene } from '@/features/mapScene';
 import { network } from '@/features/network';
 import { trip } from '@/features/trip';
-import { TIGHT_TRANSFER_SECONDS } from '@/features/TripResults';
+import { TIGHT_TRANSFER_SECONDS, departureText } from '@/features/TripResults';
 import { strings } from '@/i18n';
+import { placeName } from '@/i18n/names';
+import { useServiceNow } from '@/lib/clock';
 import { bboxOf, courseOf } from '@/lib/geo';
 import { platformText } from '@/lib/network';
 import { useStore } from '@/lib/store';
@@ -35,6 +37,7 @@ const legPoints = (leg: PlanLeg): [number, number][] =>
 
 export default function ItineraryPage() {
   const palette = usePalette();
+  const now = useServiceNow(15_000);
   const scheme = useScheme();
   const known = useCarriers();
   const itinerary = useStore(trip, (state) => state.selected);
@@ -88,6 +91,7 @@ export default function ItineraryPage() {
         <SheetHeader title={`${formatClock(itinerary.departure)} – ${formatClock(itinerary.arrival)}`}>
           <Txt token="meta">
             {[
+              departureText(itinerary.departure, now),
               formatDuration(itinerary.arrival - itinerary.departure),
               itinerary.transfers === 0 ? strings.trip.direct : strings.trip.transfers(itinerary.transfers),
             ].join(' · ')}
@@ -126,15 +130,15 @@ export default function ItineraryPage() {
               </View>
               <View style={styles.grow}>
                 <Txt token="bodyStrong">
-                  {`${formatClock(leg.departure)} · ${leg.from.name ?? first?.name ?? ''}`}
+                  {`${formatClock(leg.departure)} · ${placeName(leg.from.name ?? first?.name ?? '')}`}
                 </Txt>
                 {boarding ? <Txt token="label">{boarding}</Txt> : null}
-                <Txt>{strings.vehicle.towards(leg.headsign ?? route?.longName ?? '')}</Txt>
+                <Txt>{strings.vehicle.towards(placeName(leg.headsign ?? route?.longName ?? ''))}</Txt>
                 <DelayText delay={leg.delay} />
                 <Meta>
-                  {strings.trip.ride(Math.max(1, leg.stops.length - 1), leg.to.name ?? last?.name ?? '')}
+                  {strings.trip.ride(Math.max(1, leg.stops.length - 1), placeName(leg.to.name ?? last?.name ?? ''))}
                 </Meta>
-                <Txt token="bodyStrong">{`${formatClock(leg.arrival)} · ${leg.to.name ?? last?.name ?? ''}`}</Txt>
+                <Txt token="bodyStrong">{`${formatClock(leg.arrival)} · ${placeName(leg.to.name ?? last?.name ?? '')}`}</Txt>
                 {alighting ? <Txt token="label">{alighting}</Txt> : null}
               </View>
             </View>

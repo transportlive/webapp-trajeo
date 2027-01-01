@@ -20,3 +20,6 @@
   Cache-Control: public, max-age=31536000, immutable
 /index.html
   Cache-Control: no-cache
+# The browser looks for a new version of what shows the notifications.
+/sw.js
+  Cache-Control: no-cache

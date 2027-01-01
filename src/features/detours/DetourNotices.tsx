@@ -1,4 +1,5 @@
 import { strings } from '@/i18n';
+import { placeName } from '@/i18n/names';
 import type { Detour } from '@/models/detour';
 import type { PlanLeg } from '@/models/itinerary';
 import { Notice } from '@/ui/States';
@@ -25,7 +26,7 @@ export function rideThrough(leg: Pick<PlanLeg, 'tripId' | 'stops'>, detours: Det
     if (!passage || !leg.stops.length) continue;
     const ids = leg.stops.map((stop) => stop.stopId);
     const ends = [leg.stops[0], leg.stops[leg.stops.length - 1]];
-    const missed = ends.filter((stop) => passage.missedStopIds.includes(stop.stopId)).map((stop) => stop.name);
+    const missed = ends.filter((stop) => passage.missedStopIds.includes(stop.stopId)).map((stop) => placeName(stop.name));
     // Aboard over the whole section, or for a part of it.
     const isCrossed = passage.missedStopIds.some((id) => ids.includes(id)) || (ids.includes(passage.afterStopId ?? '') && ids.includes(passage.beforeStopId ?? ''));
     if (missed.length || isCrossed) return { detour, missed };

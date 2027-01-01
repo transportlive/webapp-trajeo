@@ -1,6 +1,7 @@
 import type { Stop } from '@/models/stop';
 import { useCarrier } from '@/features/carriers';
 import { strings } from '@/i18n';
+import { placeName } from '@/i18n/names';
 import { kindsText } from '@/lib/network';
 import { CarrierBadge } from '@/features/transit/CarrierBadge';
 import { ListRow } from '@/ui/Rows';
@@ -18,10 +19,10 @@ export function StopRow({ stop, detail, lead, onPress }: {
   return (
     <ListRow
       lead={lead}
-      title={stop.name}
+      title={placeName(stop.name)}
       tags={carrier ? <CarrierBadge carrierId={carrier.id} /> : null}
       detail={text}
-      label={[stop.name, carrier && strings.carriers.spoken(carrier.name), text].filter(Boolean).join(', ')}
+      label={[placeName(stop.name), carrier && strings.carriers.spoken(carrier.name), text].filter(Boolean).join(', ')}
       onPress={onPress}
     />
   );

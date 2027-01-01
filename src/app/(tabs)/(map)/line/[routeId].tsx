@@ -14,6 +14,7 @@ import { PastLink } from '@/features/PastLink';
 import { StopTimeline } from '@/features/StopTimeline';
 import type { TimelineStop } from '@/features/StopTimeline';
 import { strings } from '@/i18n';
+import { placeName } from '@/i18n/names';
 import type { ShapePath } from '@/lib/geo';
 import { bboxOf, buildPath, courseOf, decodePolyline, projectOnPath } from '@/lib/geo';
 import { useResource } from '@/api/resource';
@@ -122,7 +123,7 @@ export default function LinePage() {
       const here = byStop.get(index);
       return {
         key: stop.id,
-        name: stop.name,
+        name: placeName(stop.name),
         marked: Boolean(here),
         note: [missed.has(stop.id) && strings.detour.missed, ...(here?.map((vehicle) => strings.line.here(formatVehicleDelay(vehicle.delay))) ?? [])].filter(Boolean).join(' · '),
       };
@@ -138,7 +139,7 @@ export default function LinePage() {
   return (
     <View>
       <PeekArea>
-        <SheetHeader title={route.longName} lead={<VehicleSign large height={48} route={route} />}>
+        <SheetHeader title={placeName(route.longName)} pageTitle={`${strings.common.line(route.shortName)}, ${placeName(route.longName)}`} lead={<VehicleSign large height={48} route={route} />}>
           <RouteTags route={route} />
           <Txt token="meta">
             {/* No answer is not the same as no vehicle. */}
@@ -166,7 +167,7 @@ export default function LinePage() {
             label={strings.line.direction}
             value={Math.min(direction, directions.length - 1)}
             onChange={setDirection}
-            options={directions.map((item, index) => ({ value: index, label: strings.vehicle.towards(item.headsign ?? '') }))}
+            options={directions.map((item, index) => ({ value: index, label: strings.vehicle.towards(placeName(item.headsign ?? '')) }))}
           />
         </View>
       ) : null}

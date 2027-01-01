@@ -1,5 +1,7 @@
 import type { Route } from '@/models/route';
 import { kindOfRoute, normalizeText } from './network';
+import { compareNumbers } from '@/i18n/formats';
+import { placeName } from '@/i18n/names';
 
 /** What a rider calls one line, though its carrier may publish it as many routes. */
 export interface LineGroup {
@@ -41,9 +43,9 @@ export function groupLines(routes: Route[]): LineGroup[] {
     const others = list.filter((other) => other !== group && numberOf(other) === numberOf(group));
     if (others.length === 0) continue;
     const { area, longName } = group.route;
-    group.detail = area && others.every((other) => other.route.area !== area) ? area : longName;
+    group.detail = area && others.every((other) => other.route.area !== area) ? area : placeName(longName);
   }
   return list.sort(
-    (a, b) => Number(isService(b.route)) - Number(isService(a.route)) || (isService(a.route) ? b.ids.length - a.ids.length : 0) || a.route.shortName.localeCompare(b.route.shortName, 'fr', { numeric: true }),
+    (a, b) => Number(isService(b.route)) - Number(isService(a.route)) || (isService(a.route) ? b.ids.length - a.ids.length : 0) || compareNumbers(a.route.shortName, b.route.shortName),
   );
 }

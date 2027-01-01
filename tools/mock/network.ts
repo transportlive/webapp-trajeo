@@ -1,12 +1,14 @@
+import { createECDH } from 'node:crypto';
 import type { Departure } from '../../src/models/departure.ts';
-import { alerts } from './alerts.ts';
+import { alertIn, alerts } from './alerts.ts';
+import { namesIn } from './translations.ts';
 import type { Stop } from '../../src/models/stop.ts';
 import type { Filter } from './filter.ts';
 import type { Answer, Call } from './http.ts';
 import { Failure, fold, inside, jsonOf, pageOf, parseBbox, parseRoutes } from './http.ts';
 import { vehicleDetail, vehiclesAt } from './live.ts';
 import { plan } from './planner.ts';
-import { PHOTOS, TERMS, TRAFFIC, V11, feedTime, now } from './settings.ts';
+import { PHOTOS, TERMS, TRAFFIC, V11, feedTime, now, MAIL } from './settings.ts';
 import { SILENT, carriers } from './carriers.ts';
 import { patterns, platformIdsOf, platforms, routeById, routes, stations, stopById, version } from './data.ts';
 import { accepts, filterOf, readFilter } from './filter.ts';
@@ -19,7 +21,7 @@ function acceptsStop({ carriers: wanted, kinds }: Filter, stop: Stop): boolean {
   return (!wanted || wanted.has(stop.carrierId!)) && (types.length === 0 || types.includes(stop.kind)) && (served.length === 0 || stop.kinds!.some((kind) => served.includes(kind)));
 }
 
-function departuresOf(stopId: string, limit: number): Departure[] {
+export function departuresOf(stopId: string, limit: number): Departure[] {
   const ids = new Set(platformIdsOf(stopId));
   if (ids.size === 0) throw new Failure(404, 'not_found');
   const time = now();
@@ -55,9 +57,13 @@ function departuresOf(stopId: string, limit: number): Departure[] {
   return found.sort((a, b) => (a.expected ?? a.scheduled) - (b.expected ?? b.scheduled)).slice(0, limit);
 }
 
+/** A public key made at each start; nobody has kept the private one, and nothing is sent. */
+const WEB_PUSH_KEY = createECDH('prime256v1').generateKeys('base64url');
+
 export async function networkRoutes(call: Call): Promise<Answer | undefined> {
   const { request, key, params } = call;
   const [, resource, id, action] = call.path;
+  const language = params.get('lang') ?? 'fr';
   switch (key) {
     case 'GET /v1/config':
       return {
@@ -66,11 +72,13 @@ export async function networkRoutes(call: Call): Promise<Answer | undefined> {
           feedMode: 'replay',
           photosEnabled: PHOTOS,
           trafficEnabled: V11 ? TRAFFIC !== 'none' : undefined,
+          mailEnabled: V11 ? MAIL : undefined,
           history: { retentionDays: 30, stepSeconds: 30, delayMinutes: 0 },
           termsVersion: TERMS,
           photoLicenseVersion: TERMS,
           minimumAge: 13,
           mapStyleUrl: null,
+          webPushKey: V11 ? WEB_PUSH_KEY : undefined,
           attribution: { text: 'Source: LETEC – Open Data – 2026-12-22', url: 'https://creativecommons.org/licenses/by/4.0/', license: 'CC BY 4.0', datasetDate: '2026-12-22' },
           // The samples are recorded: nothing is read again.
           refresh: V11 ? carriers.filter(({ capabilities }) => capabilities.positions === 'measured').map(({ id }) => ({ carrierId: id, positionsSeconds: null })) : undefined,
@@ -114,6 +122,8 @@ export async function networkRoutes(call: Call): Promise<Answer | undefined> {
         },
       };
     }
+    case 'GET /v1/names':
+      return { json: { language, names: namesIn(language) }, etag: `"${version}-names-${language}"` };
     case 'GET /v1/alerts': {
       const state = params.get('state') ?? 'active';
       const [routeId, stopId] = [params.get('routeId'), params.get('stopId')];
@@ -121,7 +131,15 @@ export async function networkRoutes(call: Call): Promise<Answer | undefined> {
       const items = alerts.filter(
         (alert) => (!wanted || wanted.has(alert.carrierId!)) && (state === 'all' || alert.active === (state === 'active')) && (!routeId || alert.routeIds.includes(routeId)) && (!stopId || alert.stopIds.some((item) => platformIdsOf(stopId).includes(item))),
       );
-      return { json: { feedTime: feedTime(), ...pageOf(items, params) } };
+      return { json: { feedTime: feedTime(), ...pageOf(items.map((alert) => alertIn(alert, language)), params) } };
+    }
+    case 'GET /v1/disruptions': {
+      const wanted = (params.get('routes') ?? '').split(',').filter(Boolean);
+      if (!wanted.length || wanted.length > 50) throw new Failure(400, 'bad_request');
+      const items = wanted
+        .filter((routeId) => routeById.has(routeId))
+        .map((routeId) => ({ routeId, alerts: alerts.filter((alert) => alert.active && alert.routeIds.includes(routeId)).length, cancelled: 0 }));
+      return { json: { feedTime: feedTime(), items } };
     }
     case 'POST /v1/plan': {
       const body = await jsonOf(request);
@@ -138,6 +156,11 @@ export async function networkRoutes(call: Call): Promise<Answer | undefined> {
       };
     }
   }
+  if (resource === 'alerts' && request.method === 'GET') {
+    const alert = alerts.find((item) => item.id === id);
+    if (!alert) throw new Failure(404, 'not_found');
+    return { json: alertIn(alert, language) };
+  }
   if (resource === 'vehicles' && request.method === 'GET') return { json: vehicleDetail(Number(id)) };
   if (resource === 'routes' && request.method === 'GET') {
     const route = routeById.get(id);
@@ -152,7 +175,7 @@ export async function networkRoutes(call: Call): Promise<Answer | undefined> {
           shape: pattern.shape,
           stops: pattern.stops.map((stop, sequence) => ({ ...platforms.get(stop.id)!, sequence })),
         })),
-        alerts: alerts.filter((alert) => alert.active && alert.routeIds.includes(id)),
+        alerts: alerts.filter((alert) => alert.active && alert.routeIds.includes(id)).map((alert) => alertIn(alert, language)),
         liveVehicles: vehiclesAt(now(), null, new Set([id])).length,
       },
     };
@@ -169,7 +192,7 @@ export async function networkRoutes(call: Call): Promise<Answer | undefined> {
         stop,
         platforms: stop.kind === 'station' ? ids.map((item) => platforms.get(item)) : [],
         routes: [...serving].map((item) => routeById.get(item)),
-        alerts: alerts.filter((alert) => alert.active && alert.stopIds.some((item) => ids.includes(item))),
+        alerts: alerts.filter((alert) => alert.active && alert.stopIds.some((item) => ids.includes(item))).map((alert) => alertIn(alert, language)),
       },
     };
   }

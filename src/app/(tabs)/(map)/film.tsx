@@ -23,6 +23,8 @@ import { Meta } from '@/ui/Txt';
 const WINDOW = 1_800;
 const DAY = 86_400;
 
+const moment = (at: number) => strings.zone.moment(dateField(at), formatClock(at));
+
 export default function FilmPage() {
   const film = useFilm();
   return film === 'all' ? <Player /> : <NoFilm title={strings.zone.filmTitle} text={film === 'general' ? strings.past.noZoneFilm : undefined} pending={film === null} />;
@@ -35,7 +37,7 @@ function Player() {
   const range = useStore(pastState, (state) => state.range);
   const [from, setFrom] = useState(limits.at);
   const [time, setTime] = useState(formatClock(limits.at));
-  const [invalid, setInvalid] = useState(false);
+  const [invalid, setInvalid] = useState<string | null>(null);
 
   useMapScene(
     useMemo(() => ({ stops: collection([]), zone: center ? { center, radiusMeters, editable: false } : null }), [center, radiusMeters]),
@@ -64,12 +66,13 @@ function Player() {
   const go = (start: number) => {
     setFrom(start);
     setTime(formatClock(start));
-    setInvalid(false);
+    setInvalid(null);
   };
   const goToTime = () => {
     const start = parseDateTime(dateField(from), time);
-    if (start !== null && fits(start)) go(start);
-    else setInvalid(true);
+    if (start === null) setInvalid(strings.trip.invalidTime);
+    else if (fits(start)) go(start);
+    else setInvalid(strings.zone.filmLimits(moment(Math.ceil(limits.min / 60) * 60), moment(limits.max - WINDOW)));
   };
 
   return (
@@ -95,7 +98,7 @@ function Player() {
           onSubmitEditing={goToTime}
           keyboardType="numbers-and-punctuation"
           maxLength={5}
-          error={invalid ? strings.trip.invalidTime : null}
+          error={invalid}
         />
         <Button label={strings.zone.filmGo} onPress={goToTime} />
       </View>

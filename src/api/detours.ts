@@ -1,3 +1,4 @@
+import { language } from '@/i18n/language';
 import type { Bbox } from '@/lib/geo';
 import { formatBbox } from '@/lib/geo';
 import type { Detour, DetourList } from '@/models/detour';
@@ -23,9 +24,9 @@ export const detoursApi = {
         trips: trips?.join(),
         carriers: carriers?.length ? carriers.join() : undefined,
         source,
-        lang: 'fr',
+        lang: language(),
       })}`,
       { signal },
     ),
-  detour: (id: string, signal?: Signal) => request<Detour>(`/v1/detours/${encodeURIComponent(id)}${query({ lang: 'fr' })}`, { signal }),
+  detour: (id: string, signal?: Signal) => request<Detour>(`/v1/detours/${encodeURIComponent(id)}${query({ lang: language() })}`, { signal }),
 };

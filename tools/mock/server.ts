@@ -3,19 +3,23 @@
  * with made-up trips. MOCK_V11=0 makes it answer like a server that only knows the first version;
  * MOCK_SILENT=sncb silences one company, MOCK_EXTRA=1 adds one that the app does not know, MOCK_HEADWAY=60 fills the roads;
  * MOCK_FILM=general or none closes the films; MOCK_STATISTICS=none is the first day of the statistics;
+ * MOCK_MAIL=none sends no e-mail, otherwise GET /mock/mails shows the links;
  * MOCK_TRAFFIC=none hides the traffic layer, first is its first days. Never part of the app: nothing under src/ imports it, and the app only
  * reaches it when EXPO_PUBLIC_API_URL points here (`npm run web:mock`).
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createServer } from 'node:http';
 import { accountRoutes } from './accounts.ts';
+import { adminRoutes } from './admin.ts';
 import { addressRoutes } from './addresses.ts';
 import { boardRoutes } from './boards.ts';
 import { carrierRoutes } from './carrierRoutes.ts';
+import { commuteAlertRoutes } from './commuteAlerts.ts';
 import { contributionRoutes } from './contributions.ts';
 import { detourRoutes } from './detours.ts';
 import { historyRoutes } from './history.ts';
 import { developerRoutes } from './developers.ts';
+import { displayRoutes } from './displays.ts';
 import type { Answer } from './http.ts';
 import { Failure } from './http.ts';
 import { networkRoutes } from './network.ts';
@@ -24,12 +28,14 @@ import { openDataRoutes } from './openData.ts';
 import { photoRoutes } from './photos.ts';
 import { reportRoutes } from './reports.ts';
 import { PORT, V11, now } from './settings.ts';
+import { televisionRoutes } from './televisions.ts';
 import { trafficRoutes } from './traffic.ts';
+import { recoveryRoutes } from './recovery.ts';
 import { serveLive, vehiclesAt } from './live.ts';
 
-const MODULES = [networkRoutes, carrierRoutes, accountRoutes, photoRoutes, reportRoutes, historyRoutes, addressRoutes, boardRoutes, openDataRoutes, networkStatisticsRoutes, developerRoutes, detourRoutes, trafficRoutes, contributionRoutes];
+const MODULES = [networkRoutes, carrierRoutes, accountRoutes, photoRoutes, reportRoutes, historyRoutes, addressRoutes, boardRoutes, openDataRoutes, networkStatisticsRoutes, developerRoutes, detourRoutes, trafficRoutes, contributionRoutes, displayRoutes, televisionRoutes, adminRoutes, recoveryRoutes, commuteAlertRoutes];
 /** What a server of the first version answers to. */
-const FIRST_MODULES = MODULES.filter((routes) => routes !== addressRoutes && routes !== carrierRoutes && routes !== boardRoutes && routes !== networkStatisticsRoutes && routes !== developerRoutes && routes !== detourRoutes && routes !== trafficRoutes && routes !== contributionRoutes);
+const FIRST_MODULES = MODULES.filter((routes) => routes !== addressRoutes && routes !== carrierRoutes && routes !== boardRoutes && routes !== networkStatisticsRoutes && routes !== developerRoutes && routes !== detourRoutes && routes !== trafficRoutes && routes !== contributionRoutes && routes !== displayRoutes && routes !== televisionRoutes && routes !== adminRoutes && routes !== recoveryRoutes && routes !== commuteAlertRoutes);
 
 export async function handle(request: IncomingMessage, url: URL): Promise<Answer> {
   const { searchParams: params } = url;

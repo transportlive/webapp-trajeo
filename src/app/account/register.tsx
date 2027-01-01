@@ -6,24 +6,28 @@ import { register } from '@/api/session';
 import { TERMS_VERSION } from '@/config';
 import { afterSignIn, parseBirthDate } from '@/features/account';
 import { serverConfig } from '@/features/config';
+import { LanguageChoice } from '@/features/LanguageChoice';
 import { goBack } from '@/features/navigation';
 import { strings } from '@/i18n';
+import { useDraft } from '@/lib/draft';
 import { useStore } from '@/lib/store';
 import { space } from '@/theme/tokens';
 import { Button, LinkButton } from '@/ui/Button';
 import { Field } from '@/ui/Field';
 import { CheckRow } from '@/ui/Rows';
 import { Screen } from '@/ui/Screen';
+import { Segmented } from '@/ui/Segmented';
 import { ErrorNotice } from '@/ui/States';
-import { Meta } from '@/ui/Txt';
+import { Meta, Txt } from '@/ui/Txt';
 
 const MIN_PASSWORD = 10;
 
 export default function RegisterScreen() {
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useDraft('account/email');
   const [password, setPassword] = useState('');
-  const [displayName, setDisplayName] = useState('');
+  const [displayName, setDisplayName] = useDraft('account/name');
   const [birthDate, setBirthDate] = useState('');
+  const [kind, setKind] = useState<'user' | 'merchant'>('user');
   const [accepted, setAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -39,7 +43,7 @@ export default function RegisterScreen() {
     setError(null);
     try {
       // The version sent is the one this app shows, never one it has not displayed.
-      await register({ email: email.trim(), password, displayName: displayName.trim(), birthDate: parsed, termsVersion: TERMS_VERSION });
+      await register({ email: email.trim(), password, displayName: displayName.trim(), birthDate: parsed, termsVersion: TERMS_VERSION, ...(kind === 'merchant' ? { kind } : null) });
       afterSignIn();
     } catch (caught) {
       setError(caught);
@@ -51,6 +55,7 @@ export default function RegisterScreen() {
 
   return (
     <Screen>
+      <LanguageChoice />
       <Field
         label={strings.account.email}
         value={email}
@@ -82,6 +87,16 @@ export default function RegisterScreen() {
         autoComplete="off"
         maxLength={10}
       />
+      <View style={{ gap: space.x1, marginBottom: space.x4 }}>
+        <Txt token="label">{strings.kinds.question}</Txt>
+        <Segmented
+          label={strings.kinds.question}
+          value={kind}
+          options={[{ value: 'user', label: strings.kinds.choices.user }, { value: 'merchant', label: strings.kinds.choices.merchant }]}
+          onChange={setKind}
+        />
+        <Meta>{kind === 'merchant' ? strings.kinds.merchantHint : strings.kinds.administrationHint}</Meta>
+      </View>
       <CheckRow label={strings.account.acceptTerms} checked={accepted} onChange={setAccepted} />
       <LinkButton label={strings.account.readTerms} onPress={() => router.push({ pathname: '/legal/[page]', params: { page: 'terms' } })} />
       <Meta>

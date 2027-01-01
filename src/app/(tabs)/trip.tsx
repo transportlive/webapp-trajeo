@@ -7,12 +7,16 @@ import { patiently } from '@/api/retry';
 import type { Itinerary } from '@/models/itinerary';
 import { carrierNames, useCarriers, useTripFilter } from '@/features/carriers';
 import { locate } from '@/features/location';
+import { openOnMap } from '@/features/navigation';
 import { preferences } from '@/features/preferences';
 import { TripOptions } from '@/features/TripOptions';
 import { ItineraryRow, distinction } from '@/features/TripResults';
 import { brusselsTime, setTripPlace, trip } from '@/features/trip';
 import { strings } from '@/i18n';
+import { placeName } from '@/i18n/names';
+import { colon } from '@/i18n/formats';
 import { serviceNow, useServiceNow } from '@/lib/clock';
+import { distanceMeters } from '@/lib/geo';
 import { isFiltered } from '@/lib/networkFilter';
 import { useStore } from '@/lib/store';
 import { formatClock, formatDistance } from '@/lib/time';
@@ -29,6 +33,8 @@ import { Meta, Txt } from '@/ui/Txt';
 
 const WALK_CHOICES = [500, 1000, 2000] as const;
 const LATER_SECONDS = 1800;
+/** Closer than this, there is nothing to plan. */
+const SAME_PLACE_METERS = 30;
 
 function PlaceButton({ side }: { side: 'from' | 'to' }) {
   const palette = usePalette();
@@ -37,14 +43,14 @@ function PlaceButton({ side }: { side: 'from' | 'to' }) {
   return (
     <Pressy
       onPress={() => router.push({ pathname: '/search', params: { pick: side } })}
-      accessibilityLabel={`${side === 'from' ? strings.trip.pickFrom : strings.trip.pickTo}\u00a0: ${place?.name ?? strings.trip.choose}`}
+      accessibilityLabel={`${side === 'from' ? strings.trip.pickFrom : strings.trip.pickTo}${colon()} ${place ? placeName(place.name) : strings.trip.choose}`}
       style={[styles.place, { borderColor: palette.lineControl, backgroundColor: palette.raised }]}
     >
       <Txt token="label" color="inkSecondary" style={styles.placeLabel}>
         {label}
       </Txt>
       <Txt token={place ? 'bodyStrong' : 'body'} color={place ? 'ink' : 'inkSecondary'} style={styles.grow}>
-        {place?.name ?? strings.trip.choose}
+        {place ? placeName(place.name) : strings.trip.choose}
       </Txt>
     </Pressy>
   );
@@ -52,7 +58,7 @@ function PlaceButton({ side }: { side: 'from' | 'to' }) {
 
 export default function TripScreen() {
   const now = useServiceNow(15_000);
-  const { from, to, when, result } = useStore(trip, (state) => state);
+  const { from, to, when, result, criteria } = useStore(trip, (state) => state);
   const maxWalkMeters = useStore(preferences, (state) => state.maxWalkMeters);
   const filter = useTripFilter();
   // An older server does not know these two.
@@ -61,28 +67,30 @@ export default function TripScreen() {
   const [busy, setBusy] = useState(false);
   const [locating, setLocating] = useState(false);
   const [notLocated, setNotLocated] = useState(false);
-  const [error, setError] = useState<unknown>(null);
   const [asked, setAsked] = useState<{ time: number; arriveBy: boolean } | null>(null);
-  // An answer for other places than those shown is of no use.
+  const wanted = JSON.stringify([when, maxWalkMeters, options]);
+  // An answer for other places or criteria than those shown is of no use.
   const running = useRef<AbortController | null>(null);
-  useEffect(() => () => running.current?.abort(), [from, to]);
+  useEffect(() => () => running.current?.abort(), [from, to, wanted]);
+  const [failed, setFailed] = useState<{ error: unknown; wanted: string } | null>(null);
+  const error = failed?.wanted === wanted ? failed.error : null;
   const timeInvalid = when.mode !== 'now' && brusselsTime(now, when.time, 0) === null;
 
   const plan = async (time: number, arriveBy: boolean) => {
     if (!from || !to) return;
     const { signal } = (running.current = new AbortController());
     setBusy(true);
-    setError(null);
+    setFailed(null);
     setAsked({ time, arriveBy });
     try {
       const planned = await patiently(
         () => api.plan({ from: { lat: from.lat, lon: from.lon }, to: { lat: to.lat, lon: to.lon }, time, arriveBy, maxWalkMeters, ...options }, signal),
         signal,
       );
-      if (!signal.aborted) trip.set({ result: planned });
+      if (!signal.aborted) trip.set({ result: planned, criteria: wanted });
     } catch (caught) {
       if (signal.aborted) return;
-      setError(caught);
+      setFailed({ error: caught, wanted });
       trip.set({ result: null });
     } finally {
       setBusy(false);
@@ -105,9 +113,10 @@ export default function TripScreen() {
 
   const open = (itinerary: Itinerary) => {
     trip.set({ selected: itinerary });
-    router.navigate('/itinerary');
+    openOnMap('/itinerary');
   };
-  const itineraries = result?.itineraries;
+  const itineraries = criteria === wanted ? result?.itineraries : undefined;
+  const samePlace = from !== null && to !== null && distanceMeters(from.lat, from.lon, to.lat, to.lon) < SAME_PLACE_METERS;
 
   return (
     <Screen topInset>
@@ -177,11 +186,12 @@ export default function TripScreen() {
         label={strings.trip.search}
         kind="primary"
         busy={busy}
-        disabled={!from || !to || timeInvalid}
+        disabled={!from || !to || samePlace || timeInvalid}
         onPress={() => void search()}
         style={styles.block}
       />
 
+      {samePlace ? <Notice text={strings.trip.samePlace} /> : null}
       {error ? <ErrorNotice error={error} onRetry={() => void search()} /> : null}
       {busy && !itineraries ? <Skeleton lines={3} /> : null}
       {itineraries?.length === 0 ? <Notice text={options ? `${strings.trip.none} ${strings.trip.narrow}` : strings.trip.none} /> : null}

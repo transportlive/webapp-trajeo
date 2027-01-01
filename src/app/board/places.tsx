@@ -3,9 +3,12 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { Zone } from '@/models/zone';
 import { MAX_COMMUTES, useCommutes, useZones } from '@/features/board';
+import { ForMembers } from '@/features/board/ForMembers';
 import { describeDays } from '@/features/follows';
+import { openInTabs } from '@/features/navigation';
 import { startZone } from '@/features/zone';
 import { strings } from '@/i18n';
+import { colon } from '@/i18n/formats';
 import { formatRadius } from '@/lib/time';
 import { space } from '@/theme/tokens';
 import { Button, ButtonRow, IconButton } from '@/ui/Button';
@@ -15,8 +18,16 @@ import { ErrorNotice, Notice, Skeleton } from '@/ui/States';
 import { Txt } from '@/ui/Txt';
 import { Trash2 } from '@/ui/icons';
 
-/** Zones and commutes typed in by the user. */
 export default function BoardPlacesScreen() {
+  return (
+    <ForMembers>
+      <BoardPlaces />
+    </ForMembers>
+  );
+}
+
+/** Zones and commutes typed in by the user. */
+function BoardPlaces() {
   const zones = useZones();
   const commutes = useCommutes();
   const [deleting, setDeleting] = useState<Zone | null>(null);
@@ -31,7 +42,7 @@ export default function BoardPlacesScreen() {
   }
   const openZone = (zone: Zone) => {
     startZone(zone.center, zone.radiusMeters, zone.id);
-    router.dismissTo('/zone');
+    openInTabs('/zone');
   };
   const remove = async (zone: Zone) => {
     setError(null);
@@ -54,7 +65,7 @@ export default function BoardPlacesScreen() {
             <View style={styles.grow}>
               <ListRow title={zone.name} detail={strings.zone.spoken(formatRadius(zone.radiusMeters))} onPress={() => openZone(zone)} />
             </View>
-            <IconButton label={`${strings.common.delete}\u00a0: ${zone.name}`} icon={Trash2} onPress={() => setDeleting(zone)} />
+            <IconButton label={`${strings.common.delete}${colon()} ${zone.name}`} icon={Trash2} onPress={() => setDeleting(zone)} />
           </View>
           {deleting?.id === zone.id ? (
             <>
@@ -72,7 +83,7 @@ export default function BoardPlacesScreen() {
         title={strings.board.addZone}
         onPress={() => {
           startZone(null);
-          router.dismissTo('/zone');
+          openInTabs('/zone');
         }}
       />
       <Divider />

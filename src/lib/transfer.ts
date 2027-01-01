@@ -1,5 +1,7 @@
 import type { PlanLeg } from '@/models/itinerary';
 import { strings } from '@/i18n';
+import { placeName } from '@/i18n/names';
+import { uncapital } from '@/i18n/formats';
 import { normalizeText, platformText } from './network';
 import { formatDuration } from './time';
 
@@ -18,7 +20,7 @@ export function platformChange(legs: PlanLeg[], index: number): { platform: stri
   if (from.stopId && from.stopId === to.stopId) return null;
   const text = platformText(to.platform ?? next.from.platform, next.mode);
   // It comes inside a sentence.
-  return { platform: text && text.charAt(0).toLocaleLowerCase('fr-BE') + text.slice(1) };
+  return { platform: text && uncapital(text) };
 }
 
 /** What to do on foot, in a few words. */
@@ -33,5 +35,5 @@ export function walkInstruction(legs: PlanLeg[], index: number): string {
   const change = platformChange(legs, index);
   if (change) return strings.trip.changePlatform(change.platform);
   const { to, departure, arrival } = legs[index];
-  return strings.trip.walkTo(formatDuration(arrival - departure), to.name || strings.trip.destination);
+  return strings.trip.walkTo(formatDuration(arrival - departure), (to.name && placeName(to.name)) || strings.trip.destination);
 }

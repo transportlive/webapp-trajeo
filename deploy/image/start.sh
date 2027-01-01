@@ -94,29 +94,38 @@ echo 'add_header X-Robots-Tag $robots always;' | tee -a "$out/headers.conf" >>"$
 # The build wrote it from identity.json.
 app=$(sed -n 's|.*<title>\(.*\)</title>.*|\1|p' "$out/index.html")
 [ -n "$app" ]
-for part in head body; do
-  sed "s|@APP@|$app|g" "$site/home-$part.html" >"$out/home-$part.html"
-done
-# The first page says what the app is while it loads, and to those who do not run it.
-if [ -n "$public" ]; then
-  robots=
-  sed "s|@SITE@|$public|g; s|@APP@|$app|g" "$site/home-public.html" >"$out/home-public.html"
-else
+# The first page says what the app is while it loads, and to those who do not run it: once in each language.
+robots=
+if [ -z "$public" ]; then
   robots=noindex
-  : >"$out/home-public.html"
   echo 'SITE_URL is not set: this site asks search engines not to index it.' >&2
 fi
-sed -e "/<meta name=\"description\"/{
+for language in fr nl en; do
+  for part in head body public; do
+    sed "s|@SITE@|$public|g; s|@APP@|$app|g" "$site/home/$part.$language.html" >"$out/home-$part.html"
+  done
+  [ -n "$public" ] || : >"$out/home-public.html"
+  sed -e "/<meta name=\"description\"/{
 r $out/home-head.html
 r $out/home-public.html
 d
-}" -e '/<title>/d' -e "/<div id=\"root\">/{
+}" -e '/<title>/d' -e "s|<html lang=\"[a-zA-Z-]*\"|<html lang=\"$language\"|" -e "/<div id=\"root\">/{
 s|<div id=\"root\">|&<!-- intro -->|
 }" "$out/index.html" | awk -v intro="$out/home-body.html" '
   { at = index($0, "<!-- intro -->") }
   at { printf "%s", substr($0, 1, at - 1); while ((getline line < intro) > 0) printf "%s", line; print substr($0, at + 14); next }
-  { print }' >"$out/home.html"
-[ "$(grep -c '<title>' "$out/home.html")" = 1 ] && grep -q '<h1>' "$out/home.html" && grep -q 'name="description"' "$out/home.html"
+  { print }' >"$out/home.$language.html"
+  [ "$(grep -c '<title>' "$out/home.$language.html")" = 1 ] && grep -q '<h1>' "$out/home.$language.html" &&
+    grep -q 'name="description"' "$out/home.$language.html" && grep -q "<html lang=\"$language\"" "$out/home.$language.html"
+done
+
+# The page of a stop. The first block is what stays when the API has no name for it; see preview.conf.
+sed -e "/<meta name=\"description\"/{
+i <!--# block name=\"plain\" -->
+a <title>$app</title><!--# endblock --><!--# include virtual=\"/preview\" stub=\"plain\" -->
+}" -e '/<title>/d' -e 's|<html lang="[a-zA-Z-]*"|<html lang="<!--# echo var="shared_language" -->"|' "$out/index.html" >"$out/stop.html"
+grep -q '<html lang="<!--# echo' "$out/stop.html"
+[ "$(grep -c '<title>' "$out/stop.html")" = 1 ] && grep -q '^<!--# block name="plain" -->$' "$out/stop.html"
 
 # Name servers of this machine: the address of the API is looked up while running. An IPv6 one needs brackets.
 servers=$(awk '$1 == "nameserver" { sub(/%.*/, "", $2); print index($2, ":") ? "[" $2 "]" : $2 }' /etc/resolv.conf | tr '\n' ' ')

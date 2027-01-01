@@ -1,17 +1,14 @@
 import { network } from '@/features/network';
 import { strings } from '@/i18n';
+import { compareNumbers } from '@/i18n/formats';
 import { kindOfRoute } from '@/lib/network';
 import { useStore } from '@/lib/store';
 import { formatClock, formatDate } from '@/lib/time';
 import type { Detour } from '@/models/detour';
 import type { Route } from '@/models/route';
 
-export const TITLES = {
-  active: strings.detour.observed,
-  ending: strings.detour.ending,
-  unknown: strings.detour.unknown,
-  over: strings.detour.over,
-};
+const TITLES = { active: 'observed', ending: 'ending', unknown: 'unknown', over: 'over' } as const;
+export const detourTitle = (state: Detour['state']) => strings.detour[TITLES[state]];
 
 export const detourRouteIds = (detour: Detour) => [...new Set(detour.ways.flatMap((way) => way.lines.map((line) => line.routeId)))];
 
@@ -21,7 +18,7 @@ export const useLines = () => useStore(network, (state) => state.byId);
 /** One line of each number, in the order of the numbers. */
 export function routesOf(ids: string[], byId = network.get().byId): Route[] {
   const routes = ids.flatMap((id) => byId.get(id) ?? []);
-  return [...new Map(routes.map((route) => [route.shortName, route])).values()].sort((a, b) => a.shortName.localeCompare(b.shortName, 'fr', { numeric: true }));
+  return [...new Map(routes.map((route) => [route.shortName, route])).values()].sort((a, b) => compareNumbers(a.shortName, b.shortName));
 }
 
 /** "14:10", or "20 décembre, 14:10" when it was another day. */

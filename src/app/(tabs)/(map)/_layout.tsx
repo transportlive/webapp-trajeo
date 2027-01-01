@@ -1,4 +1,4 @@
-import { Slot, router, useIsFocused, usePathname, useSegments } from 'expo-router';
+import { Slot, router, useIsFocused, useNavigation, usePathname, useSegments } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import type { ViewStyle } from 'react-native';
@@ -6,8 +6,8 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RequestsPaused } from '@/api/resource';
 import { MapChrome, PastFrame } from '@/features/map/MapChrome';
-import { MapChoice } from '@/features/map/MapChoice';
-import type { Choice } from '@/features/map/MapChoice';
+import { mapChoice } from '@/features/map/choice';
+import type { Choice } from '@/features/map/choice';
 import { pressTarget } from '@/features/map/pressTarget';
 import { useAmbientStops } from '@/features/map/useAmbientStops';
 import { useInitialView } from '@/features/map/useInitialView';
@@ -20,10 +20,9 @@ import { useDetourOverlay } from '@/features/detours/useDetours';
 import { useFilm } from '@/features/film';
 import { userLocation, watchLocation } from '@/features/location';
 import { liveStatus, mapDriver } from '@/features/mapDriver';
-import { collection, focusMap, scene } from '@/features/mapScene';
-import { goBack, setMapOnTop } from '@/features/navigation';
+import { collection, scene } from '@/features/mapScene';
+import { goBack, isAskedByTab, forgetAskedByTab, setMapOnTop } from '@/features/navigation';
 import { usePaceWatch } from '@/features/pace';
-import { wantedPoint } from '@/features/picker';
 import { preferences } from '@/features/preferences';
 import { useTraffic } from '@/features/traffic/state';
 import { setView3D, view3d } from '@/features/view3d';
@@ -67,19 +66,17 @@ export default function MapLayout() {
   const [peek, setPeek] = useState(180);
   const [level, setLevel] = useState<SheetLevel>(() => openingLevel(pathname));
   const [view, setView] = useState<MapView | null>(null);
-  const [choice, setChoice] = useState<Choice | null>(null);
+  const choice = useStore(mapChoice, (state) => (pathname === '/choice' ? state.choice : null));
   const slideMs = reduced ? 0 : wide ? motion.swap : SHEET_SLIDE_MS;
   const { collapsed, gone, setCollapsed, setOpened } = usePanel(pathname !== '/', slideMs);
   const openChoice = useCallback((next: Choice) => {
-    setChoice(next);
+    mapChoice.set({ choice: next });
+    // The page may be there already, put away.
     setOpened(true);
     setLevel('half');
-  }, [setOpened]);
+    if (pathname !== '/choice') router.push('/choice');
+  }, [setOpened, pathname]);
   const choosePoint = useCallback((point: LatLon & { name?: string }) => openChoice({ kind: 'point', point }), [openChoice]);
-  const closeChoice = () => {
-    setChoice(null);
-    setOpened(pathname !== '/');
-  };
   const changeLevel = useCallback((next: SheetLevel) => {
     // Another height is not a new choice: a page opened over the bare map still gives it back.
     if (collapsed !== (next === 'hidden')) setCollapsed(!collapsed);
@@ -110,23 +107,25 @@ export default function MapLayout() {
   useEffect(() => {
     if (isPast) void setView3D(false);
   }, [isPast]);
-  // A place chosen on another page opens here, once the page is back.
-  const wanted = useStore(wantedPoint, (state) => state.point);
-  useEffect(() => {
-    if (!wanted || pathname !== '/') return;
-    wantedPoint.set({ point: null });
-    if (wanted.name) focusMap({ lat: wanted.lat, lon: wanted.lon, zoom: 16 });
-  }, [wanted, pathname]);
-
-  // Closing a choice when the page changes keeps one content in the sheet.
   const [lastPath, setLastPath] = useState(pathname);
   if (lastPath !== pathname) {
     setLastPath(pathname);
-    const opened = pathname === '/' ? wanted : null;
-    setChoice(opened && { kind: 'point', point: opened });
-    setLevel(opened ? 'half' : openingLevel(pathname));
-    setOpened(opened !== null || pathname !== '/');
+    setLevel(openingLevel(pathname));
+    setOpened(pathname !== '/');
   }
+
+  const navigation = useNavigation();
+  /** To the page before. One that another tab asked for leaves the map, and gives that tab back. */
+  const close = () => {
+    const pages = navigation.getState()?.routes.find((route) => route.name === '(map)')?.state;
+    const alone = !pages || pages.routes.length < 2;
+    if (!isAskedByTab(pathname)) return alone ? router.replace('/') : goBack();
+    const tab = forgetAskedByTab();
+    if (alone) router.replace('/');
+    else router.back();
+    // Once the map has lost the page: the browser is told of one step at a time.
+    setTimeout(() => navigation.dispatch({ type: 'NAVIGATE', payload: { name: tab } }), 0);
+  };
 
   // The greeting goes away with the first thing opened.
   useEffect(() => {
@@ -202,7 +201,6 @@ export default function MapLayout() {
   const visibleCount = useStore(liveStatus, (state) => state.visible);
 
   const openVehicle = (handle: number) => {
-    setChoice(null);
     // The page may be there already, put away.
     setOpened(true);
     const target = { pathname: '/vehicle/[handle]' as const, params: { handle: String(handle) } };
@@ -218,16 +216,12 @@ export default function MapLayout() {
 
   const content = (
     <RequestsPaused value={gone}>
-      {choice ? <MapChoice choice={choice} onClose={closeChoice} onVehicle={openVehicle} /> : null}
-      {/* Kept mounted: it holds the history of the sheet. */}
-      <View style={choice ? styles.hidden : null}>
-        <Slot />
-      </View>
+      <Slot />
     </RequestsPaused>
   );
 
   return (
-    <SheetContext value={{ level: shownLevel, setLevel: changeLevel, panel: wide, setPeek, choosePoint }}>
+    <SheetContext value={{ level: shownLevel, setLevel: changeLevel, panel: wide, setPeek, choosePoint, close }}>
       <View
         style={[styles.fill, { backgroundColor: palette.mapLand }]}
         onLayout={({ nativeEvent: { layout } }) => {
@@ -322,7 +316,7 @@ export default function MapLayout() {
             resetKey={pathname}
             gone={gone}
             onDismiss={
-              choice ? closeChoice : pathname === '/' || isPast ? undefined : () => router.dismissTo('/')
+              pathname === '/' || isPast ? undefined : () => (isAskedByTab(pathname) ? close() : router.dismissTo('/'))
             }
           >
             {content}
@@ -336,7 +330,6 @@ export default function MapLayout() {
 const styles = StyleSheet.create({
   // A browser scrolls what is only hidden, to reach a focused button of the sheet that is below the screen.
   fill: { flex: 1, overflow: Platform.OS === 'web' ? ('clip' as ViewStyle['overflow']) : 'hidden' },
-  hidden: { display: 'none' },
   besidePanel: { marginLeft: size.panel },
   panel: { position: 'absolute', zIndex: 1, top: 0, bottom: 0, left: 0, width: size.panel, borderRightWidth: StyleSheet.hairlineWidth },
 });

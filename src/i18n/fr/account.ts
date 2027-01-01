@@ -1,3 +1,4 @@
+import { byKey } from '../types';
 import { plural } from './words';
 
 export const account = {
@@ -11,6 +12,10 @@ export const account = {
     calm: 'Rien à signaler',
     noBus: 'Aucun véhicule en circulation',
     late: (count: number) => plural(count, 'véhicule en retard', 'véhicules en retard'),
+    alertsNow: (count: number) => plural(count, 'alerte en cours', 'alertes en cours'),
+    cancelled: (count: number) => plural(count, 'départ supprimé aujourd’hui', 'départs supprimés aujourd’hui'),
+    running: (count: number) => plural(count, 'véhicule en circulation', 'véhicules en circulation'),
+    delayUnknown: 'retard inconnu',
     alerts: 'Alertes sur vos lignes',
     allAlerts: 'Toutes les alertes',
     edit: 'Régler',
@@ -51,7 +56,6 @@ export const account = {
     channel: 'Retards et suppressions',
     pushEnable: 'Activer les notifications',
     pushDenied: 'Notifications refusées. Le suivi reste actif dans l’app. Vous pouvez les autoriser dans les réglages de l’appareil.',
-    pushWeb: "Les notifications n’existent que dans l’app iOS et Android.",
     pushFailed: "L’activation a échoué. Réessayez plus tard.",
     pushFull: 'Vous avez déjà activé les notifications sur 10 appareils. Désactivez-les sur l’un d’eux pour ajouter celui-ci.',
     limits: 'Une notification par course et par motif, quatre par jour et par ligne au plus. Jamais de lieu dans le texte affiché sur l’écran verrouillé.',
@@ -74,9 +78,14 @@ export const account = {
     stops: 'Arrêts concernés',
     moreLines: (count: number) => `+ ${plural(count, 'ligne', 'lignes')}`,
     source: (names: string) => `Source : ${names || 'le transporteur'}. Texte repris sans modification.`,
+    /** The operator wrote it in this language only. */
+    otherLanguage: byKey({ fr: 'Le transporteur ne publie ce texte qu’en français.', nl: 'Le transporteur ne publie ce texte qu’en néerlandais.', de: 'Le transporteur ne publie ce texte qu’en allemand.', en: 'Le transporteur ne publie ce texte qu’en anglais.' }),
     openSource: (name: string | undefined) => (name ? `Lire sur le site ${name}` : 'Lire sur le site du transporteur'),
     gone: "Cette alerte n’est plus disponible.",
     count: (count: number) => plural(count, 'alerte', 'alertes'),
+    others: (count: number) => `et ${plural(count, 'autre', 'autres')}`,
+    /** What the operator announces: for the stop or one of its platforms, by all its lines or by some. */
+    notServed: (isWhole: boolean, lines: string[]) => `${isWhole ? 'Arrêt' : 'Un quai'} non desservi${lines.length ? `, ${lines.length > 1 ? 'lignes' : 'ligne'} ${lines.join(', ')}` : ''}`,
     filter: 'Chercher une ligne ou une localité',
   },
   progress: {
@@ -101,7 +110,7 @@ export const account = {
       'Ne courez pas, ne traversez pas et ne filmez pas pour un signalement.',
     ] as const,
   },
-  badges: {
+  badges: byKey({
     first_help: ['Premier coup de main', 'Un signalement confirmé'],
     second_voice: ["À deux, c’est sûr", "10 signalements d’autres voyageurs confirmés"],
     seats_left: ['Bonne nouvelle', '10 signalements « places assises » confirmés'],
@@ -111,7 +120,7 @@ export const account = {
     every_network: ['Tour des réseaux', 'Une ligne découverte chez chaque transporteur'],
     terminus: ['Bout de ligne', '10 lignes découvertes'],
     open_hand: ['Données en main', "Fiche « D’où viennent les données » lue"],
-  } as Record<string, [string, string]>,
+  }),
   photos: {
     title: 'Photos de la ligne',
     none: 'Pas encore de photo pour cette ligne.',
@@ -137,6 +146,7 @@ export const account = {
     library: 'Choisir une photo',
     change: 'Changer de photo',
     model: 'Modèle du véhicule (facultatif)',
+    modelInvalid: 'Lettres, chiffres, espaces et . - / + \' ( ) seulement.',
     check: 'Je ne vois ni visage ni plaque lisible sur cette photo.',
     license:
       "J’accepte que la photo soit affichée gratuitement dans l’app, sur son site et dans sa présentation, partout dans le monde, tant qu’elle y est publiée. Licence non exclusive : je garde mes droits et je peux la retirer.",
@@ -171,6 +181,7 @@ export const account = {
     keep: 'Notez ce numéro : il permet de lire la décision.',
     follow: 'Suivre un dossier',
     noticeId: 'Numéro de dossier',
+    unknown: 'Aucun dossier ne porte ce numéro. Vérifiez-le.',
     check: 'Voir la décision',
     status: { open: "En cours d’examen", decided: 'Décision prise' },
     decisions: { remove: 'La photo a été retirée.', keep: 'La photo reste en ligne.' },
@@ -189,6 +200,8 @@ export const account = {
     myPhotos: 'Mes photos',
     data: 'État des réseaux, données ouvertes',
     settings: 'Réglages',
+    language: 'Langue',
+    languageFailed: 'Cette langue n’a pas pu être chargée. Réessayez avec une connexion.',
     zoomButtons: 'Boutons de zoom sur la carte',
     gamification: 'Afficher points et badges',
     theme: "L’apparence claire ou sombre suit votre appareil.",
@@ -224,7 +237,7 @@ export const account = {
     exported: 'Fichier prêt.',
     delete: 'Supprimer mon compte',
     deleteTitle: 'Supprimer votre compte ?',
-    deleteNote: 'Votre e-mail, vos suivis sur le serveur, vos points, vos appareils, vos photos, vos zones, vos trajets habituels, vos jetons d’accès et votre tableau seront effacés. Cette action est définitive. Les suivis de cet appareil restent. Pour confirmer, écrivez votre mot de passe.',
+    deleteNote: 'Votre e-mail, vos suivis sur le serveur, vos points, vos appareils, vos photos, vos zones, vos trajets habituels, vos jetons d’accès, vos écrans, votre demande de compte administration et votre tableau seront effacés. Cette action est définitive. Les suivis de cet appareil restent. Pour confirmer, écrivez votre mot de passe.',
     deleteConfirm: 'Supprimer définitivement',
     changeName: 'Changer de pseudonyme',
     changeEmail: 'Changer d’e-mail',
@@ -237,5 +250,6 @@ export const account = {
     saved: 'Modification enregistrée.',
     invalidDate: 'Écrivez la date comme 24/05/1998.',
     since: (date: string) => `Compte créé le ${date}`,
+    number: (id: string) => `Numéro de compte : ${id}`,
   },
 };

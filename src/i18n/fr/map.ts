@@ -1,8 +1,11 @@
 import { APP_NAME } from '@/config';
+import { byKey } from '../types';
 import { plural, wait } from './words';
 
 export const map = {
   map: {
+    /** Of the first page, in the tab of a browser: the same words as in deploy/image/home. */
+    homeTitle: 'Bus, trams, métros et trains de Belgique en direct',
     label: (count: number) => `Carte, ${plural(count, 'véhicule visible', 'véhicules visibles')}`,
     /** Only a live feed may be called live: a recording is "shown". */
     counter: (count: number, live: boolean) =>
@@ -69,11 +72,11 @@ export const map = {
     clearText: 'Effacer le texte',
     empty: (text: string) => `Rien pour « ${text} ». Essayez le nom de la localité seul.`,
     offline: 'Hors ligne : seules les lignes sont disponibles.',
-    hint: 'Tapez un numéro de ligne, un arrêt ou une adresse.',
-    hintPlace: 'Tapez un arrêt ou une adresse, par exemple « rue de Fer 12 Namur ».',
+    hint: 'Tapez un numéro de ligne, un arrêt ou une adresse de Wallonie.',
+    hintPlace: 'Tapez un arrêt ou une adresse de Wallonie, par exemple « rue de Fer 12 Namur ».',
     hintRoute: 'Tapez un numéro de ligne ou une localité.',
     hintStop: 'Tapez un nom d’arrêt.',
-    addresses: 'Adresses et lieux',
+    addresses: 'Adresses et lieux de Wallonie',
     moreStops: 'Voir plus d’arrêts',
     numberUnknown: 'Ce numéro n’est pas dans le registre des adresses. Voici la rue.',
     noAddress: 'Ce serveur ne propose pas encore la recherche d’adresse.',
@@ -82,7 +85,7 @@ export const map = {
     onMap: 'Choisir un point sur la carte',
     place: { address: 'adresse', street: 'rue', place: 'localité', stop: 'arrêt' },
   },
-  vehicleKind: { train: 'Train', metro: 'Métro', tram: 'Tram', bus: 'Bus' } as Record<string, string>,
+  vehicleKind: byKey({ train: 'Train', metro: 'Métro', tram: 'Tram', bus: 'Bus' }),
   /** For a kind that this version of the app does not know. */
   anyVehicle: 'Véhicule',
   vehicle: {
@@ -139,7 +142,7 @@ export const map = {
     source: (count: number) => `selon ${plural(count, 'voyageur', 'voyageurs')}`,
   },
   report: {
-    title: (kind: string, line: string) => `Dans ce ${kind} ${line}, il reste…`,
+    title: (kind: string, line: string) => `Dans ce ${[kind, line].filter(Boolean).join(' ')}, il reste…`,
     privacy:
       "Votre position sert une fois, pour vérifier que vous êtes près du véhicule. Elle n’est pas conservée. Sans elle, votre avis compte un peu moins.",
     device: "Un identifiant aléatoire de l’app est envoyé, pour limiter les abus.",
@@ -192,11 +195,11 @@ export const map = {
     courses: (count: number) => `${count} parcours`,
     allLines: (count: number) => `Voir toutes les lignes (${count})`,
     noneOfLine: 'Cette ligne n’est pas dans les prochains passages.',
-    accessible: {
+    accessible: byKey({
       0: 'Accessibilité non renseignée',
       1: 'Quai accessible',
       2: 'Quai non accessible en fauteuil',
-    } as Record<number, string>,
+    }),
     accessSource: "Accessibilité selon le transporteur. Elle concerne le quai, pas le véhicule.",
     distance: (distance: string, direction: string) => `${distance} ${direction}`,
     spoken: (line: string, headsign: string, when: string, detail: string) => `Ligne ${line}, vers ${headsign}, ${when}, ${detail}`,

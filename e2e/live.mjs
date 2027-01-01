@@ -109,7 +109,7 @@ test('the exact position of the user is in no address', async () => {
 test('markup from the feed stays text and bad links do not open', async () => {
   const header = '<img src=x onerror="window.injected=1">';
   const alert = { id: 'x', header, description: header, url: 'javascript:window.injected=1', cause: 1, effect: 1, active: true, periods: [], routeIds: [], stopIds: [], tripIds: [] };
-  const { page, close } = await open('/alerts/x', (target) => target.route(/\/v1\/alerts/, (route) => route.fulfill({ json: { feedTime: 1, items: [alert], nextCursor: null }, headers: CORS })));
+  const { page, close } = await open('/alerts/x', (target) => target.route(/\/v1\/alerts/, (route) => route.fulfill({ json: alert, headers: CORS })));
   await page.getByText(header).first().waitFor();
   await page.getByText('Lire sur le site').click();
   assert.equal(await page.evaluate(() => window.injected), undefined);

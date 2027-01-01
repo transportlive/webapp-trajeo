@@ -2,7 +2,7 @@ import { FlashList } from '@shopify/flash-list';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { api } from '@/api';
+import { loadAlerts } from '@/features/alerts';
 import type { Alert } from '@/models/alert';
 import { follows, followedRouteIds } from '@/features/follows';
 import { carrierNames } from '@/features/carriers';
@@ -22,23 +22,7 @@ import { Segmented } from '@/ui/Segmented';
 import { Notice, Pending } from '@/ui/States';
 import { Meta } from '@/ui/Txt';
 
-const PAGE = 200;
-const MAX_PAGES = 15;
-
 type Period = 'active' | 'upcoming';
-
-/** The whole list, page after page: the filters need all of it. */
-async function loadAll(state: Period, signal: AbortSignal): Promise<Alert[]> {
-  const items: Alert[] = [];
-  let cursor: string | undefined;
-  for (let page = 0; page < MAX_PAGES; page++) {
-    const result = await api.alerts({ state, cursor, limit: PAGE }, signal);
-    items.push(...result.items);
-    if (!result.nextCursor) break;
-    cursor = result.nextCursor;
-  }
-  return items;
-}
 
 const renderAlert = ({ item }: { item: Alert }) => <AlertRow alert={item} />;
 
@@ -52,7 +36,7 @@ export default function AlertsScreen() {
   const [needle, setNeedle] = useState('');
   const [carrierId, setCarrierId] = useState<string | null>(null);
   const routes = useStore(network, (state) => state.byId);
-  const { data, error, refresh } = useResource(`alerts/${period}`, (signal) => loadAll(period, signal), { staleMs: 120_000 });
+  const { data, error, refresh } = useResource(`alerts/${period}`, (signal) => loadAlerts(period, signal), { staleMs: 120_000 });
 
   useEffect(() => {
     const timer = setTimeout(() => setNeedle(normalizeText(filter)), 200);
@@ -62,10 +46,9 @@ export default function AlertsScreen() {
   /** Carriers that have an alert, to choose from. */
   const present = useMemo(() => [...new Set(data?.flatMap((alert) => alert.carrierId ?? []))].sort(), [data]);
   const shown = useMemo(() => {
-    const base =
-      scope === 'mine'
-        ? data?.filter((alert) => alert.routeIds.some((id) => followed.has(id)))
-        : data?.filter((alert) => !carrierId || alert.carrierId === carrierId);
+    // The text and the carriers are only on screen with all the alerts.
+    if (scope === 'mine') return data?.filter((alert) => alert.routeIds.some((id) => followed.has(id)));
+    const base = data?.filter((alert) => !carrierId || alert.carrierId === carrierId);
     if (!needle) return base;
     return base?.filter(
       (alert) => normalizeText(alert.header).includes(needle) || alert.routeIds.some((id) => normalizeText(routes.get(id)?.shortName ?? '') === needle),

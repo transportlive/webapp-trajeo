@@ -82,11 +82,11 @@ function align<T extends object, K>(keys: K[], byKey: Map<K, T>, label: (key: K)
 }
 
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
-export const HOUR_TICKS = ['0 h', '12 h', '23 h'];
+export const hourTicks = () => [0, 12, 23].map(strings.time.hour);
 
 /** The 24 hours of a day. An hour absent from the answer was not recorded, unless the whole period was. */
 export const hourMarks = <T extends { hour: number }>(items: T[], complete: boolean): Marks<T> =>
-  align(HOURS, new Map(items.map((item) => [item.hour, item])), (hour) => `${hour} h`, complete);
+  align(HOURS, new Map(items.map((item) => [item.hour, item])), strings.time.hour, complete);
 
 export function dayMarks<T extends { date: string }>(items: T[], from: number, to: number, complete: boolean): Marks<T> & { ticks: string[] } {
   const dates = datesBetween(from, to);

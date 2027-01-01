@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { LineSign } from '@/features/transit/LineSign';
 import { strings } from '@/i18n';
+import { placeName } from '@/i18n/names';
+import { colon } from '@/i18n/formats';
 import type { LineGroup } from '@/lib/lineGroups';
 import { isService } from '@/lib/lineGroups';
 import { LinkButton } from '@/ui/Button';
@@ -12,7 +14,7 @@ const FIRST_LINES = 6;
 
 /** What a line is called when only its number shows: its course, or how many it has. */
 export const groupText = ({ route, ids, detail }: LineGroup) =>
-  [strings.common.line(route.shortName), detail ?? (ids.length > 1 && isService(route) ? strings.stop.courses(ids.length) : route.longName)].join(', ');
+  [strings.common.line(route.shortName), detail ?? (ids.length > 1 && isService(route) ? strings.stop.courses(ids.length) : placeName(route.longName))].join(', ');
 
 /** One chip per line of a stop. A few first: a large station has dozens. */
 export function LineFilter({ groups, value, onChange }: { groups: LineGroup[]; value: string | null; onChange: (key: string | null) => void }) {
@@ -22,7 +24,7 @@ export function LineFilter({ groups, value, onChange }: { groups: LineGroup[]; v
     <View>
       <View accessibilityLabel={strings.stop.filter} style={chipRow}>
         {shown.map((group) => (
-          <Chip key={group.key} label={`${strings.stop.filter}\u00a0: ${groupText(group)}`} selected={value === group.key} onPress={() => onChange(value === group.key ? null : group.key)}>
+          <Chip key={group.key} label={`${strings.stop.filter}${colon()} ${groupText(group)}`} selected={value === group.key} onPress={() => onChange(value === group.key ? null : group.key)}>
             {/* A sign alone would keep to the top of the chip. */}
             <View>
               <LineSign route={group.route} />

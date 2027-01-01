@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
 import { serverConfig } from '@/features/config';
-import { strings } from '@/i18n';
-import { legalPages } from '@/i18n/fr/legalPages';
+import { legalPages, strings } from '@/i18n';
 import { useStore } from '@/lib/store';
 import { Divided, ListRow } from '@/ui/Rows';
 import { Screen } from '@/ui/Screen';

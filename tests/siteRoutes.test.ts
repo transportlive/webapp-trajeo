@@ -1,5 +1,10 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { en as english } from '@/i18n/en';
+import { fr } from '@/i18n/fr';
+import { nl as dutch } from '@/i18n/nl';
+
+const [nl, en] = [dutch.strings, english.strings];
 
 const root = join(__dirname, '..');
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
@@ -23,10 +28,17 @@ describe('addresses of the web image', () => {
     for (const taken of ['api', 'pages', 'sitemaps', 'fr', 'nl', 'en']) expect(screens).not.toContain(taken);
   });
 
-  it('describes the app with the words of the pages, without claiming to be a carrier', () => {
-    const home = read('deploy/image/home-head.html') + read('deploy/image/home-public.html') + read('deploy/image/home-body.html');
-    expect(home).toContain('indépendant');
-    expect(home).not.toMatch(/officiel/i);
+  it.each([
+    ['fr', 'indépendant', fr],
+    ['nl', 'onafhankelijk', nl],
+    ['en', 'independent', en],
+  ] as const)('describes the app in %s with the words of the pages, without claiming to be a carrier', (language, independent, texts) => {
+    const home = ['head', 'public', 'body'].map((part) => read(`deploy/image/home/${part}.${language}.html`)).join('');
+    expect(home).toContain(independent);
+    expect(home).not.toMatch(/offici[eë]e?l/i);
+    // The app gives the same title to the tab.
+    expect(home).toContain(`<title>${texts.map.homeTitle} | @APP@</title>`);
+    for (const code of ['fr', 'nl', 'en']) expect(home).toContain(`hreflang="${code}" href="@SITE@/${code}/"`);
     const [, data] = /<script type="application\/ld\+json">(.*)<\/script>/.exec(home) ?? [];
     expect(JSON.parse(data ?? '')['@graph']).toHaveLength(2);
   });

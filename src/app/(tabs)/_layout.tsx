@@ -9,10 +9,10 @@ import { useLayout, usePalette } from '@/theme/useTheme';
 import { Pressy } from '@/ui/Pressy';
 import { Txt } from '@/ui/Txt';
 
-const TABS: Record<string, { label: string; icon: LucideIcon }> = {
-  '(map)': { label: strings.tabs.map, icon: Map },
-  trip: { label: strings.tabs.trip, icon: Route },
-  following: { label: strings.tabs.following, icon: Bookmark },
+const TABS: Record<string, { name: keyof typeof strings.tabs; icon: LucideIcon }> = {
+  '(map)': { name: 'map', icon: Map },
+  trip: { name: 'trip', icon: Route },
+  following: { name: 'following', icon: Bookmark },
 };
 
 type TabBarProps = Parameters<NonNullable<React.ComponentProps<typeof Tabs>['tabBar']>>[0];
@@ -42,7 +42,7 @@ function TabBar({ state, navigation }: TabBarProps) {
             accessibilityRole="tab"
             accessibilityState={{ selected }}
             aria-selected={selected}
-            accessibilityLabel={tab.label}
+            accessibilityLabel={strings.tabs[tab.name]}
             onPress={() => {
               const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
               if (!selected && !event.defaultPrevented) navigation.navigate(route.name);
@@ -52,7 +52,7 @@ function TabBar({ state, navigation }: TabBarProps) {
             <View style={[styles.mark, { backgroundColor: selected ? palette.accent : 'transparent' }]} />
             <Icon size={24} strokeWidth={selected ? 2.25 : 1.75} color={selected ? palette.accent : palette.inkSecondary} />
             <Txt token="label" color={selected ? 'accent' : 'inkSecondary'} maxFontSizeMultiplier={1.3}>
-              {tab.label}
+              {strings.tabs[tab.name]}
             </Txt>
           </Pressy>
         );
@@ -71,6 +71,8 @@ export default function TabsLayout() {
   const { wide } = useLayout();
   return (
     <Tabs
+      // Each change of tab is a step back: the browser counts them to know where it goes back to.
+      backBehavior="fullHistory"
       screenOptions={{ headerShown: false, tabBarPosition: wide ? 'left' : 'bottom' }}
       screenLayout={({ children }) => <TabScreen>{children}</TabScreen>}
       tabBar={(props) => <TabBar {...props} />}

@@ -1,4 +1,5 @@
 import { strings } from '@/i18n';
+import { capital, dateFormat, numberFormat, ordinalDay, percentOf } from '@/i18n/formats';
 import type { Caveat, PartFigures, PeriodComparison, PeriodFigures, PeriodUnit, StatisticsPeriod, StatisticsRange, TripFigures } from '@/models/statistics';
 import type { ChartMark } from './chart';
 import { formatIsoDay, formatMonth } from './time';
@@ -17,22 +18,20 @@ export function unitOf(period: string): PeriodUnit | null {
   return /^\d{4}-\d{2}-\d{2}$/.test(period) ? 'day' : null;
 }
 
-const longDay = new Intl.DateTimeFormat('fr-BE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-const plainDay = new Intl.DateTimeFormat('fr-BE', { day: 'numeric', month: 'long', timeZone: 'UTC' });
-const shortDay = new Intl.DateTimeFormat('fr-BE', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-const shortMonth = new Intl.DateTimeFormat('fr-BE', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+const longDay = dateFormat({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const plainDay = dateFormat({ day: 'numeric', month: 'long', timeZone: 'UTC' });
+const shortDay = dateFormat({ day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const shortMonth = dateFormat({ month: 'short', year: 'numeric', timeZone: 'UTC' });
 const noon = (date: string) => new Date(`${date}T12:00:00Z`);
-const ordinal = (text: string) => text.replace(/(^|\s)1 (?=\p{L})/u, '$11er ');
-const capital = (text: string) => text.charAt(0).toLocaleUpperCase('fr-BE') + text.slice(1);
 
 /** "5 mars" */
-export const dayName = (date: string) => ordinal(plainDay.format(noon(date)));
+export const dayName = (date: string) => ordinalDay(plainDay.format(noon(date)));
 
 /** "Mars 2027", "Semaine 12 de 2027", "Vendredi 5 mars 2027" */
 export function periodName(period: string): string {
   switch (unitOf(period)) {
     case 'day':
-      return capital(ordinal(longDay.format(noon(period))));
+      return capital(ordinalDay(longDay.format(noon(period))));
     case 'week':
       return strings.statistics.week(Number(period.slice(6)), Number(period.slice(0, 4)));
     case 'month':
@@ -62,9 +61,9 @@ export function periodDates({ unit, from, to, until, complete }: StatisticsPerio
   return unit === 'week' ? strings.statistics.dates(dayName(from), dayName(to)) : null;
 }
 
-const percentFormat = new Intl.NumberFormat('fr-BE', { maximumFractionDigits: 1 });
+const percentFormat = numberFormat({ maximumFractionDigits: 1 });
 /** The server rounds: the smaller the sample, the rounder the share. */
-export const formatShare = (share: number) => `${percentFormat.format(share * 100)} %`;
+export const formatShare = (share: number) => percentOf(percentFormat.format(share * 100));
 
 export const formatCount = (count: number | null) => (count === null ? strings.statistics.few : strings.statistics.about(count));
 

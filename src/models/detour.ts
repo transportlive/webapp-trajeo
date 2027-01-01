@@ -25,6 +25,7 @@ export interface DetourNotice {
   alertId: string;
   carrierId: string;
   header: string;
+  language?: string;
   description: string;
   url: string | null;
   /** It names a stop of this very place. */
