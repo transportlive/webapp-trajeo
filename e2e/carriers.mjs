@@ -103,8 +103,17 @@ test('a station has one filter per name of line, whatever the number of routes b
       return { ...detail, routes: [...detail.routes, ...more] };
     })(target);
   });
-  const chips = page.getByRole('button', { name: /^Filtrer par ligne/ });
-  await chips.first().waitFor();
+  const toggle = page.getByRole('button', { name: 'Filtrer par ligne', exact: true });
+  const chips = page.getByRole('button', { name: /^Filtrer par ligne : / });
+  // The departures come first: on a phone the first one shows without scrolling, above the tabs.
+  await toggle.waitFor();
+  assert.equal(await chips.count(), 0);
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+  const departure = await page.getByRole('button', { name: /^Ligne .*, vers/ }).first().boundingBox();
+  const tabs = await page.getByRole('tab').first().boundingBox();
+  assert.ok(departure.y + departure.height <= tabs.y, `the first departure ends at ${departure.y + departure.height}, the tabs start at ${tabs.y}`);
+  await toggle.click();
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
   assert.equal(await chips.count(), 6);
   await page.getByRole('button', { name: /^Voir toutes les lignes/ }).click();
   assert.ok((await chips.count()) >= 8);
@@ -113,6 +122,9 @@ test('a station has one filter per name of line, whatever the number of routes b
   await intercity.click();
   await page.getByRole('button', { name: /^Ligne IC, vers/ }).first().waitFor();
   assert.equal(await page.getByRole('button', { name: /^Ligne (?!IC)[^,]+, vers/ }).count(), 0);
+  // Folded again, the chosen line stays, to take it off.
+  assert.equal(await chips.count(), 1);
+  await toggle.click();
   await page.getByRole('button', { name: /^Filtrer par ligne : Ligne S6/ }).click();
   await page.getByText(/pas dans les prochains passages/).waitFor();
   await close();

@@ -55,15 +55,16 @@ function storedOnWeb(): Language | null {
 const keep = (next: Language) => void AsyncStorage.setItem(KEY, next).catch(() => {});
 
 /** The names that the app itself gives to a place, stored in a trip as if they were names of stops. */
-const ownPlaces = () => [strings.location.mine, strings.places.home, strings.places.work, strings.trip.point];
+export const ownPlaces = () => [strings.location.mine, strings.places.home, strings.places.work, strings.trip.point];
 
 function show(next: Language) {
   const before = ownPlaces();
   applyLanguage(next);
   const after = new Map(ownPlaces().map((name, index) => [before[index], name]));
-  const { from, to } = trip.get();
+  const { from, to, selectedFor } = trip.get();
   const renamed = (place: TripPlace | null) => place && { ...place, name: after.get(place.name) ?? place.name };
   if (from || to) trip.set({ from: renamed(from), to: renamed(to) });
+  if (selectedFor) trip.set({ selectedFor: { ...selectedFor, from: renamed(selectedFor.from)!, to: renamed(selectedFor.to)! } });
   if (onWeb) document.documentElement.lang = locale();
   nameCarriers();
   // The operators write some texts in several languages: those of the other one are asked for again.

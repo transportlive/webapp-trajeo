@@ -141,7 +141,8 @@ export const buildingsLayer = (scheme: Scheme) =>
       'fill-extrusion-color': scheme === 'dark' ? '#2A3337' : '#D5DBDC',
       'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 15, 0, 16, ['coalesce', ['get', 'render_height'], 0]],
       'fill-extrusion-base': ['interpolate', ['linear'], ['zoom'], 15, 0, 16, ['coalesce', ['get', 'render_min_height'], 0]],
-      'fill-extrusion-opacity': 0.5,
+      // From close the roofs would cover the whole screen: they leave the street and the vehicles to be seen.
+      'fill-extrusion-opacity': ['interpolate', ['linear'], ['zoom'], 16.5, 0.5, 18, 0.12],
     },
   }) as unknown as LayerSpecification;
 

@@ -112,7 +112,7 @@ export default function TripScreen() {
   };
 
   const open = (itinerary: Itinerary) => {
-    trip.set({ selected: itinerary });
+    if (from && to) trip.set({ selected: itinerary, selectedFor: { from, to, maxWalkMeters } });
     openOnMap('/itinerary');
   };
   const itineraries = criteria === wanted ? result?.itineraries : undefined;

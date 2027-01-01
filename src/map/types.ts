@@ -86,6 +86,7 @@ export interface LiveMapHandle {
 /** Around the finger, points. */
 export const HIT_RADIUS = 24;
 export const MAX_ZOOM = 18;
-export const MAX_ZOOM_3D = 20;
+/** One more, and the tilted camera would go down among the roofs. */
+export const MAX_ZOOM_3D = 19;
 
 export const EMPTY_COLLECTION: FeatureCollection = { type: 'FeatureCollection', features: [] };

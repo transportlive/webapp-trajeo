@@ -22,3 +22,4 @@ import './languages.mjs';
 import './mail.mjs';
 import './commuteAlerts.mjs';
 import './share.mjs';
+import './journeys.mjs';

@@ -65,7 +65,7 @@ describe('bodies', () => {
   });
 
   test('outlines are counter-clockwise, so both engines read them as separate outer rings', () => {
-    for (const type of [...TYPES, 'marker'] as BodyType[]) {
+    for (const type of [...TYPES, 'still', 'marker'] as BodyType[]) {
       const model = bodyModel(type, 'high');
       for (const part of [...model.parts, lateBar(model)]) {
         for (const { points } of part.outlines) {
@@ -82,9 +82,16 @@ describe('bodies', () => {
     }
   });
 
-  test('an unknown body claims nothing: no door, axle, joint or roof unit', () => {
+  test('an unknown body is a simple bus: wheels, windows and a front, no door, joint or roof unit', () => {
     const names = bodyModel('unknown', 'high').parts.map(({ name }) => name);
-    for (const name of ['door', 'wheel', 'joint', 'unit', 'skirt', 'panel']) expect(names).not.toContain(name);
+    for (const name of ['wheel', 'glass', 'skirt', 'panel', 'display', 'headlight']) expect(names).toContain(name);
+    for (const name of ['door', 'joint', 'unit', 'plain']) expect(names).not.toContain(name);
+  });
+
+  test('a bus without a known direction has no front', () => {
+    const names = bodyModel('still', 'high').parts.map(({ name }) => name);
+    for (const name of ['wheel', 'glass', 'skirt']) expect(names).toContain(name);
+    for (const name of ['display', 'headlight', 'taillight', 'door']) expect(names).not.toContain(name);
   });
 
   test('kind and body select the model', () => {
@@ -93,7 +100,8 @@ describe('bodies', () => {
     expect(bodyTypeOf('tram', 'unknown', true)).toBe('tram');
     expect(bodyTypeOf('metro', 'unknown', true)).toBe('metro');
     expect(bodyTypeOf('train', 'unknown', true)).toBe('train');
-    expect(bodyTypeOf('bus', 'standard', false)).toBe('marker');
+    expect(bodyTypeOf('bus', 'standard', false)).toBe('still');
+    expect(bodyTypeOf('tram', 'unknown', false)).toBe('marker');
   });
 });
 
@@ -328,9 +336,9 @@ describe('scene', () => {
     expect(bar.properties!.b).toBeGreaterThanOrEqual(3);
   });
 
-  test('a vehicle without a known direction is a round marker', () => {
+  test('a rail vehicle without a known direction is a round marker', () => {
     const scene = new VehicleScene();
-    const { features } = scene.build([vehicle({ heading: null })], view(), 0);
+    const { features } = scene.build([vehicle({ heading: null, kind: 'tram' })], view(), 0);
     expect(named(features, 'display')).toHaveLength(0);
     expect(named(features, 'plain')[0].geometry.coordinates[0][0]).toHaveLength(17);
     expect(scene.poseOf(1, { lat: 0, lon: 0, heading: 0 })).toBeNull();

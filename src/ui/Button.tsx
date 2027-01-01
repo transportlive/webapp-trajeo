@@ -48,17 +48,19 @@ export function Button({ label, onPress, kind = 'secondary', icon: Icon, disable
 }
 
 /** Text action, for the least important choice of a group. */
-export function LinkButton({ label, onPress, icon: Icon, color = 'accent', role = 'button', hint }: {
+export function LinkButton({ label, onPress, icon: Icon, color = 'accent', role = 'button', hint, expanded }: {
   label: string;
   onPress: () => void;
   icon?: LucideIcon;
   color?: keyof Palette;
   role?: 'button' | 'link';
   hint?: string;
+  /** For a button that shows or hides what follows it. */
+  expanded?: boolean;
 }) {
   const palette = usePalette();
   return (
-    <Pressy onPress={onPress} accessibilityRole={role} accessibilityLabel={label} accessibilityHint={hint} style={styles.link}>
+    <Pressy onPress={onPress} accessibilityRole={role} accessibilityLabel={label} accessibilityHint={hint} aria-expanded={expanded} style={styles.link}>
       <Txt token="bodyStrong" color={color} style={styles.linkText}>
         {label}
       </Txt>

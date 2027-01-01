@@ -1,5 +1,5 @@
 import { buildPath, distanceMeters, pointAlongPath, projectOnPath, bearingDegrees } from '@/lib/geo';
-import type { ShapePath } from '@/lib/geo';
+import type { LatLon, ShapePath } from '@/lib/geo';
 import type { LiveFrame, VehicleRecord } from './frame';
 
 const MIN_SLIDE_MS = 1_000;
@@ -23,8 +23,16 @@ const MIN_HEADING_METERS = 15;
 /** A fix this much behind the last one is noise of a stopped vehicle, not a way back. */
 const NOISE_METERS = 30;
 const MAX_TURN_FROM_SHAPE = 60;
-const MAX_SHAPES_PER_ROUTE = 6;
-const MAX_ROUTES_WITH_SHAPE = 40;
+const MAX_SHAPES_PER_ROUTE = 40;
+const MAX_ROUTES_WITH_SHAPE = 200;
+/** Close enough to a way to look at no other one. */
+const ON_SHAPE_METERS = 10;
+/** Off every known way, on a detour for example, nobody knows the street: a longer slide would cross the houses. */
+const MAX_BLIND_METERS = 100;
+
+function samePoints(a: readonly (readonly [number, number])[], b: readonly (readonly [number, number])[]): boolean {
+  return a.length === b.length && a.every(([lon, lat], i) => lon === b[i][0] && lat === b[i][1]);
+}
 
 /** Direction of travel on a shape, taken over a few metres on both sides. */
 export function headingAlong(path: ShapePath, along: number): number {
@@ -34,7 +42,7 @@ export function headingAlong(path: ShapePath, along: number): number {
 
 export interface Track {
   record: VehicleRecord;
-  /** Position on screen, always between two known fixes. */
+  /** Position on screen, always between two known fixes, or beside them on the street of the route. */
   lat: number;
   lon: number;
   /** Last known heading, kept while the bus is stopped. */
@@ -91,29 +99,51 @@ export class VehicleTracks {
   readonly tracks = new Map<number, Track>();
   feedTime = 0;
   private readonly shapes = new Map<number, ShapePath[]>();
+  /** Routes whose every way is known. */
+  private readonly complete = new Set<number>();
   private movingCount = 0;
 
   get animating() {
     return this.movingCount > 0;
   }
 
-  /** Shapes are known only for the routes the user opened, or has seen in 3D. */
+  /** The ways of a route that some screen knows: maybe not all of them. */
   addShapes(routeIndex: number, shapes: [number, number][][]) {
     const known = this.shapes.get(routeIndex) ?? [];
     for (const points of shapes) {
-      if (points.length < 2) continue;
-      const path = buildPath(points);
-      const same = known.some(
-        (other) => other.points.length === points.length && other.points[0][0] === points[0][0] && other.points[1][1] === points[1][1],
-      );
-      if (!same) known.unshift(path);
+      if (points.length > 1 && !known.some((other) => samePoints(other.points, points))) known.push(buildPath(points));
     }
     known.length = Math.min(known.length, MAX_SHAPES_PER_ROUTE);
     this.shapes.set(routeIndex, known);
-    if (this.shapes.size > MAX_ROUTES_WITH_SHAPE) this.shapes.delete(this.shapes.keys().next().value!);
     for (const track of this.tracks.values()) {
-      if (track.record.routeIndex === routeIndex && !track.moving && !track.along) track.along = this.placeOnShape(track);
+      if (track.record.routeIndex !== routeIndex || track.along) continue;
+      if (track.moving) track.along = this.alongShape(track.record, null, { lat: track.fromLat, lon: track.fromLon });
+      else this.settle(track);
     }
+  }
+
+  /** Every way of a route. Those out of sight leave their place when there are too many. */
+  addStreets(routeIndex: number, shapes: [number, number][][], seen: ReadonlySet<number>) {
+    this.complete.add(routeIndex);
+    this.addShapes(routeIndex, shapes);
+    for (const index of this.shapes.keys()) {
+      if (this.shapes.size <= MAX_ROUTES_WITH_SHAPE) break;
+      if (seen.has(index)) continue;
+      this.shapes.delete(index);
+      this.complete.delete(index);
+    }
+  }
+
+  /** Routes in sight whose ways are still to be asked, as long as there is room for them. */
+  withoutStreet(seen: ReadonlySet<number>): number[] {
+    const missing = [...seen].filter((index) => !this.complete.has(index));
+    return missing.slice(0, Math.max(0, MAX_ROUTES_WITH_SHAPE - (seen.size - missing.length)));
+  }
+
+  /** The numbers of the routes have changed. */
+  forgetStreets() {
+    this.shapes.clear();
+    this.complete.clear();
   }
 
   clear() {
@@ -194,8 +224,7 @@ export class VehicleTracks {
         headingLon: record.lon,
         along: null,
       });
-      const added = this.tracks.get(record.handle)!;
-      added.along = this.placeOnShape(added);
+      this.settle(this.tracks.get(record.handle)!);
       return;
     }
     const previous = track.record;
@@ -214,11 +243,11 @@ export class VehicleTracks {
 
     const gap = distanceMeters(track.lat, track.lon, record.lat, record.lon);
     const behind = Math.max(0, record.positionTime - shown);
-    if (!animate || gap > Math.max(MAX_SLIDE_METERS, Math.min(behind, MAX_FAST_SECONDS) * MAX_METERS_PER_SECOND)) {
-      track.lat = record.lat;
-      track.lon = record.lon;
-      track.moving = false;
-      track.along = this.placeOnShape(track);
+    const along = this.alongShape(record, track.along, track);
+    const isBlind = !along && this.complete.has(record.routeIndex) && this.shapes.get(record.routeIndex)!.length > 0;
+    const farthest = isBlind ? MAX_BLIND_METERS : Math.max(MAX_SLIDE_METERS, Math.min(behind, MAX_FAST_SECONDS) * MAX_METERS_PER_SECOND);
+    if (!animate || gap > farthest) {
+      this.settle(track);
       return;
     }
     track.fromLat = track.lat;
@@ -226,8 +255,17 @@ export class VehicleTracks {
     track.startMs = nowMs;
     track.fromTime = shown;
     track.durationMs = slideMs(track.rhythmMs, behind);
-    track.along = this.alongShape(record.routeIndex, track, record, gap);
+    track.along = along;
     track.moving = true;
+  }
+
+  /** Puts a vehicle at its last fix, on its street when it is known. */
+  private settle(track: Track) {
+    track.moving = false;
+    track.along = this.placeOnShape(track);
+    const { lat, lon } = track.along ? pointAlongPath(track.along.path, track.along.at) : track.record;
+    track.lat = lat;
+    track.lon = lon;
   }
 
   /** Without a bearing, from the way made since the last reading: at one fix a second, two of them are too close. */
@@ -242,35 +280,47 @@ export class VehicleTracks {
   }
 
   /** Where a vehicle that does not slide stands on its route. Its heading tells which way. */
-  private placeOnShape(track: Track): Track['along'] {
-    const { record, heading } = track;
+  private placeOnShape({ record, heading }: Track): Track['along'] {
     if (heading === null) return null;
+    let best: Track['along'] = null;
+    let bestOffset = SNAP_TO_SHAPE_METERS;
     for (const path of this.shapes.get(record.routeIndex) ?? []) {
       const { along, offset } = projectOnPath(path, record.lat, record.lon);
-      if (offset >= SNAP_TO_SHAPE_METERS) continue;
+      if (offset >= bestOffset) continue;
       const turn = Math.abs(((headingAlong(path, along) - heading + 540) % 360) - 180);
-      if (turn < MAX_TURN_FROM_SHAPE) return { path, from: along, to: along, at: along };
+      if (turn >= MAX_TURN_FROM_SHAPE) continue;
+      best = { path, from: along, to: along, at: along };
+      bestOffset = offset;
+      if (offset < ON_SHAPE_METERS) break;
     }
-    return null;
+    return best;
   }
 
-  private alongShape(routeIndex: number, from: Track, to: VehicleRecord, gap: number): Track['along'] {
-    if (from.along) {
+  /** The way from a place on screen to a fix, by the nearest shape that leads there. */
+  private alongShape(to: VehicleRecord, last: Track['along'], from: LatLon): Track['along'] {
+    if (last) {
       // Stands still on the same street: hold it there rather than turn it around.
-      const { path, at } = from.along;
+      const { path, at } = last;
       const { along, offset } = projectOnPath(path, to.lat, to.lon);
       if (offset < SNAP_TO_SHAPE_METERS && along <= at && along > at - NOISE_METERS) return { path, from: at, to: at, at };
     }
-    for (const path of this.shapes.get(routeIndex) ?? []) {
-      const a = projectOnPath(path, from.lat, from.lon);
+    const known = this.shapes.get(to.routeIndex) ?? [];
+    const paths = last && known.includes(last.path) ? [last.path, ...known.filter((path) => path !== last.path)] : known;
+    const gap = distanceMeters(from.lat, from.lon, to.lat, to.lon);
+    let best: Track['along'] = null;
+    let bestOffset = Infinity;
+    for (const path of paths) {
       const b = projectOnPath(path, to.lat, to.lon);
+      if (b.offset >= SNAP_TO_SHAPE_METERS) continue;
+      const a = projectOnPath(path, from.lat, from.lon);
       const travelled = b.along - a.along;
       // A much longer way round means the wrong direction or a loop: go straight.
-      if (a.offset < SNAP_TO_SHAPE_METERS && b.offset < SNAP_TO_SHAPE_METERS && travelled > 0 && travelled < gap * 3 + 50) {
-        return { path, from: a.along, to: b.along, at: a.along };
-      }
+      if (a.offset >= SNAP_TO_SHAPE_METERS || travelled <= 0 || travelled >= gap * 3 + 50 || a.offset + b.offset >= bestOffset) continue;
+      best = { path, from: a.along, to: b.along, at: a.along };
+      bestOffset = a.offset + b.offset;
+      if (bestOffset < ON_SHAPE_METERS) break;
     }
-    return null;
+    return best;
   }
 
   /** Updates displayed positions. Returns true when at least one changed. */
@@ -281,10 +331,13 @@ export class VehicleTracks {
       if (!track.moving) continue;
       const progress = track.durationMs === 0 ? 1 : (nowMs - track.startMs) / track.durationMs;
       if (progress >= 1) {
-        track.lat = track.record.lat;
-        track.lon = track.record.lon;
+        const { along } = track;
+        if (along) along.at = along.to;
+        // The raw fix is often on the pavement, or in the house next to it.
+        const { lat, lon } = along ? pointAlongPath(along.path, along.to) : track.record;
+        track.lat = lat;
+        track.lon = lon;
         track.moving = false;
-        if (track.along) track.along.at = track.along.to;
         continue;
       }
       const ratio = Math.max(0, progress);

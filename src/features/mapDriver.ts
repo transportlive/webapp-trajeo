@@ -8,7 +8,7 @@ import { inBackground, onAppState } from '@/lib/appActive';
 import { connectivity } from '@/api/client';
 import { serviceNow } from '@/lib/clock';
 import type { Bbox, LatLon } from '@/lib/geo';
-import { decodePolyline, distanceMeters } from '@/lib/geo';
+import { distanceMeters } from '@/lib/geo';
 import type { NetworkFilter } from '@/lib/networkFilter';
 import { NO_FILTER, passes } from '@/lib/networkFilter';
 import type { Rect } from '@/lib/visibleArea';
@@ -22,6 +22,7 @@ import type { FeatureContext } from '@/live/features';
 import { VehicleFeatures } from '@/live/features';
 import type { LiveFrame } from '@/live/frame';
 import { UNKNOWN_ROUTE_INDEX } from '@/live/frame';
+import { Streets } from '@/live/streets';
 import { VehicleTracks, frameIntervalMs, slideOf } from '@/live/tracks';
 import type { LiveMapHandle, MapPadding, Vehicle3DModule } from '@/map/types';
 import { palettes } from '@/theme/tokens';
@@ -51,10 +52,6 @@ const CHASE_UPDATE_MS = 33;
 const FLAT_UPDATE_MS = 1_000;
 /** Time for the camera to catch up with the vehicle it follows. */
 const EYE_SECONDS = 0.2;
-/** Streets are asked for the lines in view, one at a time, up to this many each time the 3D view opens. */
-const MAX_SHAPE_REQUESTS = 30;
-/** After a failure the vehicles go without their street for a while. */
-const SHAPE_RETRY_MS = 30_000;
 
 interface Three {
   module: Vehicle3DModule;
@@ -100,9 +97,7 @@ class MapDriver {
   private frameRequest: number | null = null;
   private lastFrameAt = 0;
   private lastFlat = 0;
-  private readonly shapesAsked = new Set<string>();
-  private shapesBusy = false;
-  private shapesPausedUntil = 0;
+  private readonly streets = new Streets((routeIds) => api.shapes(routeIds));
   private context: DriverContext = {
     routeAt: network.get().at,
     scheme: 'light',
@@ -128,7 +123,12 @@ class MapDriver {
   });
 
   constructor() {
-    network.subscribe(() => this.setContext({ routeAt: network.get().at }));
+    network.subscribe(() => {
+      const routeAt = network.get().at;
+      // Another timetable numbers its routes in another way.
+      if (routeAt !== this.context.routeAt) this.live.forgetStreets();
+      this.setContext({ routeAt });
+    });
     onAppState(() => this.updateActivity());
     view3d.subscribe(() => this.setThree(view3d.get().three));
   }
@@ -197,11 +197,14 @@ class MapDriver {
     this.schedule(Math.max(0, this.drawInterval() - (performance.now() - this.lastDraw)));
   }
 
-  /** Vehicle nearest to a point, to turn the 3D view on where there is something to see. */
+  /** Vehicle nearest to a point, to go where there is something to see. */
   nearest({ lat, lon }: LatLon): LatLon | null {
     let best: LatLon | null = null;
     let bestDistance = Infinity;
+    const now = serviceNow();
     for (const track of this.tracks.tracks.values()) {
+      // Too old: it is no longer drawn.
+      if (!this.showingPast && freshnessOf(now - track.record.positionTime) === 'lost') continue;
       const distance = distanceMeters(lat, lon, track.lat, track.lon);
       if (distance >= bestDistance) continue;
       bestDistance = distance;
@@ -224,7 +227,6 @@ class MapDriver {
     if (this.three?.module === module || (!module && !this.three)) return;
     this.three = module && { module, scene: new module.LiveScene(), pacer: new module.UpdatePacer() };
     this.lastFlat = 0;
-    this.shapesAsked.clear();
     if (!module) this.chase = null;
     this.count();
     this.invalidate();
@@ -285,30 +287,10 @@ class MapDriver {
     this.map.jumpTo(chase.camera.next({ ...eye, heading: pose.heading }, elapsed), chase.padding);
   }
 
-  /** Without the street, a long bus stays straight in the bends and cuts the corners. */
-  private async loadShapes(tracks: VehicleTracks) {
-    if (this.shapesBusy || this.shapesAsked.size >= MAX_SHAPE_REQUESTS || !this.view || performance.now() < this.shapesPausedUntil) return;
-    const [west, south, east, north] = this.view.bbox;
-    this.shapesBusy = true;
-    let asking = '';
-    try {
-      for (const { record, lat, lon } of tracks.tracks.values()) {
-        if (lon < west || lon > east || lat < south || lat > north) continue;
-        const route = this.context.routeAt(record.routeIndex);
-        if (!route || this.shapesAsked.has(route.id)) continue;
-        asking = route.id;
-        this.shapesAsked.add(asking);
-        const { directions } = await api.route(route.id);
-        this.setShapes(route.id, directions.flatMap(({ shape }) => (shape ? [decodePolyline(shape)] : [])));
-        if (!this.three || this.shapesAsked.size >= MAX_SHAPE_REQUESTS) return;
-      }
-    } catch {
-      // The vehicles are then drawn with the heading of the feed.
-      this.shapesAsked.delete(asking);
-      this.shapesPausedUntil = performance.now() + SHAPE_RETRY_MS;
-    } finally {
-      this.shapesBusy = false;
-    }
+  /** Without the street, a vehicle crosses the houses and a long bus stays straight in the bends. */
+  private loadStreets(now: number) {
+    if (this.showingPast || !this.view) return;
+    void this.streets.load(this.live, this.view, this.context.routeAt, now).then((found) => found && this.invalidate());
   }
 
   /** Shows a recorded frame instead of the live ones. Null goes back to live. */
@@ -453,7 +435,6 @@ class MapDriver {
     const camera = this.three && this.map?.camera();
     if (!this.three || !camera || !this.three.module.shows3D(true, camera.zoom)) return false;
     this.map!.setVehicles3D(this.three.scene.build(flat, this.tracks.tracks, this.context.routeAt, camera, now));
-    void this.loadShapes(this.tracks);
     if (now - this.lastFlat < FLAT_UPDATE_MS) return true;
     this.lastFlat = now;
     return false;
@@ -462,6 +443,7 @@ class MapDriver {
   private draw() {
     this.timer = null;
     const now = performance.now();
+    this.loadStreets(now);
     const moved = this.tracks.sample(now);
     if (moved || this.dirty || now - this.lastDraw >= AGE_REFRESH_MS) {
       this.dirty = false;

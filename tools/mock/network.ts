@@ -105,6 +105,8 @@ export async function networkRoutes(call: Call): Promise<Answer | undefined> {
     }
     case 'GET /v1/vehicles':
       return { json: { feedTime: feedTime(), items: vehiclesAt(now(), parseBbox(params.get('bbox')), parseRoutes(params.get('routes')), readFilter(params)).map((vehicle) => ({ ...vehicle, routeIndex: undefined, body: undefined })) } };
+    case 'GET /v1/shapes':
+      return { json: { items: parseRoutes(params.get('routes')) ? [...parseRoutes(params.get('routes'))!].filter((id) => routeById.has(id)).map((id) => ({ routeId: id, shapes: patterns.filter((pattern) => pattern.routeId === id && pattern.shape).map((pattern) => pattern.shape) })) : [] } };
     case 'GET /v1/stops': {
       const bbox = parseBbox(params.get('bbox'));
       if (!bbox) throw new Failure(400, 'bad_request');
