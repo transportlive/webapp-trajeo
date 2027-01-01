@@ -20,7 +20,7 @@ if (release) process.env[CHECKED] = '1';
 const config: ExpoConfig = {
   name: identity.name,
   slug: identity.slug,
-  version: '0.1.0',
+  version: '1.0.0',
   orientation: 'default',
   scheme: identity.slug,
   icon: './assets/icon.png',
