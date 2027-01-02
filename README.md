@@ -190,3 +190,7 @@ Ajouter un texte :
 - Dates, heures, nombres et prix viennent de `src/i18n/formats.ts` et de `src/lib` : jamais de `'fr-BE'` écrit à la main.
 - Un texte d'un transporteur dont la langue est connue la porte avec `spokenIn(language)`, pour les lecteurs d'écran.
 - La page d'accueil lue par les moteurs de recherche est dans `deploy/image/home/`, une fois par langue.
+
+## Licence
+
+Code : [AGPL-3.0](LICENSE). Qui modifie ce code et l'offre en ligne doit publier ses changements. Elle ne couvre ni le nom Trajeo, ni l'abeille, ni les données des transporteurs, ni les caractères et icônes, qui gardent leur licence.
